@@ -211,29 +211,30 @@ Crossing the line shows a see-through list of places and times in the upper left
 
 No recipe per wind: the wind comes from any direction and has two parts, along the boat (`lean`: -1 behind you, 1 against you) and across it (`cross`: 0-1). Full effect from 5 m/s, following the gusts in your lane. What is the best stroke follows from these:
 
-- **Against you.** More air drag, so the boat slows down sooner. Legs can take the extra load; back and arms lose a little force, use 20 and 40% more energy and have little left for a push. At the very end, on the arms alone, the blades hang and hold the boat (`stall`, foam at the blades). Letting go up to 0.24 s before the end spills no water.
-- **Behind you.** The boat runs on. A stroke costs up to 12% less energy, but not while you push. The hull comes up up to 30% easier, more so in a long stroke. The finish goes on 0.05 s longer.
+- **Against you.** More air drag, so the boat slows down sooner and the drive takes longer. Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer, on the legs. Back and arms use 35 and 65% more energy. While they are fresh, holding on pays: more pull at the finish (`hold`). Below 75% of their reserve they start to get stuck (`hung`, complete at 30%): then the end of the stroke holds the boat (`stall`, foam at the blades), and letting go up to 0.24 s earlier spills no water.
+- **Behind you.** The boat runs on and outruns the blades. The extra length comes by itself in the last bit of the slide; waiting only misses water, and there is half the room for a late catch or release. The blades hold up to 35% sooner, and the push has to come sooner. A stroke costs up to 12% less energy, but not while you push. The hull comes up up to 30% easier.
 - **Tired.** Against the wind empty muscles have 0.35 of their strength left instead of 0.52, and weaken from 70% of the reserve instead of 45%. A push with the legs costs up to 45% less extra there.
-- **Both.** Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer. That part is all legs.
 - **Across.** Nothing about length. Up to 45, 28 and 24 W for legs, back and arms all the time, and up to 45% less room in the timing. Waves take up to 25% more.
-- Rivals catch later and finish earlier against the wind, better ones more (`readWind`).
+- Rivals wait longer at the front against the wind, and finish earlier once back and arms are tired, better ones more (`readWind`).
 
-Grid of 168 ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are s after the normal moment; release 0 is when the oars stop:
+Where this comes from (read through search excerpts, coaching opinion rather than research): [Tackling tail winds, British Rowing](https://plus.britishrowing.org/2024/05/20/tackling-tail-winds/), [Headwind versus tailwind rowing](https://fastermastersrowing.com/headwind-versus-tailwind-rowing/), [Tips for rowing in wind](https://www.rowsource.com/coach/four-and-a-half-tips-for-rowing-in-wind). The part about tired arms is ours.
+
+Grid of ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are s after the normal moment; release 0 is when the oars stop:
 
 | Wind | Best | Time | Otherwise |
 |---|---|---|---|
-| None | on time, push everything at start and end | 107.7 | everything all race 111.2 |
-| Against | catch +0.07, release -0.19, legs at start and end | 127.6 | finished completely 138.0; everything all race 131.0 |
-| Behind | catch +0.07, release -0.06 to 0, everything at start and end | 102.9 | everything all race 104.4; no push 105.9 |
+| None | on time, legs and back at start and end | 107.4 | everything all race 111.2 |
+| Against | catch +0.07, complete finish, legs all race | 126.3 | catch on time 130.7; release 0.19 early 130.7; everything all race 134.0 |
+| Behind | on time, everything at start and end | 101.7 | catch 0.07 late 108.9; release 0.07 late 103.2; everything all race 106.1 |
 | Side | on time | 112.2 | catch 0.07 early 114.8, late 121.4 |
-| 35 degrees off against | catch +0.07, release -0.12 | 126.9 | finished completely 135.2 |
-| 30 degrees off behind | catch +0.07, release -0.06, everything at start and end | 104.4 | everything all race 108.1 |
+
+Speed against the wind by release, with back and arms kept at one level: fresh 4.06 m/s at the end and 3.83 when 0.2 s early; at 45% of the reserve 3.26 and 3.65.
+
+The direction is set with a dial on the race screen (degrees: 0 from behind, 90 from the near bank, 180 against). Surprise is any direction.
 
 ### The finish (`FINISH`)
 
-After the arms have done their work the hands travel on to the body for 0.08 s (0.13 s with a strong wind behind you), and the oars keep moving. A perfect release is the moment they stop. Early costs nothing up to 0.07 s, late only up to 0.035 s; then the blades brake and the lift drops.
-
-The direction is set with a dial on the race screen (degrees: 0 from behind, 90 from the near bank, 180 against). Surprise is any direction.
+After the arms have done their work the hands travel on to the body for 0.08 s, and the oars keep moving. A perfect release is the moment they stop. Early costs nothing up to 0.07 s, late only up to 0.035 s, half of that with a strong wind behind you; then the blades brake and the lift drops.
 
 ### The umpire's launch (`Launch` in `course.js`)
 

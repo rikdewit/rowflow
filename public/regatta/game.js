@@ -409,7 +409,7 @@ function settle() {
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
         ['Wind', Course.parts(-weather.x, Math.abs(weather.y)) || 'Calm'],
-        ...weather.x < -0.8 ? [['Finished too long against the wind', Math.round(100 * strokes.filter(x => x.stalled > 0.02).length / n) + '% of strokes']] : [],
+        ...weather.x < -0.8 ? [['Held on with tired arms against the wind', Math.round(100 * strokes.filter(x => x.stalled > 0.02).length / n) + '% of strokes']] : [],
         ['Oars stuck', s.crabs + ' times'],
         ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
         ...boats.length > 1 ? [['Strokes in puddles of others', Math.round(100 * strokes.filter(x => x.puddles > 0.1).length / n) + '%']] : [],
