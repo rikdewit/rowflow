@@ -1,4 +1,4 @@
-// All sound and music, made on the spot with Web Audio: no files. It only listens to the race and never changes it.
+// All sound, and the menu music, made on the spot with Web Audio. Only the music of the race is a file, race.mp3. It only listens to the race and never changes it.
 // Your own stroke comes first: catch, push, release and the seat rolling forward. See docs/regatta-design.md, Sound.
 {
 const {clamp, smooth} = Rowing;
@@ -164,7 +164,30 @@ function cheer(loud) {
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
-// ---- music: one upbeat song with its own beat, in the menu and in the race ----
+// ---- the music of the race: race.mp3 ----
+// 104 bars at 176 beats per minute. After the last one it goes on at bar 9, past the quiet beginning, right on the beat
+const BAR = 240 / 176, TRACK = {file: 'race.mp3', loud: 0.55, from: 0.023 + 8 * BAR, to: 0.023 + 104 * BAR};
+let track = null, playing = null;        // track: 'loading', the sound itself, or 'failed'; then the menu song plays on
+function loadTrack() {
+    if (track || !on.music || !ctx) return;
+    track = 'loading';
+    fetch(TRACK.file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(data => new Promise((yes, no) => ctx.decodeAudioData(data, yes, no)))
+        .then(sound => { track = sound; }).catch(() => { track = 'failed'; });
+}
+function startTrack() {
+    if (playing || !track || typeof track === 'string' || !on.music) return;
+    const n = ctx.createBufferSource(), g = gainNode(TRACK.loud, music);
+    n.buffer = track; n.loop = true; n.loopStart = TRACK.from; n.loopEnd = TRACK.to;
+    n.connect(g); n.start(); playing = {n, g};
+}
+function stopTrack(fade) {
+    if (!playing) return;
+    playing.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 4); playing.n.stop(ctx.currentTime + fade);
+    playing = null;
+}
+
+// ---- music of the menu: one upbeat song ----
 const pitch = n => 440 * Math.pow(2, (n - 69) / 12);
 const STEP = 60 / 122 / 4;             // s, a sixteenth at 122 beats per minute
 const CHORDS = {D: [38, 62, 66, 69], A: [33, 61, 64, 69], Bm: [35, 62, 66, 71], G: [31, 62, 67, 71]};
@@ -284,7 +307,14 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         if (split && !was.split) chime([69, 74], 0.09, 0.14);
         if (state === 'finish' && was.state === 'race') cheer(0.8);
     } else if (changed) quiet();
-    play();
+    // music: every race starts the track from the beginning; only a false start lets it run on
+    loadTrack();
+    if (racing) {
+        if (state === 'start' && changed && was.state !== 'recall') stopTrack(0.15);
+        startTrack();
+    } else stopTrack(0.8);
+    if (!racing || track === 'failed') play();
+    else band.step = 0;
     was = {state, called, ten: s.tenReady, tens: s.tens, split, s};
 }
 

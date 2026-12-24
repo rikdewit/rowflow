@@ -321,15 +321,16 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 
 ## Sound
 
-`sound.js` makes everything with Web Audio, without files. It reads the race every frame and changes nothing in it. Sound and music have their own switch (kept in `rowflow-sound`).
+`sound.js` makes everything with Web Audio, except the music of the race. It reads the race every frame and changes nothing in it. Sound and music have their own switch (kept in `rowflow-sound`).
 
 - **Your stroke** tells you what you would hear in a boat. The seat rolls, higher as you come forward, and stops at the front. A clean catch is a plop, too early a soft, high splash,
   too late tears. A clean release is a double knock with a small ring, a bad one is dull and gurgles. Push, hull, bubbles and breathing follow force, speed, flow and fatigue. There is no beep
   at the right moment: that would make it a rhythm game.
 - **Crabs**: claws snap as long as the red ring is there, and louder when one grabs your oar. A crab from tired arms has only the thud and the splash.
 - **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
-- **Music**: one upbeat song of two minutes in D, 122 beats per minute, the same in the menu and the race. It has its own beat and doesn't follow the rowing: a first version
-  that started a bar at every catch was not liked.
+- **Music**: in a race `race.mp3`, "Game 8 bit" by inono777, chosen by the owner of the game (128 kbit/s, 3.5 dB softer than the original). It starts with the race, also when you race again, and loops
+  on the beat from bar 104 to bar 9 (176 bpm). It loads after your first click, so it is ready before a race. The menu has its own upbeat song of two minutes in D, made in `sound.js`; that also plays
+  in a race if the file doesn't load. Neither follows the rowing: a first version that started a bar at every catch was not liked.
 - After the finish the hull, the bubbles and the crowd die away in a few seconds.
 
 Story mode is out of the game for now. `shed.js`, `shed.css`, `career.js` and `art.js` are kept but not loaded.
