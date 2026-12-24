@@ -129,7 +129,7 @@ You inherit Wim's shed and skiff, repair it, and work up to the village race aga
 - Tiredness above 30 lowers your reserves and recovery at the start of a race.
 - Every part has a downside. The first boat and a full set of the most expensive parts are about 2.3 s apart over 500 m with perfect timing, so more than the 1.5 s aimed for. With sloppy timing the wide hull is the fastest.
 - Gearing makes less than about 1 s difference. It is the weakest choice in the shed.
-- Simulated players with decent timing who train twice and rest once a week beat Vos at the first try in about 6 of 10 careers; without training or without rest in fewer than 1 of 10.
+- Simulated players with decent timing who train twice and rest once a week beat Vos at the first try in about 6 of 10 careers; without rest in about 1 of 10, and with only repair jobs in 1 to 2 of 10 (small samples of 14 careers).
 - The story is saved in the browser (localStorage, key `rowflow-career`), so it doesn't follow you to another device.
 
 Not in yet: rigger settings, oar stiffness as a separate choice, chapters 2 to 4.
