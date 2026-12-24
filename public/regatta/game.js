@@ -225,6 +225,15 @@ showHands();
     const root = document.documentElement, b = $('fullscreen'), full = () => document.fullscreenElement || document.webkitFullscreenElement;
     const enter = root.requestFullscreen || root.webkitRequestFullscreen, leave = document.exitFullscreen || document.webkitExitFullscreen;
     b.hidden = !enter || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    // on a phone without full screen: how to put the game on the home screen, where it has no browser bar
+    const how = $('no-bar'), app = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+    how.hidden = !b.hidden || app || !matchMedia('(pointer: coarse)').matches;
+    $('own-address').hidden = /\.github\.io$/.test(location.hostname);
+    how.addEventListener('click', () => {
+        const box = $('no-bar-how');
+        box.hidden = !box.hidden; how.setAttribute('aria-expanded', !box.hidden);
+        if (!box.hidden) box.scrollIntoView({block: 'nearest'});
+    });
     const show = () => { b.classList.toggle('on', !!full()); b.lastChild.textContent = full() ? 'Leave full screen' : 'Full screen'; };
     b.addEventListener('click', async () => {
         b.blur();       // or space would press it again
