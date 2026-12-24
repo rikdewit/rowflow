@@ -37,14 +37,16 @@ All numbers are in `P` at the top of `sim.js`.
   be smaller for a short race: after 10 s of pushing the arms had 37% left over 500 m and 74% over 2000 m.) A lower rate recovers
   faster, and at rate 40 even resting parts get tired.
   Below `TIRED_FROM` a part gets weaker, down to `EMPTY`.
+- **What a stroke does.** Legs, back, arms and flow have a yellow piece on their bar and an arrow at the name (`change` in `game.js`). It compares with the moment just
+  before the last catch: arrow down and the piece behind the bar is what you lose, arrow up and the end of the bar is what you gain. A stroke moves only a few percent,
+  so small changes are drawn five times as big, up to 15% of the bar; bigger ones at their real size.
 - **Flow** (`FLOW`). Every clean stroke adds 17% of what is missing, up to 80%. Strokes with a well-timed push add up to
   2.2 times as much and go on to 100%. What you have stays until a miss. A tiny miss is free (0.04 s
   beyond the free margin); from there the loss grows evenly to 85% at 0.24 s. In full flow a catch 0.10 s early leaves 93%,
   0.15 s 74%, 0.20 s 56%, 0.25 s 34%, a release 0.20 s late 56%, and a crab 5%. This sits between a first version that broke
   too easily and a second one where misses hardly mattered. Back to about 90% after a crab: 7 pushed strokes.
   Flow sets the grip of the blades (`GRIP`) and the energy a stroke costs (8% more without, 16% less in full flow).
-  Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns yellow above 82%, and red for a
-  moment when you lose some. The rivals have it too.
+  Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns white above 82%. The rivals have it too.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
   and flow, unless you push: a push within about 0.1 s after the blades are in, with fresh legs, wins back up to 90% of that (`makeUp`). From 0.12 s early it is a full
   sprint stroke, with more power and more hold on the water. Beyond 0.2 s early that fades, and at 0.36 s nothing is left. Steady speed: no push 4.7 m/s, push 5.65,

@@ -332,7 +332,23 @@ function showSplit(s) {
     $('split').textContent = s.time - t > 1 && speed > 1 ? time(500 * Course.SCALE / speed, 0) : '–';     // of the metres on the signs
 }
 
-function panel() {
+// The yellow piece on a bar: what this stroke has added or taken so far. A stroke only moves a few percent, so small
+// changes are drawn five times as big, up to 15% of the bar; bigger ones as they are.
+const changes = {};
+function change(name, now, s, dt) {
+    const c = changes[name] ||= {}, stroke = s.strokes.length + (s.phase === 'drive' ? 1 : 0);
+    if (c.s !== s) Object.assign(c, {s, from: now, before: now, shown: 0, stroke});
+    if (stroke !== c.stroke && s.phase === 'drive') c.from = c.before;     // from just before the catch
+    c.stroke = stroke; c.before = now;
+    const d = s.finishTime !== null ? 0 : now - c.from, size = Math.max(Math.abs(d), Math.min(5 * Math.abs(d), 0.15));
+    c.shown += (Math.sign(d) * size - c.shown) * Math.min(1, dt * 14);
+    const bar = $(name).parentElement, up = c.shown > 0, wide = Math.min(Math.abs(c.shown), up ? now : 1 - now);
+    const piece = bar.lastElementChild;
+    piece.style.left = ((up ? now - wide : now) * 100).toFixed(2) + '%';
+    piece.style.width = (wide * 100).toFixed(2) + '%';
+    bar.previousElementSibling.dataset.change = c.shown > 0.008 ? 'up' : c.shown < -0.008 ? 'down' : '';
+}
+function panel(dt) {
     const s = player.s, strokes = s.strokes, stroke = strokes[strokes.length - 1];
     $('time').textContent = time(s.finishTime ?? clock);
     $('place').textContent = (state === 'race' && clock > 2) || (state === 'finish' && boats.length > 1) ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
@@ -343,16 +359,13 @@ function panel() {
         const fresh = s.fresh(part);
         $(part).style.width = (fresh * 100).toFixed(1) + '%';
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
-        $(part).dataset.up = fresh < 0.95 && s.trend[part] < -8;
+        change(part, fresh, s, dt);
     }
     $('arms').dataset.risk = s.weakGrip;   // a late release ends in a crab sooner
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
-    // yellow in full flow, red for a moment when a mistake breaks it
-    if (s.flow < flowSeen - 0.1) flowLost = s.time + 0.7;
-    if (s.flow < flowSeen - 0.1 || s.flow > flowSeen || s.time < 0.1) flowSeen = s.flow;
-    if (s.time < 0.1) flowLost = 0;
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
-    $('flow').dataset.is = s.time < flowLost ? 'lost' : s.flow > 0.82 ? 'full' : '';
+    $('flow').dataset.is = s.flow > 0.82 ? 'full' : '';
+    change('flow', s.flow, s, dt);
     const ten = Math.min(P.TEN.strokes, s.ten);
     $('ten').dataset.is = s.finishTime !== null ? 'off' : s.tenReady ? 'ready' : ten ? 'on' : 'off';
     $('ten-left').textContent = s.tenReady || !ten ? P.TEN.strokes : ten;
@@ -366,7 +379,7 @@ function panel() {
     }
 }
 
-let stirred = false, flowSeen = 0, flowLost = 0;
+let stirred = false;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
@@ -530,7 +543,7 @@ function render(dt) {
         !place.stations && state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
     view.traffic = traffic;
     view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, launch);
-    panel();
+    panel(dt);
 }
 
 for (let lane = 0; lane < 6; lane++) {

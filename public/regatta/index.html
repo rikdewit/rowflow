@@ -72,9 +72,10 @@
       <p><b>Wind from the side:</b> keeping the boat level tires you everywhere, and your timing has to be sharper.</p>
       <p><b>Get in front.</b> Beside and behind other boats your blades land in their puddles. Stirred water holds less, so you go a little slower. Level or in front, your water is clean.</p>
       <p><b>Stay with the others.</b> The umpire’s launch follows the last boat. Fall more than about 18 metres (one boat length of open water) behind the boat before you, and it overtakes you. Its waves make your timing harder for a while.</p>
-      <p><b>Get into the flow.</b> Clean strokes fill the Flow bar to 80%. Push hard with good timing and it fills faster, up to the top. In full flow (yellow) your blades hold the water better and every stroke costs less energy. A catch or release that is off takes flow away: a little when you are close, a lot when you miss it by far. A crab costs you nearly all of it.</p>
+      <p><b>Get into the flow.</b> Clean strokes fill the Flow bar to 80%. Push hard with good timing and it fills faster, up to the top. In full flow (the bar turns white) your blades hold the water better and every stroke costs less energy. A catch or release that is off takes flow away: a little when you are close, a lot when you miss it by far. A crab costs you nearly all of it.</p>
       <p><b>Power ten.</b> Pass a distance marker with more than 60% flow (the line in the Flow bar) and you earn a power ten: ten strokes in which a push costs no extra energy. You can earn one every 500 m, and in a 500 m race halfway. At Henley it is at Fawley, and on the full course also at the Barrier and the mile board. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the button between your thumbs</span> before the next marker, and push hard on every stroke. The others can do it too: you see their strokes counting down above the boat.</p>
-      <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate: striped bars are recovering. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
+      <p><b>Read your bars.</b> The yellow piece shows what this stroke does to your legs, back, arms and flow. Arrow down: the yellow part is what you are losing. Arrow up: it is what you have gained. It starts again at every catch.</p>
+      <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
       <p><b>Sprint:</b> catch early on purpose, about a tenth of a second before you are fully forward, and push hard as soon as the blades are in. The short, fast strokes make you the fastest you can be, and your flow stays. But it empties you quickly, so save it for the finish or to get past somebody. Without a strong push, or with tired legs, an early catch only slows you down.</p>
       <p><b>Stroke rate:</b> catch a little early to raise it, wait to lower it.</p>
       <button id="understood" class="go" type="button">Got it</button>
@@ -106,10 +107,10 @@
       <div><dt>Drive : recovery</dt><dd id="ratio"></dd></div>
     </dl>
     <div class="body">
-      <span>Legs</span><div class="bar"><i id="legs"></i></div>
-      <span>Back</span><div class="bar"><i id="back"></i></div>
-      <span>Arms</span><div class="bar"><i id="arms"></i></div>
-      <span>Flow</span><div class="bar flow"><i id="flow"></i></div>
+      <span>Legs</span><div class="bar"><i id="legs"></i><u></u></div>
+      <span>Back</span><div class="bar"><i id="back"></i><u></u></div>
+      <span>Arms</span><div class="bar"><i id="arms"></i><u></u></div>
+      <span>Flow</span><div class="bar flow"><i id="flow"></i><u></u></div>
       <span>Lift</span><div class="bar flow"><i id="lift"></i></div>
     </div>
   </div>
