@@ -349,7 +349,7 @@ function panel() {
     if (s.flow < flowSeen - 0.1 || s.flow > flowSeen || s.time < 0.1) flowSeen = s.flow;
     if (s.time < 0.1) flowLost = 0;
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
-    $('flow').dataset.is = s.time < flowLost ? 'lost' : s.flow > 0.8 ? 'full' : '';
+    $('flow').dataset.is = s.time < flowLost ? 'lost' : s.flow > 0.82 ? 'full' : '';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     windSign(s);
     for (let lane = 0; lane < 6; lane++) { $('dot' + lane).hidden = !boats.some(b => b.lane === lane); $('dot' + lane).className = lane === playerLane ? 'you' : ''; }

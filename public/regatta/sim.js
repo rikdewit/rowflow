@@ -13,10 +13,12 @@ const P = {
     LENGTH: 1.55,                 // m the handle travels in a full stroke
     FORCE: 640,                   // N on the handles when fresh, at power 1
     GRIP: [62, 260],              // how well the blades hold the water, without and with flow
-    // Flow builds up slowly with clean strokes and every mistake takes a part of it away, right when you make it.
-    // gain: part of what is missing that a perfect stroke adds. loss: part that a completely missed catch, release or push takes.
+    // Clean strokes build up flow, and clean strokes with a push build it faster and higher. Close is good enough: only a real miss
+    // breaks it, right when you make it. What you have stays until then.
+    // gain: part of what is missing that a clean stroke adds. calm: how far that goes without a push. push: how much faster with one.
+    // close: s beyond the free margin that costs nothing. miss: s from there to a complete miss. loss: the part that one takes.
     // crab: what is left after one. effort: energy a stroke costs without and with full flow
-    FLOW: {start: 0.4, gain: 0.17, loss: 0.75, crab: 0.05, effort: [1.08, 0.84]},
+    FLOW: {start: 0.4, gain: 0.17, calm: 0.8, push: 1.2, close: 0.06, miss: 0.16, loss: 0.75, crab: 0.05, effort: [1.08, 0.84]},
     TRAVEL: {legs: 0.36, back: 0.30, arms: 0.34},    // part of the handle travel
     STRENGTH: {legs: 1.12, back: 0.90, arms: 0.78},
     WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
@@ -291,8 +293,11 @@ class Sculler {
         this.wash.until = Math.max(this.wash.until, this.wash.age);
     }
 
-    // a mistake breaks the flow. score: 1 = clean, 0 = completely wrong
-    slip(score) { this.flow *= 1 - this.p.FLOW.loss * (1 - score); }
+    // a real miss breaks the flow. score: of timingScore, turned back into the seconds beyond the free margin
+    slip(score) {
+        const {close, miss, loss} = this.p.FLOW, off = 0.11 * Math.sqrt(-Math.log(Math.max(score, 1e-9)));
+        this.flow *= 1 - loss * smooth((off - close) / miss);
+    }
 
     // blades out
     release() {
@@ -311,7 +316,9 @@ class Sculler {
         s.pushScore = Math.exp(-Math.pow(s.lost / 0.2, 2));
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
         this.slip(s.releaseScore); this.slip(s.pushScore);
-        this.flow += (1 - this.flow) * this.p.FLOW.gain * Math.pow(s.quality, 3);
+        // 0-1: how much of the stroke you pushed, and how well that started
+        const {gain, calm, push} = this.p.FLOW, pushed = Object.keys(s.pressed).length / PARTS.length * (Object.values(s.timed)[0] || 0);
+        this.flow += Math.max(0, calm + (1 - calm) * pushed - this.flow) * gain * (1 + push * pushed) * s.quality;
         // seconds: negative is let go before the release, positive after it
         const used = Object.keys(s.pressed), early = used.map(part => part in s.off ? this.time - s.off[part] : 0);
         s.offError = used.length && !Object.keys(this.held).length ? -Math.max(...early) : null;

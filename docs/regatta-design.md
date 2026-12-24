@@ -35,12 +35,13 @@ All numbers are in `P` at the top of `sim.js`.
   comes off that. At rate 32 every part without focus recovers 2% of its reserve per second in a 500 m race, empty or
   nearly full. At rate 28 that is about 3%, at rate 36 about 0.3 to 1%, and at rate 40 even resting parts get tired.
   With focus, back and arms lose 4 to 5% per second at rate 32. Below `TIRED_FROM` a part gets weaker, down to `EMPTY`.
-- **Flow** (`FLOW`). Every clean stroke adds 17% of what is missing. A mistake takes a part away the moment you make it:
-  a catch or release off time, or a push before the blades are in. From full flow, a catch 0.10 s early leaves 82%,
-  0.15 s early 56%, a release 0.10 s late 75%, and a crab 5%; after a crab it takes 8 clean strokes to get back to about 70%.
+- **Flow** (`FLOW`). Every clean stroke adds 17% of what is missing, up to 80%. Strokes with a well-timed push add up to
+  2.2 times as much and go on to 100%. What you have stays until a real miss. Close is good enough: 0.06 s beyond the free
+  margin costs nothing, and from there the loss grows to 75%. In full flow a catch 0.10 s early leaves 100%, 0.15 s 84%,
+  0.20 s 55%, 0.25 s 32%, a release 0.20 s late 55%, and a crab 5%. Back to about 90% after a crab: 7 pushed strokes.
   Flow sets the grip of the blades (`GRIP`) and the energy a stroke costs (8% more without, 16% less in full flow).
-  Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns yellow above 80%, and red for a
-  moment when you lose some. The rivals have it too, so the timing errors of Hard and Extreme were made a bit larger.
+  Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns yellow above 82%, and red for a
+  moment when you lose some. The rivals have it too.
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
 - **Clean release.** At the release the blades drag water along: it brakes the boat (`WASH`) and the lift settles faster
@@ -199,7 +200,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 ### Length of the course (`SCALE` in `course.js`)
 
-A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.2, 3.1 and 5.4 on Easy to Extreme over 500 m, and 1.0, 1.1, 2.8 and 5.8 over 2000 m; with 12 ms it wins most races on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
+A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 3.6 and 5.4 on Easy to Extreme over 500 m; with 20 ms 2.6 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
 
 ### Speed
 
