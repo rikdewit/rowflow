@@ -334,8 +334,8 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
   at the right moment: that would make it a rhythm game.
 - **Crabs**: claws snap as long as the red ring is there, and louder when one grabs your oar. A crab from tired arms has only the thud and the splash.
 - **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
-- **Coach** (`coaching` in `sound.js`, `coach.mp3`): shouts when you pass a boat or are passed, once it has lasted half a second and at most every 4 s, not in the first 7 s; opens a power ten and counts its strokes.
-  The music gets softer meanwhile, and the megaphone on the cycle road shows it. The words come from the free speech program Flite (Carnegie Mellon, voice `rms`), made into a megaphone with SoX.
+- **Coach** (`coaching` in `sound.js`, `coach2.mp3`): shouts when you pass a boat or are passed, once it has lasted half a second and at most every 4 s, not in the first 7 s; and on every stroke of a power ten.
+  The megaphone on the cycle road shows it. It is faint, high gibberish on purpose: real words were tried first and not liked. The syllables come from the free speech program Flite (Carnegie Mellon, voice `rms`), raised to about 340 Hz with WORLD (`pyworld`) and made into a megaphone with SoX.
 - **Music**: in a race `race.mp3`, "Game 8 bit" by inono777, chosen by the owner of the game (128 kbit/s, 3.5 dB softer than the original). It starts with the race, also when you race again, and loops
   on the beat from bar 104 to bar 9 (176 bpm). It loads after your first click, so it is ready before a race. The menu has its own upbeat song of two minutes in D, made in `sound.js`; that also plays
   in a race if the file doesn't load. Neither follows the rowing: a first version that started a bar at every catch was not liked.
@@ -382,4 +382,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=25` behind every file and "Version 25" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=26` behind every file and "Version 26" at the bottom of the main menu.
