@@ -146,3 +146,15 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(prefers-reduced-motion:reduce){#ten{animation:none!important}}
 /* the flow a power ten needs */
 .bar:has(#flow)::after{content:"";position:absolute;left:60%;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:1px 0 #ffffff90}
+
+/* sound and music, on or off */
+.audio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.audio button{display:flex;align-items:center;justify-content:center;gap:8px}
+.audio svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.audio .solid{fill:currentColor}.audio .off{display:none;stroke-width:2.6}
+.audio [aria-pressed=false] .off{display:inline}.audio [aria-pressed=false] .wave{opacity:.35}.audio [aria-pressed=false]{color:#4d666f}
+#audio{position:absolute;top:34px;right:128px;display:none;margin:0}
+#audio button{width:44px;background:#fff}
+:is([data-state=start],[data-state=recall],[data-state=race],[data-state=finish]) #audio{display:grid}
+@media(max-width:800px){#audio{top:84px;right:16px;grid-template-columns:44px}}
+@media(max-height:500px){#audio{top:28px;right:92px;grid-template-columns:1fr 1fr}}

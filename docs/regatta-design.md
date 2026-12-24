@@ -196,7 +196,7 @@ Push is now the only way to add power. The Z, X, C keys are gone, and the rivals
 
 ### Main menu and race screen
 
-The game opens with two choices: Quick race, or Story mode (the shed with training, boat parts and three races). Both go through the same race screen before the start. Answers are in `CHOICES` in `course.js` and are remembered in `rowflow-race`.
+The game opened with two choices: Quick race, or Story mode (the shed with training, boat parts and three races). Story mode is out for now. Both go through the same race screen before the start. Answers are in `CHOICES` in `course.js` and are remembered in `rowflow-race`.
 
 | Question | Answers |
 |---|---|
@@ -313,6 +313,19 @@ and over 2000 m half the pushes give the same time. Rivals start their final spr
 later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
+
+## Sound
+
+`sound.js` makes everything with Web Audio, without files. It reads the race every frame and changes nothing in it. Sound and music have their own switch (kept in `rowflow-sound`).
+
+- **Your stroke** tells you what you would hear in a boat. The seat rolls, higher as you come forward, and stops at the front. A clean catch is a plop, too early slaps and throws up water,
+  too late tears. A clean release is a double knock with a small ring, a bad one is dull and gurgles. Push, hull, bubbles and breathing follow force, speed, flow and fatigue. There is no beep
+  at the right moment: that would make it a rhythm game.
+- **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
+- **Music**: a barcarolle, a boat song in 6/8, 16 bars. In a race every catch starts the next bar, and one lasts as long as your last stroke. The melody joins in from about 60% flow, drums in the last
+  quarter and in a power ten. If you stop rowing, it waits.
+
+Story mode is out of the game for now. `shed.js`, `shed.css`, `career.js` and `art.js` are kept but not loaded.
 
 ## Power ten
 

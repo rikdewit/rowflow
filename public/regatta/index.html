@@ -4,13 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A rowing career game with a boat shed: dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals and a quick race mode.">
+<meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
-<link rel="stylesheet" href="shed.css">
 </head>
 <body data-state="home">
-<div id="career"></div>
 <main>
   <div class="water">
     <canvas id="course" aria-label="Rowing course"></canvas>
@@ -18,6 +16,8 @@
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
 
     <button id="menu" type="button">Menu <kbd>Esc</kbd></button>
+
+    <div class="audio" id="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg></button></div>
 
     <button id="ten" type="button" data-is="off"><b id="ten-left">10</b><span>Power ten</span><kbd class="mouse">Enter</kbd></button>
 
@@ -27,8 +27,8 @@
     <section class="card home">
       <h1>Rowflow</h1>
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
-      <button type="button" class="mode" id="story"><b>Story mode</b><span id="story-now"></span></button>
       <button type="button" class="plain" data-help>How to row</button>
+      <div class="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg><span></span></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg><span></span></button></div>
     </section>
 
     <section class="card menu">
@@ -58,6 +58,7 @@
       <p><b>Crabs in the water:</b> don’t put your blade on one, or it grabs your oar. A red ring means your blade lands on it if you catch at your rhythm. Catch a moment earlier or later, so your blade goes in before or behind it. Once your blade is past it, you are safe. Crabs sit between two lanes, so the boat next to you can hit them too.</p>
       <p class="touch">On a phone: left thumb on the left half to catch, right thumb on the right half to push.</p>
       <h3>How to row fast</h3>
+      <p><b>Listen to your stroke.</b> The seat rolls while you slide forward and goes quiet at the front: that is your catch. A clean catch is a short plop, a wrong one splashes. A clean release clicks, a wrong one gurgles. When you get tired you hear yourself breathe. The music follows your strokes, and the melody comes in when you are in flow.</p>
       <p><b>Read your puddles.</b> The size is how much you moved: a long stroke with a lot of force leaves a big one. The color is how accurate you were: dark is exact, and the paler it gets, the further you were off, or the harder your blades slipped. Big and dark is what you want. A white streak: you pushed before the blades were in.</p>
       <p><b>Read your catch.</b> A few drops: right on time. A high splash ahead of your blades: too early. A low white spray to the back: too late, and your blades missed the first part of the stroke.</p>
       <p><b>Crab:</b> let go far too late and the water grabs an oar. The later you are and the more tired your arms, the bigger the chance: when the Arms bar blinks, be sharp on the release. With good timing it never happens, however tired you are. Tap Push as fast as you can to get it back.</p>
@@ -117,13 +118,11 @@
 </main>
 <script src="sim.js"></script>
 <script src="setup.js"></script>
-<script src="career.js"></script>
 <script src="course.js"></script>
 <script src="view.js"></script>
 <script src="scenery.js"></script>
 <script src="henley.js"></script>
+<script src="sound.js"></script>
 <script src="game.js"></script>
-<script src="art.js"></script>
-<script src="shed.js"></script>
 </body>
 </html>

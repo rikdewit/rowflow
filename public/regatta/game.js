@@ -279,7 +279,6 @@ $('row').addEventListener('click', () => go('start'));
 $('again').addEventListener('click', next);
 $('home').addEventListener('click', back);
 $('quick').addEventListener('click', toMenu);
-$('story').addEventListener('click', () => { go('shed'); window.regatta.onShed(); });
 // the explanation, from wherever you are
 let before = 'home';
 function help() { before = state; go('help'); document.querySelector('.card.help').scrollTop = 0; }
@@ -292,7 +291,6 @@ function back() {
     else if (state !== 'home') toMenu();
 }
 function toHome() {
-    $('story-now').textContent = window.regatta.story ? window.regatta.story() : '';
     go('home');
 }
 function next() { if (career) leave(); else go('start'); }
@@ -534,6 +532,7 @@ function frame(now) {
     last = now;
     update(dt);
     if (state !== 'shed') render(dt);
+    Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, split: 'split' in document.body.dataset});
     requestAnimationFrame(frame);
 }
 function render(dt) {
@@ -555,7 +554,7 @@ $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
 requestAnimationFrame(frame);
 window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
-    // story races. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
+    // Races of story mode, which is not in the game now: shed.js, career.js, art.js and shed.css are kept but not loaded. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
     prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
     race(config) { career = config; markChoices(); go('start'); }};
 }
