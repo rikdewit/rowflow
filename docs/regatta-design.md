@@ -351,3 +351,19 @@ Simulated, perfect timing, pushing every second stroke: 500 m 103.3 s without an
 keep their order.
 
 There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.
+
+## Racing friends
+
+`friends.js`. Up to six phones in one room with a five-character code, over Supabase Realtime (project "Rowflow races", free plan). There are no tables: phones only pass messages through a public channel per room,
+so the publishable key in the file opens nothing else. It works on the game's own address and on localhost, not on the claude.ai page, which may not connect to other servers.
+
+- **Room.** The first phone is the host: it keeps the list, the settings and the clock. When it is silent for 8 s the next one takes over. Other phones measure how far their clock is off with six short messages.
+- **Start.** The host sends a seed, the lanes and the moment of the green light. The seed gives everybody the same wind, crabs and computer rowers. Too early costs you 2 s; there is no recall for everybody.
+- **Boats.** Your own boat is always rowed on your own phone, so a slow line never hurts your timing. Phones send strokes (`Log`) and every phone rows the other boats itself (`Echo`), a moment late, but steered to where the
+  boat must be now: on average 0.5 m off, also with half a second of delay. Finish times are those of the rower's own phone.
+- **Computer boats** are rowed by the first person on the start list, and by the next one when that phone leaves.
+- **A phone that was busy** catches up, so pausing gives no advantage.
+- **Limits.** The free plan allows about 100 messages a second, counted for the sender and for everyone who receives them, for all rooms together. So with six people a phone sends every 0.6 s, with two every 0.2 s: 60 a second at most.
+  Two full rooms at the same time can be too much. Supabase pauses free projects that are not used for a while; then the project has to be restored in its dashboard.
+- **Not protected against cheating**: phones are believed.
+- Not exactly the same everywhere: the launch and its waves follow the boats as each phone sees them.

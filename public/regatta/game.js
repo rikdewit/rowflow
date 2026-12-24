@@ -24,6 +24,7 @@ let distance = 500, state = 'home', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let weather = null;                    // wind and waves of this race
 let launch = new Course.Launch();
+let online = null;                     // the race against friends you are in, see friends.js
 let career = null;                     // a race from story mode: see prepare() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
@@ -69,6 +70,7 @@ function again() {
 }
 
 function newRace() {
+    if (online) return friendBoats();
     arrive();
     if (career) return careerBoats();
     distance = (place.metres[chosen.distance] || Number(chosen.distance)) * Course.SCALE;
@@ -90,6 +92,58 @@ function newRace() {
     }
     fresh();
 }
+// the same race on every phone: the dice give everybody the same wind, crabs, lanes and computer rowers
+const SIXTH = {name: '', plan: RIVALS[1].plan, color: '#8f63c9', shade: '#633f94', blade: '#ffffff', suit: '#4a2d73', trim: '#ffffff', hair: '#2a1d16', skin: '#c98a5e'};
+function friendBoats() {
+    const roll = Friends.dice(online.seed), set = online.set, pick = k => Object.hasOwn(Course.CHOICES[k][1], set[k]) ? set[k] : Course.CHOICES[k][2];
+    const from = set.from === 'any' || /^\d{1,3}$/.test(set.from) ? set.from : 'any';
+    place = Course.COURSES[pick('course')];
+    if (view !== views[pick('course')]) { view = views[pick('course')]; view.resize(); }
+    distance = (place.metres[pick('distance')] || Number(pick('distance'))) * Course.SCALE;
+    weather = new Course.Conditions(pick('wind'), from, roll, place.lanes);
+    crabs = Course.crabs(pick('crabs'), distance, roll, place.lanes);
+    const {error: errors, skill} = LEVELS[pick('level')], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
+    const looks = RIVALS.map(r => [roll(), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    playerLane = online.seats.indexOf(Friends.me);
+    boats = [];
+    let friends = 0;
+    for (let lane = 0; lane < place.lanes; lane++) {
+        const id = online.seats[lane];
+        if (!id) continue;
+        const s = onWater(lane), look = friends++ ? looks.pop() : SIXTH;     // the same colour for everybody but yourself
+        if (id === Friends.me) {
+            player = {s, lane, name: 'You', prompt: CRAB_PROMPT, color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
+                hair: '#5a3a22', skin: C.skin[0], log: new Friends.Log(s)};
+            boats.push(player);
+        } else boats.push({...look, name: online.names[id], s, lane, id, crew: new Friends.Echo(s, Friends.pause(online.people) + 0.3)});
+    }
+    for (let lane = 0; lane < place.lanes; lane++) {
+        if (online.seats[lane] || set.fill === 'no') continue;
+        const s = onWater(lane, params), r = looks.pop(), error = errors[0] + (errors[1] - errors[0]) * roll();
+        const b = {...r, s, lane, computer: {error, plan: r.plan, openingFocus: r.openingFocus}, crew: new Friends.Echo(s, Friends.pause(online.people) + 0.3)};
+        boats.push(b);
+    }
+    boats.sort((a, b) => a.lane - b.lane);
+    fresh();
+    takeOver();
+}
+// one phone rows the computer boats, and another goes on with them when it leaves
+function takeOver() {
+    const mine = Friends.rowsComputers();
+    for (const b of boats) if (b.computer && mine !== !!b.log) {
+        b.crew = mine ? new Crew(b.s, b.computer) : new Friends.Echo(b.s, Friends.pause(online.people) + 0.3);
+        b.log = mine ? new Friends.Log(b.s) : null;
+    }
+    for (const b of boats) if (b.id && !b.gone && b.s.finishTime === null && !Friends.rowing(b.id)) { b.gone = true; b.name += ' (gone)'; }
+        else if (b.gone && Friends.rowing(b.id)) { b.gone = false; b.name = online.names[b.id]; }
+}
+Friends.init({
+    at: () => online && (state === 'start' || state === 'race') ? 'race' : 'room',
+    settings: () => ({...chosen, fill}),
+    changed: () => showRoom(),
+    start(race) { online = race; held = false; go('start'); },
+    row(m) { const b = boats.find(x => x.lane === m.l); if (online && b && b !== player && !b.log) b.crew.hear(m); }
+});
 function neighbours() {
     for (const b of boats) b.s.neighbours = boats.filter(o => Math.abs(o.lane - b.lane) === 1).map(o => o.s);
 }
@@ -101,7 +155,7 @@ function fresh() {
     traffic = place.openings.slice(0, distance < 600 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
     splits = []; callUntil = 0; delete document.body.dataset.split;
     view.camera = null; view.puddles = []; view.particles = [];
-    clock = 0; left = 0; falseStarts = 0;
+    clock = 0; left = 0; falseStarts = 0; wait = 0;
 }
 const careerSculler = () => onWater(playerLane, career.params, career.start);
 function careerBoats() {
@@ -122,23 +176,26 @@ function careerBoats() {
 function go(next, again = false) {
     state = next; stateTime = 0;
     document.body.dataset.state = next;
-    if (next === 'start') { if (!again) newRace(); startIn = (place.stations ? 3.6 : 2.6) + Math.random() * 1.2; }  // the real start is unpredictable too
-    if (next === 'finish') settle();
+    if (next === 'start') { if (!again) newRace(); startIn = online ? online.green - Friends.now() : (place.stations ? 3.6 : 2.6) + Math.random() * 1.2; }  // the real start is unpredictable too
+    if (next === 'finish') { settle(); if (online) $('again').textContent = 'Back to the room'; else if (!career) $('again').textContent = AGAIN; }
 }
 
 function press() {
-    if (held || state === 'shed' || state === 'home' || state === 'help') return;
+    if (held || ['shed', 'home', 'help', 'friends', 'room'].includes(state)) return;
     held = true;
-    if (state === 'menu') return go('start');
+    if (state === 'menu') return row();
     if (state === 'result') { if (stateTime > 1.5) next(); return; }
     if (state === 'finish') return;           // you are probably still rowing: only the button opens the report
     if (state === 'start') return falseStart();
+    if (online && clock < wait) return;       // too early at the start
     if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     if (player.s.phase === 'crab') { player.s.push(); if (!pushers.size) player.s.unpush(); return; }
     player.s.pushing = pushers.size > 0;      // Push was already down
     player.s.takeCatch();
 }
+let wait = 0;                             // s after the green light that you have to wait, only against friends
 function falseStart() {
+    if (online) { wait = 2; $('call').textContent = 'Too early: you wait 2 seconds'; return; }     // no second start for everybody
     falseStarts++;
     $('call').textContent = '';
     player.s.takeCatch();      // you really go; the referee needs a moment to react
@@ -185,6 +242,7 @@ function lift() {
 }
 
 addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return;      // your name or a code
     if (state === 'shed') return;       // shed.js has its own keys
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
@@ -323,9 +381,11 @@ function markChoices() {
     for (const b of $('choose-distance').querySelectorAll('button')) b.textContent = (Course.COURSES[chosen.course].metres[b.value] || b.value) + ' m';
     $('choose-from').hidden = chosen.wind === 'calm';
     showDial();
-    $('race-name').textContent = career ? career.name : 'Quick race';
+    $('race-name').textContent = career ? career.name : Friends.code ? 'The race with your friends' : 'Quick race';
 }
-$('row').addEventListener('click', () => go('start'));
+// from the race screen: start, or back to your friends with these settings
+function row() { if (Friends.code) { Friends.changedSettings(); toRoom(); } else go('start'); }
+$('row').addEventListener('click', row);
 $('again').addEventListener('click', next);
 $('home').addEventListener('click', back);
 $('quick').addEventListener('click', toMenu);
@@ -336,6 +396,9 @@ $('understood').addEventListener('click', back);
 document.addEventListener('click', e => { if (e.target.closest('[data-help]')) help(); });
 function back() {
     if (state === 'help') { state = before; document.body.dataset.state = before; }
+    else if (state === 'friends') toHome();
+    else if (state === 'room') { Friends.leave(); toFriends(); }
+    else if (Friends.code) toRoom();
     else if (career) leave();
     else if (state === 'menu') toHome();
     else if (state !== 'home') toMenu();
@@ -343,7 +406,7 @@ function back() {
 function toHome() {
     go('home');
 }
-function next() { if (career) leave(); else go('start'); }
+function next() { if (online) toRoom(); else if (career) leave(); else go('start'); }
 function toMenu() { markChoices(); newRace(); $('call').textContent = ''; go('menu'); }
 $('full').addEventListener('click', () => go('result'));
 $('change').addEventListener('click', back);
@@ -355,6 +418,72 @@ function leave() {
     $('call').textContent = ''; $('again').textContent = AGAIN;
     markChoices(); newRace(); go('shed');
     done(started);
+}
+
+// ---- friends: name and code, and the room ----
+let fill = 'yes';
+const ownPlace = /\.github\.io$|^localhost$|^127\./.test(location.hostname);       // the page on claude.ai may not talk to other servers
+$('friends').hidden = !ownPlace; $('friends-where').hidden = ownPlace;
+function toFriends(code = '') {
+    delete document.body.dataset.room;
+    if (/^#room-/.test(location.hash)) history.replaceState(null, '', location.pathname);
+    $('my-name').value = Friends.name() === 'Rower' ? '' : Friends.name(); $('room-code').value = code;
+    go('friends');
+}
+function toRoom() {
+    online = null; Friends.stop(); held = false; $('call').textContent = '';
+    newRace(); showRoom(); go('room');
+    document.querySelector('.card.room').scrollTop = 0;
+}
+function enter(code) {
+    Friends.rename($('my-name').value);
+    Friends.join(code);
+    document.body.dataset.room = Friends.code;
+    try { history.replaceState(null, '', '#room-' + Friends.code); } catch (e) { /* the code is on the screen */ }
+    document.activeElement?.blur();
+    toRoom();
+}
+$('friends').addEventListener('click', () => toFriends());
+$('make-room').addEventListener('click', () => enter(''));
+$('join-room').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = Friends.cleanCode($('room-code').value);
+    if (code.length === Friends.LONG) enter(code); else $('room-code').focus();
+});
+for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', back);
+for (const b of document.querySelectorAll('[data-fill]')) b.addEventListener('click', () => { fill = b.dataset.fill; Friends.changedSettings(); showRoom(); });
+$('room-set').addEventListener('click', toMenu);
+$('room-start').addEventListener('click', () => Friends.start({...chosen, fill}, Course.COURSES[chosen.course].lanes));
+$('share').addEventListener('click', async () => {
+    const url = location.origin + location.pathname + '#room-' + Friends.code;
+    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({title: 'Rowflow', text: 'Row against me! Room ' + Friends.code, url}); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copied'; } catch (e) { $('share').textContent = url; }
+    setTimeout(() => { $('share').textContent = 'Share the link'; }, 4000);
+});
+function showRoom() {
+    if (!Friends.code) return;
+    const {members, isHost, host} = Friends, set = isHost ? {...chosen, fill} : Friends.settings, name = (k, v) => Object.hasOwn(Course.CHOICES[k][1], v) ? Course.CHOICES[k][1][v].name : '';
+    const course = set && Course.COURSES[Object.hasOwn(Course.COURSES, set.course) ? set.course : 'bosbaan'], many = course && members.length > course.lanes;
+    const busy = members.filter(m => m.id !== Friends.me && m.at === 'race'), first = members.find(m => m.id === host);
+    $('code').textContent = Friends.code;
+    $('room-state').textContent = Friends.full ? 'This room is full: six rowers already.' :
+        !Friends.open ? Friends.tries > 2 ? 'Can’t reach the race server. Check your internet. It keeps trying.' : 'Connecting…' :
+        host === null ? 'Looking for your friends…' :
+        members.length < 2 ? 'Nobody else is here yet. Share the link, or let them type this code.' :
+        busy.length ? busy.map(m => m.name).join(', ') + (busy.length > 1 ? ' are' : ' is') + ' still rowing.' :
+        isHost ? many ? `${course.name} only has room for ${course.lanes}. Choose another course.` : 'Start when everybody is here.' : `${first ? first.name : 'The host'} starts the race.`;
+    $('people').textContent = '';
+    for (const m of members) {
+        const li = document.createElement('li'), who = document.createElement('span'), what = document.createElement('span');
+        who.textContent = m.name + (m.id === Friends.me ? ' (you)' : ''); what.textContent = m.at === 'race' && m.id !== Friends.me ? 'rowing' : m.id === host ? 'starts the race' : 'ready';
+        if (m.id === Friends.me) li.className = 'you';
+        li.append(who, what); $('people').append(li);
+    }
+    $('room-race').textContent = !set ? '' : [name('course', set.course), (course.metres[set.distance] || Number(set.distance) || 500) + ' m', 'wind: ' + name('wind', set.wind).toLowerCase(), 'crabs: ' + name('crabs', set.crabs).toLowerCase(),
+        set.fill === 'no' ? 'only friends' : 'computers: ' + name('level', set.level).toLowerCase()].join(' · ');
+    $('host-only').hidden = !isHost;
+    for (const b of document.querySelectorAll('[data-fill]')) b.setAttribute('aria-pressed', b.dataset.fill === fill);
+    $('room-start').disabled = !Friends.open || many || busy.length > 0 || (members.length < 2 && fill === 'no');
 }
 
 function time(t, digits = 1) {
@@ -470,7 +599,7 @@ function fillOrder(list, order) {
     for (const b of order) {
         const li = document.createElement('li'), name = document.createElement('span'), t = document.createElement('span');
         name.textContent = b.name;
-        t.textContent = b.s.finishTime !== null ? time(b.s.finishTime) : 'still rowing';
+        t.textContent = b.s.finishTime !== null ? time(b.s.finishTime) : b.gone ? 'stopped' : 'still rowing';
         if (b === player) li.className = 'you';
         li.append(name, t); list.append(li);
     }
@@ -527,21 +656,23 @@ function settle() {
 function update(dt) {
     stateTime += dt;
     if (state === 'start') {
+        if (online) stateTime = startIn - (online.green - Friends.now());      // one clock for everybody
         const t = stateTime;
         $('light').dataset.on = t >= startIn ? 'green' : 'red';
         // at Henley you first hear which side you drew
         const early = place.stations && t < startIn - 1.6;
         $('call').textContent = early ? `You: ${place.stations[playerLane]} side` : 'Attention';
         if (t >= startIn) {
-            $('call').textContent = 'Go!';
+            $('call').textContent = wait ? 'Too early: you wait 2 seconds' : 'Go!';
             go('race');
         }
         return;
     }
     if (state === 'recall') return recall(dt);
     if ((state !== 'race' && state !== 'finish' && state !== 'result') || out()) return;
-    if (state === 'race' && stateTime > 1.2 && clock > callUntil) { $('call').textContent = ''; delete document.body.dataset.split; }
-    left += Math.min(dt, 0.1);
+    if (state === 'race' && stateTime > 1.2 + wait && clock > callUntil) { $('call').textContent = ''; delete document.body.dataset.split; }
+    // against friends the race goes on while your phone is busy; then this catches up
+    if (online) { left = Math.min(Friends.now() - online.green - clock, 5); takeOver(); } else left += Math.min(dt, 0.1);
     while (left >= STEP) {
         left -= STEP;
         clock += STEP;
@@ -549,6 +680,7 @@ function update(dt) {
             // after the line everybody finishes the stroke and lets it run
             if (b.s.finishTime !== null && b.s.phase === 'recovery') { b.s.waiting = 0; b.s.slide = Math.min(b.s.slide, 0.5); }
             if (b.crew) b.crew.step(STEP); else b.s.step(STEP);
+            if (b.log) b.log.note();
         }
         launch.step(STEP, boats);
         for (const t of traffic) t.step(STEP, boats);
@@ -559,6 +691,7 @@ function update(dt) {
         }
         intermediate();
     }
+    if (online) Friends.send(boats.filter(b => b.log));
     const finished = boats.filter(b => b.s.finishTime !== null).length;
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
@@ -602,6 +735,8 @@ for (let lane = 0; lane < 6; lane++) {
 new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render(0); }).observe($('course'));
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
+function invited() { const m = /^#room-([A-Z0-9]{5})$/i.exec(location.hash); if (m && ownPlace && !Friends.code) toFriends(m[1].toUpperCase()); }
+invited(); addEventListener('hashchange', invited);
 requestAnimationFrame(frame);
 window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
     // Races of story mode, which is not in the game now: shed.js, career.js, art.js and shed.css are kept but not loaded. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}

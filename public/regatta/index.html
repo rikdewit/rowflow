@@ -34,6 +34,8 @@
     <section class="card home">
       <h1>Rowflow</h1>
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
+      <button type="button" class="mode" id="friends"><b>Race friends</b><span>Up to six phones in one race. Make a room and share the code.</span></button>
+      <p id="friends-where" hidden>Race friends at the game’s own address: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
       <div class="hands touch" role="group" aria-label="Blades with your"><b>Blades with your</b><div class="choice"><button type="button" data-hands="left">Left thumb</button><button type="button" data-hands="right">Right thumb</button></div></div>
       <button type="button" class="plain" data-help>How to row</button>
       <div class="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg><span></span></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg><span></span></button></div>
@@ -43,6 +45,28 @@
         <p id="own-address">First open the game at its own address in Safari: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
         <p>Tap the Share button of your browser, then <b>Add to Home Screen</b>. Start Rowflow from its new icon and the bars are gone.</p>
       </div>
+    </section>
+
+    <section class="card friends">
+      <h1>Race friends</h1>
+      <label for="my-name">Your name</label>
+      <input id="my-name" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Rower">
+      <button type="button" class="go" id="make-room">Make a room</button>
+      <form id="join-room"><label for="room-code">Or join one with its code</label>
+        <div><input id="room-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code"><button>Join</button></div></form>
+      <button type="button" class="plain" data-back>Back</button>
+    </section>
+
+    <section class="card room">
+      <h1>Room <span id="code"></span></h1>
+      <p id="room-state" aria-live="polite"></p>
+      <button type="button" id="share">Share the link</button>
+      <ul id="people"></ul>
+      <p id="room-race"></p>
+      <div id="host-only"><div class="choice" role="group" aria-label="Empty lanes"><button type="button" data-fill="yes">Fill with computers</button><button type="button" data-fill="no">Only friends</button></div>
+        <button type="button" id="room-set">Change the race</button>
+        <button type="button" class="go" id="room-start">Start the race</button></div>
+      <button type="button" class="plain" data-back>Leave the room</button>
     </section>
 
     <section class="card menu">
@@ -56,7 +80,7 @@
         <div><h2>Wind direction</h2><p id="dial-words"></p><button type="button" id="any-wind">Surprise</button></div>
         <p id="wind-hint"></p>
       </div></div>
-      <button id="row" class="go"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></button>
+      <button id="row" class="go"><span class="alone"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></span><span class="together">Done</span></button>
       <div class="links"><button id="home" class="plain" type="button">Back</button><button type="button" class="plain" data-help>How to row</button></div>
     </section>
 
@@ -93,6 +117,7 @@
       <p><b>Power ten.</b> Pass a distance marker with more than 60% flow (the line in the Flow bar) and you earn a power ten: ten strokes in which a push costs no extra energy. You can earn one every 250 m. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the button between your thumbs</span> before the next marker, and push hard on every stroke. The others can do it too: you see their strokes counting down above the boat.</p>
       <p><b>Read your bars.</b> The yellow piece shows what this stroke does to your legs, back, arms and flow. Arrow down: the yellow part is what you are losing. Arrow up: it is what you have gained. It starts again at every catch.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
+      <p><b>Racing friends:</b> everybody gets the same wind, crabs and green light. Start too early and you wait 2 seconds. If your phone loses its connection for a moment, just row on.</p>
       <p><b>Sprint:</b> catch early on purpose, about a tenth of a second before you are fully forward, and push hard as soon as the blades are in. The short, fast strokes make you the fastest you can be, and your flow stays. But it empties you quickly, so save it for the finish or to get past somebody. Without a strong push, or with tired legs, an early catch only slows you down.</p>
       <p><b>Stroke rate:</b> it follows your power. After a hard stroke, and in a fast boat, the rower comes forward faster, so be ready for the next catch. Sprint strokes bring it up most. You can also catch early and then push only with your back and arms, or only your arms: that makes up for the early catch and brings the rate up just as fast, while your legs rest. But back and arms are empty in about ten seconds. Row without pushing and it drops again by itself, and you recover.</p>
       <button id="understood" class="go" type="button">Got it</button>
@@ -139,6 +164,7 @@
 <script src="scenery.js"></script>
 <script src="henley.js"></script>
 <script src="sound.js"></script>
+<script src="friends.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
