@@ -216,7 +216,7 @@ The game opened with two choices: Quick race, or Story mode (the shed with train
 | Opponents | Easy, Normal, Hard, Extreme |
 | Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
 | Wind direction | A dial, any direction, or Surprise |
-| Crabs in the water | None, A few (every lane passes 1 per 500 m), Many (2) |
+| Crabs in the water | None, A few (every lane passes 3 per 500 m), Many (6) |
 
 - **Opponents only changes the skill of the rivals**: their timing errors and, on Easy, their strength. In story mode it adds -2, 0, +3 or +7 to their skill. Your own rowing, the timing margins and the false start rule are the same everywhere.
 - Waves follow from the wind and do leave less room in your timing; choose Calm to row without them.
