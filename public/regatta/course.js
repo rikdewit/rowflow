@@ -19,8 +19,10 @@ const WIND = {
 // The direction is any whole number of degrees: 0 = from straight behind, 90 = from the near bank, 180 = straight against, 270 = from the far bank.
 // 'any' is a surprise.
 const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from);
-// per 500 m in every lane
+// per 500 m (on the signs) in every lane
 const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 3}};
+// Real distances take too long to row. Every metre on a sign is this much water, so all signs are there, only closer together.
+const SCALE = 2 / 3;
 // Where you race. lanes; metres: what each distance really is there; marks: places with an intermediate time and
 // openings where pleasure boats cross, both as part of the course; stations: the names of the lanes.
 const COURSES = {
@@ -79,11 +81,11 @@ class Conditions {
     side(lane, x, time) { return Math.abs(this.y) * this.shelter(lane) * (0.8 + 0.7 * this.gust(x, time)); }
 }
 
-// where the crabs are: {x, line}; never in the first 90 m or right before the finish. They sit on the lines between the lanes,
+// where the crabs are: {x, line}; never in the first 60 m or right before the finish. They sit on the lines between the lanes,
 // line 0 above lane 0, so the oars on both sides can hit them. Every lane passes the same number: lines 1, 3 and 5 together
 // touch each lane once, and so do 0, 2, 4 and 6.
 function crabs(amount, distance, random = Math.random, lanes = 6) {
-    const n = Math.round(CRABS[amount].count * distance / 500), from = 90, room = (distance - 30 - from) / n;
+    const n = Math.round(CRABS[amount].count * distance / (500 * SCALE)), from = 60, room = (distance - 30 - from) / n;
     return Array.from({length: n}, (_, i) => (random() < 0.5 ? [1, 3, 5] : [0, 2, 4, 6]).filter(line => line <= lanes)
         .map(line => ({x: from + room * (i + 0.15 + 0.7 * random()), line}))).flat();
 }
@@ -191,6 +193,6 @@ function verdict(gap) {
     return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
 }
 
-const api = {COURSES, CROSS, Crossing, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+const api = {SCALE, COURSES, CROSS, Crossing, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

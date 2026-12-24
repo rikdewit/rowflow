@@ -193,6 +193,10 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 - The test row in story mode is always calm and without crabs, so that times can be compared.
 - Winner over 500 m in light wind with a few crabs, simulated: 123.1, 115.1, 112.1 and 110.0 s. A simulated player with 45 ms of timing noise wins 100, 100, 58 and 0% (24 races each).
 
+### Length of the course (`SCALE` in `course.js`)
+
+A real 2000 m took 7.5 minutes, which is too long. A metre on a sign is now two thirds of a metre of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. Everything about the rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 1:19 (was 2:00), 1000 m in 2:29, 2000 m in 5:01. A simulated player with 45 ms of timing noise ends on average 1.0, 1.2, 4.3 and 5.9 on Easy to Extreme over 500 m. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
+
 ### Speed
 
 A boat surges in every stroke, between about 1:38 and 1:58 at a steady 1:46. The panel shows the average over the last two whole strokes, in whole seconds, once a second.

@@ -71,7 +71,7 @@ function again() {
 function newRace() {
     arrive();
     if (career) return careerBoats();
-    distance = place.metres[chosen.distance] || Number(chosen.distance);
+    distance = (place.metres[chosen.distance] || Number(chosen.distance)) * Course.SCALE;
     weather = new Course.Conditions(chosen.wind, chosen.from, Math.random, place.lanes);
     crabs = Course.crabs(chosen.crabs, distance, Math.random, place.lanes);
     const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
@@ -98,14 +98,14 @@ function fresh() {
     view.populate(distance);
     launch = new Course.Launch(place.lanes);
     // a short race has room for one
-    traffic = place.openings.slice(0, distance < 1000 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
+    traffic = place.openings.slice(0, distance < 600 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
     splits = []; callUntil = 0; delete document.body.dataset.split;
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
 }
 const careerSculler = () => onWater(playerLane, career.params, career.start);
 function careerBoats() {
-    distance = career.distance;
+    distance = career.distance * Course.SCALE;
     weather = new Course.Conditions(today().wind, today().from);
     crabs = Course.crabs(today().crabs, distance);
     player = {prompt: CRAB_PROMPT, ...career.look, s: careerSculler(), lane: playerLane};
@@ -326,7 +326,7 @@ function showSplit(s) {
     if (s.time < splitAt && splitAt) return;
     const [t, x] = track[0], speed = (s.distance - x) / (s.time - t);
     splitAt = s.time + 1;
-    $('split').textContent = s.time - t > 1 && speed > 1 ? time(500 / speed, 0) : '–';
+    $('split').textContent = s.time - t > 1 && speed > 1 ? time(500 * Course.SCALE / speed, 0) : '–';     // of the metres on the signs
 }
 
 function panel() {

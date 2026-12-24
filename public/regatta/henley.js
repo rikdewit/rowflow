@@ -13,7 +13,7 @@ const BLAZERS = [[NAVY, null, C.red], [NAVY, null, C.yellow], ['#e58aa6', null, 
 const DRESSES = ['#f2b8c6', '#f6e27a', '#ffffff', '#9fd0c4', '#e7705c', '#b9c6ee', '#d9a6d6'];
 const BUNTING = [C.red, C.white, NAVY, C.yellow, TEAL];
 const ISLAND = [2, 112], TEMPLE = 88;       // m from the start
-const FULL = COURSES.henley.metres[2000];
+const FULL = COURSES.henley.metres[2000] * Course.SCALE;
 
 class HenleyView extends RegattaView {
     tall() { return this.w < 700 ? 35 : 31; }
@@ -189,7 +189,8 @@ class HenleyView extends RegattaView {
     // ---- the Berkshire bank ----
     zones(goal) {
         const enclosure = goal - Math.min(430, 0.34 * goal);
-        return {club: [0.63 * goal - 16, 0.63 * goal + 14], enclosure, stewards: goal - 62};
+        const club = Math.min(0.63 * goal - 16, enclosure - 35);
+        return {club: [club, club + 30], enclosure, stewards: goal - 62};
     }
     farBank(goal) {
         const a = this.from - 20, b = this.to + 20, z = this.zones(goal), marks = COURSES.henley.marks.map(m => m[1] * goal);
@@ -303,7 +304,7 @@ class HenleyView extends RegattaView {
             show(x - 1.8, name, 3.4);
         }
         // the miles are only true on the full course
-        if (goal === FULL) for (const [miles, words] of [[0.25, '¼ Mile'], [0.5, '½ Mile'], [0.75, '¾ Mile'], [1, '1 Mile'], [1.125, '1⅛ Mile']]) show(miles * 1609.34, words, 3.8);
+        if (goal === FULL) for (const [miles, words] of [[0.25, '¼ Mile'], [0.5, '½ Mile'], [0.75, '¾ Mile'], [1, '1 Mile'], [1.125, '1⅛ Mile']]) show(miles * 1609.34 * Course.SCALE, words, 3.8);
     }
 
     // ---- on the water ----

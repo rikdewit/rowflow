@@ -140,17 +140,18 @@ class View {
             this.poly([[goal, y, 2.4], [goal + 1.5, y, 2.1], [goal, y, 1.6]], C.red);
         }
     }
-    // red in the first 100 m and the last 250 m, as on a real course
+    // red in the first 100 m and the last 250 m, as on a real course (metres on the signs)
     buoys(k, goal) {
         const y = k * LANE;
         this.g.globalAlpha = 0.35;
         this.line([[Math.max(this.from, 0), y], [Math.min(this.to, goal), y]], C.deep, 0.07);
         this.g.globalAlpha = 1;
         for (let x = Math.max(0, Math.ceil(this.from / 5) * 5); x < Math.min(this.to, goal); x += 5) {
-            if (x > 100 && x % 10) continue;
-            const red = x <= 100 || x >= goal - 250;
+            const first = 100 * Course.SCALE;
+            if (x > first && x % 10) continue;
+            const red = x <= first || x >= goal - 250 * Course.SCALE;
             this.flat(x + 0.05, y + 0.1, 0.32, C.deep, 0.6);
-            this.dot(x, y, 0.12, 0.26, red ? C.red : (x % 250 === 0 ? C.red : C.white));
+            this.dot(x, y, 0.12, 0.26, red ? C.red : C.white);
         }
     }
 

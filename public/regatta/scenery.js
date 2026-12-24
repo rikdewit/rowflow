@@ -1,12 +1,13 @@
 // Everything around the rowers: the Bosbaan with its banks, buildings and bridge, the umpire's launch,
 // coaches on bikes, animals, wind and waves. Adds to the View of view.js; nothing here changes the race.
 (function() {
+const {SCALE} = Course;
 const View = RegattaView.prototype, C = RegattaColors, {LANE} = RegattaView, {clamp, smooth} = Rowing;
 const WIDE = 6 * LANE, EDGE = -2.2, ROAD = -4.9, NEAR = WIDE + 5.5;
 const COATS = [C.red, C.yellow, C.white, '#2b5fa8', '#f08a3c', '#7a3f8c'];
 const ZINC = '#c3ccd0', ZINC_DARK = '#9aa7ad', GLASS = '#9fd3e6', BRICK = '#a65a3c';
 // where things stand, in metres from the finish
-const BRIDGE = View.BRIDGE = -200, GREEN = [-112, -64], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
+const BRIDGE = View.BRIDGE = -200 * SCALE, GREEN = [-112, -64], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
 const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
 
 Object.assign(View, {
@@ -105,10 +106,12 @@ Object.assign(View, {
         this.coaches(goal, boats, player);
         this.drawbridge(goal, true);
         // metres on the full course: a 500 m race starts at the 1500 m mark
-        for (let x = Math.ceil(Math.max(a, 0) / 250) * 250; x <= Math.min(b, goal); x += 250) {
+        for (let metres = 2000; metres >= 0; metres -= 250) {
+            const x = goal - (2000 - metres) * SCALE;
+            if (x < -1 || x < a || x > b) continue;
             const at = x - 2.6;      // beside the pole of the cable
             for (const d of [-1, 1]) this.line([[at + d, EDGE - 0.6, 0], [at + d, EDGE - 0.6, 1]], C.ink, 0.16);
-            this.sign(at, EDGE - 0.6, 2.1, 2.9, 2000 - goal + x);
+            this.sign(at, EDGE - 0.6, 2.1, 2.9, metres);
         }
     },
     // grass steps with people on them
@@ -182,7 +185,7 @@ Object.assign(View, {
     },
     // a cable over the water every 500 m, with a number above every lane
     cables(goal) {
-        for (let x = goal % 500; x <= goal; x += 500) {
+        for (let x = goal; x > -1; x -= 500 * SCALE) {
             if (!this.seen(x - 10, x + 10)) continue;
             const from = -3.3, to = NEAR + 0.8, high = y => 6.6 - 0.9 * Math.sin(Math.PI * (y - from) / (to - from));
             for (const y of [from, to]) this.line([[x, y, 0], [x, y, 6.8]], '#e9eef0', 0.24);
