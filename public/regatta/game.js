@@ -93,7 +93,9 @@ function newRace() {
     fresh();
 }
 // the same race on every phone: the dice give everybody the same wind, crabs, lanes and computer rowers
+// everybody has the same colours on every phone: your place on the list of the room decides
 const SIXTH = {name: '', plan: RIVALS[1].plan, color: '#8f63c9', shade: '#633f94', blade: '#ffffff', suit: '#4a2d73', trim: '#ffffff', hair: '#2a1d16', skin: '#c98a5e'};
+const LOOKS = [SIXTH, ...RIVALS];
 function friendBoats() {
     const roll = Friends.dice(online.seed), set = online.set, pick = k => Object.hasOwn(Course.CHOICES[k][1], set[k]) ? set[k] : Course.CHOICES[k][2];
     const from = set.from === 'any' || /^\d{1,3}$/.test(set.from) ? set.from : 'any';
@@ -103,23 +105,21 @@ function friendBoats() {
     weather = new Course.Conditions(pick('wind'), from, roll, place.lanes);
     crabs = Course.crabs(pick('crabs'), distance, roll, place.lanes);
     const {error: errors, skill} = LEVELS[pick('level')], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
-    const looks = RIVALS.map(r => [roll(), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const others = LOOKS.slice(online.order.length);
     playerLane = online.seats.indexOf(Friends.me);
     boats = [];
-    let friends = 0;
     for (let lane = 0; lane < place.lanes; lane++) {
         const id = online.seats[lane];
         if (!id) continue;
-        const s = onWater(lane), look = friends++ ? looks.pop() : SIXTH;     // the same colour for everybody but yourself
+        const s = onWater(lane), look = LOOKS[online.order.indexOf(id)];
         if (id === Friends.me) {
-            player = {s, lane, name: 'You', prompt: CRAB_PROMPT, color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
-                hair: '#5a3a22', skin: C.skin[0], log: new Friends.Log(s)};
+            player = {...look, s, lane, name: 'You', prompt: CRAB_PROMPT, log: new Friends.Log(s)};
             boats.push(player);
         } else boats.push({...look, name: online.names[id], s, lane, id, crew: new Friends.Echo(s, Friends.pause(online.people) + 0.3)});
     }
     for (let lane = 0; lane < place.lanes; lane++) {
         if (online.seats[lane] || set.fill === 'no') continue;
-        const s = onWater(lane, params), r = looks.pop(), error = errors[0] + (errors[1] - errors[0]) * roll();
+        const s = onWater(lane, params), r = others.shift(), error = errors[0] + (errors[1] - errors[0]) * roll();
         const b = {...r, s, lane, computer: {error, plan: r.plan, openingFocus: r.openingFocus}, crew: new Friends.Echo(s, Friends.pause(online.people) + 0.3)};
         boats.push(b);
     }
@@ -477,6 +477,7 @@ function showRoom() {
         const li = document.createElement('li'), who = document.createElement('span'), what = document.createElement('span');
         who.textContent = m.name + (m.id === Friends.me ? ' (you)' : ''); what.textContent = m.at === 'race' && m.id !== Friends.me ? 'rowing' : m.id === host ? 'starts the race' : 'ready';
         if (m.id === Friends.me) li.className = 'you';
+        const boat = document.createElement('i'); boat.style.background = LOOKS[members.indexOf(m)].color; who.prepend(boat);
         li.append(who, what); $('people').append(li);
     }
     $('room-race').textContent = !set ? '' : [name('course', set.course), (course.metres[set.distance] || Number(set.distance) || 500) + ' m', 'wind: ' + name('wind', set.wind).toLowerCase(), 'crabs: ' + name('crabs', set.crabs).toLowerCase(),

@@ -399,7 +399,7 @@ class View {
         if (!still && Math.random() < dt * 9 * smooth((tired - 0.3) / 0.6)) this.sweat(...p(...head));
 
         // name on the water behind the boat, gap to the player in boat lengths
-        this.text(b.name, ...p(-4.6, 0.12), 'rgba(255,255,255,.92)', 0.95, 'right');
+        this.text(b.name, ...p(-4.6, 0.12), b.prompt ? C.yellow : 'rgba(255,255,255,.92)', b.prompt ? 1.1 : 0.95, 'right');
         // what your push went to in this stroke: yellow while you push, white until the next catch.
         // A part counts from about 0.04 s, so letting go a moment late doesn't add the next one
         if (b.prompt) {

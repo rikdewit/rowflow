@@ -269,7 +269,7 @@ function start(set, lanes) {
     if (!isHost() || members.length > lanes) return;
     const seed = Math.floor(Math.random() * 1e9), roll = dice(seed), seats = Array(lanes).fill(null);
     for (const m of members) { const free = seats.flatMap((x, i) => x ? [] : [i]); seats[free[Math.floor(roll() * free.length)]] = m.id; }
-    const go = {m: 'go', seed, set, seats, names: Object.fromEntries(members.map(m => [m.id, m.name])), green: now() + LEAD + Math.random() * 1.4};
+    const go = {m: 'go', seed, set, seats, order: members.map(m => m.id), names: Object.fromEntries(members.map(m => [m.id, m.name])), green: now() + LEAD + Math.random() * 1.4};
     say(go); setTimeout(() => say(go), 700); setTimeout(() => say(go), 1500);      // once more for a phone that just lost its line
     begin(go);
 }
@@ -280,6 +280,9 @@ function begin(go) {
     const names = go.names || {};
     current = {seed: go.seed, set: go.set || {}, green: go.green, seats: go.seats.map(x => isId(x) ? x : null), names: Object.fromEntries(go.seats.filter(isId).map(id => [id, cleanName(names[id]) || 'Rower']))};
     current.people = current.seats.filter(Boolean).length;
+    // everybody's place on the list decides their colours
+    const ids = current.seats.filter(Boolean), listed = Array.isArray(go.order) ? go.order.filter(id => ids.includes(id)) : [];
+    current.order = [...new Set([...listed, ...ids])];
     hooks.start(current);
 }
 // the first one on the start list who is still here rows the computer boats
