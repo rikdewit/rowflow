@@ -49,6 +49,7 @@ All numbers are in `P` at the top of `sim.js`.
   Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns white above 82%. The rivals have it too.
 - **Overlap, and one push after the other** (`JOIN`, `TURN`). The back joins at 45% of the leg drive and the arms at 35% of the back swing, so in a pushed stroke of 0.76 s the legs work until 0.45 s
   and the arms from 0.33 s. A push goes to one part at a time: legs until 83% down, then the back until 76%, then the arms. That gives windows of about 0.23, 0.18 and 0.23 s.
+  Words above your rower name the parts you pushed in this stroke (yellow while you push, white until the next catch). It tells what you did, not whether it was good.
   Before this the legs were half done when the blades were in, which left 0.09 s for a leg push. Each part has its own use: legs lift most and last longest, arms give the most speed for one push
   and raise the rate (`RUSH.part`), but empty in about 40 s. Steady speed: no push 4.6 m/s, legs 4.9, back 4.9, arms 5.1, legs and back 5.2, back and arms 5.4, everything 5.8.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift

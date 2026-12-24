@@ -400,7 +400,21 @@ class View {
 
         // name on the water behind the boat, gap to the player in boat lengths
         this.text(b.name, ...p(-4.6, 0.12), 'rgba(255,255,255,.92)', 0.95, 'right');
-        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(0.3, 0, 2.3), C.yellow, 1.5);      // a power ten
+        // what your push went to in this stroke: yellow while you push, white until the next catch.
+        // A part counts from about 0.04 s, so letting go a moment late doesn't add the next one
+        if (b.prompt) {
+            if (!b.pushParts || b.pushStroke !== s.stroke) { b.pushStroke = s.stroke; b.pushParts = []; }
+            if (s.phase === 'drive') for (const part of ['legs', 'back', 'arms']) if (s.held[part] && s.stroke.on[part] > 0.5 && !b.pushParts.includes(part)) b.pushParts.push(part);
+            const words = b.pushParts.join(' + ');
+            if (words && !crab && s.finishTime === null) this.onTop = () => {
+                const shown = words[0].toUpperCase() + words.slice(1), size = Math.max(1.25, 15 / this.scale), g = this.g;
+                g.font = `600 ${size * this.scale}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+                const wide = g.measureText(shown).width / 2 + 7, [x, y] = this.at(...p(0, 0, 2.55)), high = size * this.scale;
+                g.fillStyle = C.ink; g.beginPath(); g.roundRect(x - wide, y - high * 0.95, wide * 2, high * 1.28, 4); g.fill();
+                this.text(shown, ...p(0, 0, 2.55), Object.keys(s.held).length ? C.yellow : C.white, size);
+            };
+        }
+        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(0.3, 0, b.prompt ? 3.75 : 2.3), C.yellow, 1.5);      // a power ten
         // the one message that always shows: it asks you to do something
         if (crab && b.prompt) this.onTop = () => {       // drawn last, over cables and birds
             const beat = still ? 1 : 1 + 0.08 * Math.sin(time * 22);
