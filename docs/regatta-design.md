@@ -314,11 +314,10 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 ## Power ten
 
 Whoever passes a distance marker with more than 60% flow (`TEN`, the line in the Flow bar) earns a power ten: ten strokes in which a push costs no more
-than a normal stroke. It stays ready until the next marker, and you never hold two. Enter or the button starts it. Markers (`markers` in `course.js`) are always
-a sign you see: every 500 m, and halfway in a 500 m race. At Henley only Fawley, halfway; on the full course the Barrier, Fawley and the 1 mile board.
-So one over 500 and 1000 m, three over the full distance, none in the 250 m sprint of story mode. (First it was every 250 m, which was too many.) Rivals earn it the same way and use it right away; the strokes count down above every boat.
+than a normal stroke. It stays ready until the next marker, and you never hold two. Enter or the button starts it. Markers (`markers` in `course.js`) are
+every 250 m on every course: 1, 3 and 7 over 500, 1000 and 2000 m, 8 on the full Henley course, none in the 250 m sprint of story mode. Henley has no signs there. Rivals earn it the same way and use it right away; the strokes count down above every boat.
 
-Simulated, perfect timing, pushing every second stroke: 500 m 103.4 s without and 101.7 s with, 1000 m 207.1 and 205.4 s, 2000 m 415.9 and 410.5 s. The levels
+Simulated, perfect timing, pushing every second stroke: 500 m 103.3 s without and 101.7 s with, 1000 m 207.0 and 201.2 s, 2000 m 415.9 and 402.4 s. The levels
 keep their order.
 
 There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.

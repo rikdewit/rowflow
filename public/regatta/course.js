@@ -181,15 +181,9 @@ class Crossing {
     }
 }
 
-// Where you can earn a power ten, in m, always at a sign you see: every 500 m, and in a 500 m race halfway.
-// At Henley the full course has the Barrier, Fawley and the mile board; a shorter one only Fawley, halfway.
-function markers(place, distance) {
-    if (place.marks.length) {
-        const [barrier, fawley] = place.marks.map(m => m[1] * distance);
-        return Math.abs(distance - place.metres[2000] * SCALE) < 1 ? [barrier, fawley, 1609.344 * SCALE] : [fawley];
-    }
-    const signs = Math.round(distance / SCALE), every = signs > 500 ? 500 : 250;
-    return Array.from({length: Math.ceil(signs / every) - 1}, (_, i) => (i + 1) * every * SCALE);
+// Where you can earn a power ten, in m: every 250 m on the signs, on every course
+function markers(distance) {
+    return Array.from({length: Math.ceil(distance / (250 * SCALE) - 0.01) - 1}, (_, i) => (i + 1) * 250 * SCALE);
 }
 
 // what the finish judge says about the gap, in m

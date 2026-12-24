@@ -55,7 +55,7 @@ const out = () => falseStarts > 1;      // the first false start is a warning
 let crabs = [];                        // of this race, for all lanes
 function onWater(lane, params = P, start = 1) {
     const s = new Sculler(distance, Math.random, params, start);
-    s.water = weather; s.lane = lane; s.markers = Course.markers(place, distance);
+    s.water = weather; s.lane = lane; s.markers = Course.markers(distance);
     s.animals = crabs.filter(a => a.line === lane || a.line === lane + 1);
     return s;
 }
