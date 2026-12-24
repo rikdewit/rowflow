@@ -183,6 +183,7 @@ function panel() {
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
         $(part).dataset.up = fresh < 0.95 && s.trend[part] < (part === 'legs' ? -8 : -12);
     }
+    $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';

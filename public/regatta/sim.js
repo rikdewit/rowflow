@@ -54,6 +54,7 @@ const P = {
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer
     CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
     CRAB_ARMS: 3,                 // extra risk when the arms are more tired than legs and back
+    CRAB_EMPTY: [0.4, 0.25],      // chance of a crab when focusing on empty arms, and the reserve where that risk is gone
     CRAB_SLOW: 3.2,               // s to get the oar back without help
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
@@ -114,6 +115,8 @@ class Sculler {
         return 1 + P.CRAB_TIRED * (1 - arms) + P.CRAB_ARMS * Math.max(0, rest - arms);
     }
 
+    get gripRisk() { return P.CRAB_EMPTY[0] * clamp(1 - this.fresh('arms') / P.CRAB_EMPTY[1], 0, 1); }
+
     // blades in
     takeCatch() {
         if (this.phase === 'drive' || this.phase === 'crab') return false;
@@ -147,6 +150,8 @@ class Sculler {
         const early = part === 'legs' ? 0 : part === 'back' ? P.JOIN - this.legs : P.JOIN - this.back + (1 - this.legs);
         const score = Math.exp(-Math.pow(Math.max(0, early) / P.FOCUS_EARLY, 2));
         this.stroke.pressed[part] = score;
+        // empty arms can't hold on to the oars when you ask for more
+        if (part === 'arms' && this.speed > 1.5 && this.random() < this.gripRisk) { this.catchCrab(); return null; }
         return score;
     }
 
@@ -388,6 +393,8 @@ class Crew {
             const error = s.stroke.dragged > 0 ? s.stroke.dragged : -(1 - s.handle) * 0.75;
             const progress = {legs: s.phaseTime, back: s.legs, arms: s.back};
             for (const part of PARTS) {
+                // knows when the arms are gone, though a sloppy rower judges that less well
+                if (part === 'arms' && s.gripRisk > this.error * 2) continue;
                 if (this.keys.includes(KEYS[part]) && progress[part] >= this.pressAt[part]) s.focus(part);
             }
             if (error >= this.releaseAt) { s.release(); this.next(); }

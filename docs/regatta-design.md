@@ -51,7 +51,9 @@ All numbers are in `P` at the top of `sim.js`.
   Nothing in the code rewards short strokes as such.
 
 - **Crab.** From `CRAB_FROM` seconds after the end of the stroke the water can grab a blade. The risk grows with every
-  moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`). The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
+  moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`). Pressing C with
+  empty arms can also cause one: `CRAB_EMPTY` is the chance at zero and the reserve where that risk is gone
+  (arms that are used on every stroke hover around 10 to 20%, never at zero). The arms bar blinks while there is a risk. The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
   back: `CRAB_SLOW` seconds on its own, and each press of Z, X or C does `CRAB_TAP` of the work.
 
 ## Reading the water

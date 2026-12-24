@@ -64,8 +64,10 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 .bar i[data-low=true]{background:var(--red)}
 /* recovering: stripes that run towards full */
 .bar i[data-up=true]{background-image:repeating-linear-gradient(90deg,#ffffff00 0 8px,#ffffff80 8px 14px);background-size:14px 100%;animation:refill .7s linear infinite}
+#arms[data-risk=true]{animation:risk .5s steps(2,jump-none) infinite}
+@keyframes risk{from{background-color:var(--red)}to{background-color:#fff}}
 @keyframes refill{to{background-position-x:14px}}
-@media(prefers-reduced-motion:reduce){.bar i[data-up=true]{animation:none}}
+@media(prefers-reduced-motion:reduce){.bar i[data-up=true],#arms[data-risk=true]{animation:none}}
 .flow i{background:#8fdcec}
 @media(max-width:800px){
   .start{padding-left:90px!important}#call{font-size:32px}
