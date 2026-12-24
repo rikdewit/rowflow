@@ -148,3 +148,14 @@ Every press of Z, X or C costs what a perfectly timed press would have cost for 
 Three strokes of one kind at cruising speed, metres won over the next 10 s against no keys: perfect Z X C 5.3 (lift 98%), X C without legs 3.7 (68%), Z 0.2 s late 3.7 (68%), Z before the blades are in 4.0 (60%), only Z 1.9 (79%).
 
 500 m without timing errors or crabs: back and arms at the start, legs midway, all keys for the last 15% 106.9 s; all keys on every stroke 109.0 s; no keys 109.6 s. Over 2000 m 423.7, 427.2 and 430.9 s. These replace the times above. For that, a press of back or arms now costs more than one of the legs (`FOCUS_COST` 0.70 against 0.40); at 0.40 for all, holding every key the whole race was the fastest. The effect is chosen for the game; no measurements of it were found.
+
+### One Push button (test, default)
+
+Catch and release stay the same. One second button adds power to whatever part is working (`push()`, `engage()` in `sim.js`): any letter key, the right half of the screen on a phone, or the right mouse button. The Z, X, C keys are still there as a choice in the quick race menu and under "How to row".
+
+- You pay for as long as you push. Letting go halfway is a choice without a penalty (only legs); letting go together with the release takes the oars out clean; hanging on after it drags.
+- Best moment: 0.10 to 0.20 s after the catch. Steady 500 m at rate 31: 108.8 s there, 111.6 s at 0.25 s, 114.2 s at 0.40 s. Exactly at the catch 118.8 s, about the same as never pushing (118.9 s at rate 30).
+- Holding Push down all the time is the worst choice: every push starts before the blades are in and drags after the release.
+- Best plan found over 500 m: everything or back and arms at the start, legs midway, everything for the last 15%: 106.6 s. Pushing the full stroke all race at rate 30: 108.3 s. Over 2000 m 422.5 against 425.3 s.
+- Skipping one part in the middle (legs and arms, no back) takes two pushes.
+- Rivals still use a press per part, with the same strength and nearly the same cost.

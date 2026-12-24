@@ -49,8 +49,9 @@ function hub(note = '') {
 // the same explanation as in the quick race menu
 function help() {
     const from = document.querySelector('.card.menu');
-    show('help', `<section class="paper middle"><h1>How to row</h1><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
+    show('help', `<section class="paper middle"><h1>How to row</h1><div class="choice" role="group" aria-label="Controls">${from.querySelector('[data-controls-choice]').parentNode.innerHTML}</div><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
         <button class="go" data-do="hub">Back to the shed</button></section>`);
+    regatta.markChoices();
 }
 
 // ---- the mirror: what your rower looks like ----

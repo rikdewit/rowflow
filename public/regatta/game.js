@@ -21,8 +21,20 @@ let distance = 500, level = 'club', state = 'menu', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let career = null;                     // a race from the career: see race() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
+const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
 const PERFECT = 0.92;                 // lift you only reach with Z, X and C well timed
 const REACTION = 0.5, STOPPED = 3;    // s after a false start
+
+// two ways to add power: one Push button for the part that is working, or Z, X and C for each part
+let controls = 'push';
+try { if (localStorage.getItem('rowflow-controls') === 'keys') controls = 'keys'; } catch (e) { /* no storage: push */ }
+const crabPrompt = () => controls === 'push' ? 'Crab! Tap Push fast' : 'Crab! Hit Z X C fast';
+function setControls(next) {
+    pushers.clear(); player.s.unpush();
+    controls = next; player.prompt = crabPrompt();
+    try { localStorage.setItem('rowflow-controls', next); } catch (e) { /* only for this visit */ }
+    markChoices();
+}
 
 function newRace() {
     if (career) return careerBoats();
@@ -31,7 +43,7 @@ function newRace() {
     for (let lane = 0; lane < 6; lane++) {
         const s = new Sculler(distance);
         if (lane === PLAYER_LANE) {
-            player = {s, lane, name: 'You', prompt: 'Crab! Hit Z X C fast', color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
+            player = {s, lane, name: 'You', prompt: crabPrompt(), color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
                 hair: '#5a3a22', skin: C.skin[0]};
             boats.push(player);
         } else {
@@ -48,7 +60,7 @@ function fresh() {
 const careerSculler = () => new Sculler(career.distance, Math.random, career.params, career.start);
 function careerBoats() {
     distance = career.distance;
-    player = {prompt: 'Crab! Hit Z X C fast', ...career.look, s: careerSculler(), lane: PLAYER_LANE};
+    player = {prompt: crabPrompt(), ...career.look, s: careerSculler(), lane: PLAYER_LANE};
     boats = [player];
     const lanes = [0, 1, 2, 4, 5].sort(() => Math.random() - 0.5);
     for (const r of career.rivals) {
@@ -80,6 +92,7 @@ function press() {
     if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     if (player.s.phase === 'crab') return void player.s.focus('legs');
     const first = player.s.phase === 'ready';
+    player.s.pushing = pushers.size > 0;      // Push was already down
     if (!player.s.takeCatch()) return;
     if (first) return;
     const e = player.s.stroke.catchError;
@@ -122,6 +135,21 @@ function focus(part) {
     if (part === 'legs' && s.stroke.depth < 0.6) say('Pushed too early');
     else say(NAMES[part] + (score > 0.8 ? '' : ' too early'));
 }
+// Push: everything that holds it down right now (keys, a thumb, the right mouse button)
+const pushers = new Set();
+function pushDown(by) {
+    pushers.add(by);
+    document.body.classList.add('pushing');
+    if (state !== 'race' && !(state === 'recall' && stateTime < STOPPED)) return;
+    const s = player.s;
+    if (s.phase === 'drive' && !s.stroke.first && s.phaseTime < P.BURY * 0.6) say('Pushed too early');
+    s.push();
+}
+function pushUp(by) {
+    if (!pushers.delete(by) || pushers.size) return;
+    document.body.classList.remove('pushing');
+    player.s.unpush();
+}
 function lift() {
     held = false;
     if (state !== 'race' && state !== 'result' && state !== 'recall') return;
@@ -134,13 +162,15 @@ const FOCUS_KEYS = {KeyZ: 'legs', KeyX: 'back', KeyC: 'arms'};
 addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
     if (e.code === 'Escape') { if (career) leave(); else if (state === 'menu') toShed(); else toMenu(); return; }
-    if (FOCUS_KEYS[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) focus(FOCUS_KEYS[e.code]); return; }
+    if (controls === 'push' && /^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
+    if (controls === 'keys' && FOCUS_KEYS[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) focus(FOCUS_KEYS[e.code]); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (!e.repeat) press();
 });
 addEventListener('keyup', e => {
+    pushUp(e.code);
     if (state === 'shed') { held = false; return; }
     if (FOCUS_KEYS[e.code]) player.s.unfocus(FOCUS_KEYS[e.code]);
     if (e.code === 'Space') { e.preventDefault(); lift(); }
@@ -149,12 +179,15 @@ addEventListener('keyup', e => {
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
+    // left half catches, right half pushes; with a mouse the right button pushes
+    const rowing = state === 'start' || state === 'race' || state === 'recall';
+    if (controls === 'push' && rowing && (e.pointerType === 'mouse' ? e.button === 2 : e.clientX > innerWidth / 2)) return pushDown(e.pointerId);
     if (thumb !== null) return;
     thumb = e.pointerId;
     press();
 });
 for (const type of ['pointerup', 'pointercancel']) {
-    addEventListener(type, e => { if (e.pointerId === thumb) { thumb = null; lift(); } });
+    addEventListener(type, e => { pushUp(e.pointerId); if (e.pointerId === thumb) { thumb = null; lift(); } });
 }
 let slider = null;
 const touched = new Set();
@@ -180,9 +213,14 @@ for (const type of ['pointerup', 'pointercancel']) {
         touched.clear();
     });
 }
-addEventListener('blur', () => { for (const part of PARTS) player.s.unfocus(part); lift(); });
+addEventListener('blur', () => { pushers.clear(); document.body.classList.remove('pushing'); player.s.unpush(); for (const part of PARTS) player.s.unfocus(part); lift(); });
 $('course').addEventListener('contextmenu', e => e.preventDefault());
 
+// also inside the shed's explanation, which is drawn later
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-controls-choice]');
+    if (b) setControls(b.dataset.controlsChoice);
+});
 for (const button of document.querySelectorAll('[data-distance],[data-level]')) {
     button.addEventListener('click', () => {
         if (button.dataset.distance) distance = Number(button.dataset.distance);
@@ -196,6 +234,8 @@ $('tips').addEventListener('click', () => {
     markChoices();
 });
 function markChoices() {
+    document.body.dataset.controls = controls;
+    for (const b of document.querySelectorAll('[data-controls-choice]')) b.setAttribute('aria-pressed', b.dataset.controlsChoice === controls);
     $('tips').setAttribute('aria-pressed', tips);
     $('tips').textContent = 'Stroke tips: ' + (tips ? 'on' : 'off');
     for (const b of document.querySelectorAll('[data-distance]')) b.setAttribute('aria-pressed', Number(b.dataset.distance) === distance);
@@ -212,7 +252,7 @@ $('menu').addEventListener('click', () => career ? leave() : toMenu());
 function leave() {
     const done = career.onLeave;
     career = null; distance = 500; held = false;
-    $('call').textContent = ''; $('again').textContent = 'Press space to race again';
+    $('call').textContent = ''; $('again').textContent = AGAIN;
     markChoices(); newRace(); go('shed');
     done();
 }
@@ -292,7 +332,8 @@ function showResult() {
     const mean = f => strokes.reduce((sum, x) => sum + f(x), 0) / n;
     const ms = f => { const v = Math.round(mean(f) * 1000); return Math.abs(v) < 5 ? 'on time' : Math.abs(v) + ' ms ' + (v < 0 ? 'early' : 'late'); };
     const half = [strokes.slice(0, n / 2), strokes.slice(n / 2)].map(l => l.reduce((a, x) => a + x.rate, 0) / (l.length || 1));
-    const focused = strokes.flatMap(x => Object.values(x.pressed));
+    // Push: only the start of the push is yours to time; the other parts follow by themselves
+    const focused = strokes.flatMap(x => Object.values(x.push ? x.timed : x.pressed).slice(0, x.push ? 1 : 3));
     const letGo = strokes.map(x => x.offError).filter(x => x !== null);
     const rows = [
         ['Clean catches', Math.round(100 * strokes.filter(x => x.catchScore > 0.93).length / n) + '%, on average ' + ms(x => x.catchError)],
@@ -304,9 +345,9 @@ function showResult() {
         ['Perfect strokes', `${strokes.filter(x => x.rise > PERFECT && x.releaseScore > 0.93).length} of ${strokes.length}`],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
-        ['Focus on legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => p in x.pressed ? 1 : 0)) + '%').join(', ') + ' of strokes'],
-        ['Focus started on time', focused.length ? Math.round(100 * focused.filter(x => x > 0.8).length / focused.length) + '%' : 'not used'],
-        ['Focus let go', letGo.length ? `${Math.round(100 * letGo.filter(x => Math.abs(x) < 0.06).length / letGo.length)}% on time, ${Math.round(1000 * letGo.reduce((a, x) => a + Math.abs(x), 0) / letGo.length)} ms off` : 'not used'],
+        [(controls === 'push' ? 'Push' : 'Focus') + ' on legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => p in x.pressed ? 1 : 0)) + '%').join(', ') + ' of strokes'],
+        [(controls === 'push' ? 'Push' : 'Focus') + ' started on time', focused.length ? Math.round(100 * focused.filter(x => x > 0.8).length / focused.length) + '%' : 'not used'],
+        [controls === 'push' ? 'Push let go at release' : 'Focus let go', letGo.length ? `${Math.round(100 * letGo.filter(x => Math.abs(x) < 0.06).length / letGo.length)}% on time, ${Math.round(1000 * letGo.reduce((a, x) => a + Math.abs(x), 0) / letGo.length)} ms off` : 'not used'],
         ['Stroke rate', `${Math.round(half[0])} first half, ${Math.round(half[1])} second half`],
         ['Left in legs, back, arms', PARTS.map(p => Math.round(100 * s.fresh(p)) + '%').join(', ')]
     ];
@@ -368,9 +409,10 @@ for (let lane = 0; lane < 6; lane++) {
     const dot = document.createElement('i'); dot.id = 'dot' + lane; $('strip').append(dot);
 }
 new ResizeObserver(() => view.resize()).observe($('course'));
+$('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('shed');
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, press, lift, RIVALS, time, toMenu() { go('menu'); },
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, press, lift, RIVALS, time, markChoices, toMenu() { go('menu'); },
     // config: {distance, params, start, look, rivals, onResult(result) -> note, onLeave()}
     race(config) { career = config; go('start'); }};
 }

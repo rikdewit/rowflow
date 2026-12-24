@@ -1,5 +1,6 @@
 // Physics and physiology of one single scull. No drawing, no input: also runs in node.
-// The rower does three things: takeCatch(), focus(part) and unfocus(part) during the drive, and release().
+// The rower does three things: takeCatch(), extra power during the drive, and release().
+// Extra power goes with push() and unpush() on whatever part is working, or per part with focus(part) and unfocus(part).
 // Sources for the numbers are in docs/regatta-design.md.
 (function(root) {
 
@@ -31,7 +32,7 @@ const P = {
     RISE_DRAG: 0.16,              // drag that disappears when the hull is lifted fully
     RISE_BASE: 0.55,              // lift of a clean stroke without focus
     RISE_PART: {legs: 0.38, back: 0.17, arms: 0.12},   // what a well-timed press of each part adds. More than 1 in all: the hull needs time to rise
-    RISE_LATE: {legs: 0.16, back: 0.35, arms: 0.4},    // how fast that is lost when you press late: s after the blades are in, part of the swing
+    RISE_LATE: {legs: 0.22, back: 0.35, arms: 0.4},    // how fast that is lost when you press late, as part of that movement
     RISE_UP: 0.17, RISE_DOWN: 1.3,  // s to lift, s to settle again
     RISE_STUCK: 0.18,             // s to settle when the blades stay in after the stroke is done
     DIP: 1.5,                     // how much a drop in pressure costs the lift
@@ -109,6 +110,7 @@ class Sculler {
         this.lastCatch = null;
         this.flow = 0.5;          // average quality of the last strokes
         this.held = {};           // parts with the focus on them right now
+        this.pushing = false;     // the push button is down
         this.wash = null;         // after the release, while water is dragged along: {until, age}
         this.load = 0;            // pressure on the oars, 1 = FORCE
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
@@ -168,12 +170,30 @@ class Sculler {
         const score = Math.exp(-Math.pow(Math.max(0, early) / this.p.FOCUS_EARLY, 2));
         this.stroke.pressed[part] = score;
         // for the lift the press must not be late either
-        const late = part === 'legs' ? Math.max(0, this.phaseTime - this.p.BURY - 0.08) : Math.max(0, this[part] - 0.1);
+        const late = Math.max(0, this[part] - (part === 'legs' ? 0.5 : 0.1));   // the blades are in when the legs are about halfway
         this.stroke.timed[part] = score * Math.exp(-Math.pow(late / this.p.RISE_LATE[part], 2));
         this.held[part] = true;
         // empty arms can't hold on to the oars when you ask for more
         if (part === 'arms' && this.speed > 1.5 && this.random() < this.gripRisk) { this.catchCrab(); return null; }
         return score;
+    }
+
+    // One button for all parts: from now on it helps the part that is working, until unpush().
+    push() {
+        this.pushing = true;
+        if (this.phase === 'crab') this.crab.freed += this.p.CRAB_TAP;
+    }
+    unpush() {
+        this.pushing = false;
+        for (const part of PARTS) this.unfocus(part);
+    }
+    engage() {
+        const s = this.stroke, turn = {legs: true, back: this.legs > this.p.JOIN, arms: this.back > this.p.JOIN};
+        for (const part of PARTS) {
+            if (this.phase !== 'drive' || !turn[part] || this.held[part] || this[part] >= 1) continue;
+            s.push = true;
+            if (part in s.pressed) this.held[part] = true; else this.focus(part);
+        }
     }
 
     // Lets go of the focus. Best together with the release: then the hands take the blades out clean.
@@ -207,11 +227,18 @@ class Sculler {
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
         this.flow += (s.quality - this.flow) * 0.22;
         // a press costs the whole stroke, however short, early or late it was; only good timing gives power for it
-        for (const part in s.pressed) this.power[part] += Math.max(0, s.owed[part]);
+        // with the push button you pay for as long as you push
+        if (!s.push) for (const part in s.pressed) this.power[part] += Math.max(0, s.owed[part]);
         // seconds: negative is let go before the release, positive after it
         const used = Object.keys(s.pressed), early = used.map(part => part in s.off ? this.time - s.off[part] : 0);
         s.offError = used.length && !Object.keys(this.held).length ? -Math.max(...early) : null;
         this.wash = {age: 0, until: used.length ? Math.min(this.p.WASH_MAX, this.p.WASH_EARLY * Math.max(...early)) : this.p.WASH_NORMAL};
+        if (s.push) {
+            // stopping early is a choice; only together with the release the oars come out extra clean
+            const gap = Object.keys(this.held).length ? 0 : this.time - Math.max(...Object.values(s.off));
+            if (gap > 0.2) s.offError = null;
+            this.wash.until = Math.min(this.p.WASH_NORMAL, this.p.WASH_EARLY * gap);
+        }
         this.strokes.push(s);
         this.from = {legs: this.legs, back: this.back, arms: this.arms};
         this.phase = 'recovery';
@@ -299,9 +326,13 @@ class Sculler {
         }
         // at the start the blades are already buried
         s.depth = s.first ? 1 : clamp(this.phaseTime / this.p.BURY, 0, 1);
+        if (this.pushing) {
+            this.engage();
+            if (this.phase !== 'drive') return 0;     // empty arms lost the oar
+        }
         // nothing holds the legs yet: they go down without moving the boat
         if (s.depth < 1 && this.legs < 1) {
-            const shot = this.p.SHOOT * ('legs' in s.pressed ? 0.45 : 0) * (1 - s.depth) * dt;
+            const shot = this.p.SHOOT * ('legs' in s.pressed ? (s.push ? 0.28 : 0.45) : 0) * (1 - s.depth) * dt;
             this.legs = Math.min(1, this.legs + shot);
             s.lost += shot;
         }

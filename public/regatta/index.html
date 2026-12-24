@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A rowing career game with a boat shed: dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and Z, X and C: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes seen from diagonally above, computer rivals, and a quick race mode.">
+<meta name="claude:search" content="A rowing career game with a boat shed: dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes seen from diagonally above, computer rivals, and a quick race mode.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
 <link rel="stylesheet" href="shed.css">
 </head>
-<body data-state="shed">
+<body data-state="shed" data-controls="push">
 <div id="career"></div>
 <main>
   <div class="water">
@@ -19,6 +19,7 @@
 
     <button id="menu" type="button">Menu <kbd>Esc</kbd></button>
 
+    <div class="zones" aria-hidden="true"><span>Catch</span><span>Push</span></div>
     <div class="focus">
       <button type="button" data-focus="legs">Legs</button><button type="button" data-focus="back">Back</button><button type="button" data-focus="arms">Arms</button>
     </div>
@@ -26,23 +27,31 @@
     <section class="card menu">
       <h1>Quick race</h1>
       <dl class="keys">
-        <dt><kbd>Space</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
-        <dt><kbd>Space</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
-        <dt><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> hold</dt><dd>Extra power from legs, back or arms. Start when that part starts to work, let go together with space.</dd>
+        <dt><kbd class="mouse">Space</kbd><kbd class="touch">Left thumb</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
+        <dt><kbd class="mouse">Space</kbd><kbd class="touch">Left thumb</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
+        <dt class="push"><kbd class="mouse">Any letter</kbd><kbd class="touch">Right thumb</kbd> hold</dt><dd class="push">Push: extra power for the part that is working. First legs, then back, then arms.</dd>
+        <dt class="zxc"><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd> hold</dt><dd class="zxc">Extra power from legs, back or arms. Start when that part starts to work, let go together with space.</dd>
         <dt class="mouse"><kbd>Esc</kbd></dt><dd class="mouse">Stop and return to this menu.</dd>
       </dl>
-      <p>At the start your blades wait in the water. Press space on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
-      <p class="touch">On a phone: hold one thumb on the water, slide the other over the three buttons, and lift both at the release.</p>
+      <p>At the start your blades wait in the water. Catch on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
+      <p class="touch push">On a phone: left thumb on the left half to catch, right thumb on the right half to push.</p>
+      <p class="touch zxc">On a phone: hold one thumb on the water, slide the other over the three buttons, and lift both at the release.</p>
       <details><summary>How to row fast</summary>
       <p><b>Read your puddles.</b> Big and dark: a good stroke. White: you pushed too hard and pulled air down. Small: too little water moved. Splashes: you caught too early. A white streak: you pushed before the blades were in.</p>
-      <p><b>Crab:</b> release far too late and the water grabs an oar, sooner when your arms are tired. Pressing C while the arms bar blinks can do it too. Hit Z, X and C as fast as you can to get it back.</p>
-      <p><b>Roll Z, X, C</b> through the stroke: legs, then back, then arms. Z right after the blades are in lifts the boat. In a lifted boat your back does more, and after that your arms do more. Time all three well and the lift bar turns yellow: the perfect stroke. Press Z before the blades are in and you waste your legs.</p>
-      <p><b>Let go together:</b> hold the keys and open your whole hand at the release. Too early or too late and the oars drag water along, which slows the boat and costs lift.</p>
+      <p><b>Crab:</b> release far too late and the water grabs an oar, sooner when your arms are tired. Asking more of your arms while their bar blinks can do it too. <span class="push">Tap Push</span><span class="zxc">Hit Z, X and C</span> as fast as you can to get it back.</p>
+      <p class="push"><b>Push a moment after the catch,</b> when the blades are in: ta-dam. Your legs lift the boat, and in a lifted boat your back and then your arms do more. Hold until the release and let go of both: the lift bar turns yellow, the perfect stroke. Push together with the catch and you waste your legs.</p>
+      <p class="push"><b>Push as long as you like.</b> Let go halfway and only your legs work hard. Push only at the end and it is just your arms. You pay for the time you push, so choose what to spend and what to save.</p>
+      <p class="push"><b>Don’t hold it all the time.</b> Lift your thumb after every stroke, or the oars drag water along and your next push starts too early.</p>
+      <p class="zxc"><b>Roll Z, X, C</b> through the stroke: legs, then back, then arms. Z right after the blades are in lifts the boat. In a lifted boat your back does more, and after that your arms do more. Time all three well and the lift bar turns yellow: the perfect stroke. Press Z before the blades are in and you waste your legs.</p>
+      <p class="zxc"><b>Let go together:</b> hold the keys and open your whole hand at the release. Too early or too late and the oars drag water along, which slows the boat and costs lift.</p>
       <p><b>Back and arms</b> also do more in a slow boat at a high stroke rate: just after the start, and when you speed up again.</p>
-      <p><b>Start:</b> Z in a slow boat is too hard, and the blades slip. Add power as the boat picks up speed, and keep the first three strokes short by catching before you are fully forward.</p>
+      <p><b>Start:</b> pushing with your legs in a slow boat is too hard, and the blades slip. Add power as the boat picks up speed, and keep the first three strokes short by catching before you are fully forward.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate: striped bars are recovering.</p>
       <p><b>Stroke rate:</b> catch a little early to raise it, wait to lower it.</p>
       </details>
+      <div class="choice" role="group" aria-label="Controls">
+        <button type="button" data-controls-choice="push">One Push button</button><button type="button" data-controls-choice="keys">Legs, back, arms</button>
+      </div>
       <div class="choice" role="group" aria-label="Distance">
         <button data-distance="500">500 m</button><button data-distance="1000">1000 m</button><button data-distance="2000">2000 m</button>
       </div>
@@ -50,7 +59,7 @@
         <button data-level="club">Club</button><button data-level="national">National</button><button data-level="world">World class</button>
       </div>
       <button id="tips" class="plain" type="button"></button>
-      <button id="row" class="go">Press space to race</button>
+      <button id="row" class="go"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></button>
       <button id="home" class="plain" type="button">Back to the shed</button>
     </section>
 
@@ -59,7 +68,7 @@
       <p id="note"></p>
       <ol id="standings"></ol>
       <dl id="report"></dl>
-      <button id="again" class="go">Press space to race again</button>
+      <button id="again" class="go"></button>
       <button id="change" class="plain">Change race</button>
     </section>
   </div>

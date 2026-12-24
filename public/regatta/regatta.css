@@ -33,10 +33,11 @@ kbd{display:inline-block;font:inherit;font-weight:700;font-size:.9em;line-height
 .focus{position:absolute;right:12px;bottom:12px;display:none;flex-direction:column;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
 .focus button{touch-action:none;width:92px;height:62px;background:#fff;font-size:20px}
 .focus button.on{background:var(--yellow)}
-p.touch{display:none}
+.touch{display:none}
 @media(pointer:coarse){
-  p.touch{display:block}.mouse{display:none}
-  [data-state=recall] .focus,[data-state=start] .focus,[data-state=race] .focus{display:flex}
+  p.touch{display:block}kbd.touch{display:inline-block}span.touch{display:inline}.mouse{display:none!important}
+  [data-controls=keys]:is([data-state=recall],[data-state=start],[data-state=race]) .focus{display:flex}
+  [data-controls=push]:is([data-state=recall],[data-state=start],[data-state=race]) .zones{display:flex}
   .body kbd{display:none}
 }
 details{margin:0 0 10px}summary{cursor:pointer;font-weight:700;padding:6px 0}
@@ -76,3 +77,9 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
   .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:12px 14px;font-size:16px}#menu kbd{display:none}h1{font-size:30px}h2{font-size:25px}
 }
+/* one Push button, or Z X C */
+[data-controls=push] .zxc,[data-controls=keys] .push,[data-controls=push] .body kbd{display:none!important}
+.zones{position:absolute;inset:auto 0 0;height:34%;display:none;pointer-events:none;font-size:22px;font-weight:700;color:#fff}
+.zones span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;text-shadow:0 1px 4px var(--ink)}
+.zones span+span{border-left:2px dashed #ffffff70}
+.pushing .zones span+span{background:linear-gradient(#ffd21f00,#ffd21f90)}

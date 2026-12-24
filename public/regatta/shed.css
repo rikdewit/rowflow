@@ -5,6 +5,7 @@
 #career svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
 #career button{min-height:44px;padding:4px 14px;background:#fff;color:var(--ink)}
 #career button.go{background:var(--yellow);min-height:52px;margin:0}
+#career .choice [aria-pressed=true]{background:var(--ink);color:#fff}
 #career button:disabled{opacity:.55;cursor:default}
 #career button:focus-visible{outline:4px solid #8fdcec;outline-offset:2px}
 #career h1{font-size:38px;margin:0 0 6px}#career h2{font-size:25px;margin:0 0 4px}#career h3{font-size:20px;line-height:1.1;margin:0}
