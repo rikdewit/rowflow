@@ -227,6 +227,7 @@ for (const [key, [question, answers]] of Object.entries(Course.CHOICES)) {
     }
     box.append(title, row); $('choices').append(box);
 }
+const hint = document.createElement('p'); hint.id = 'wind-hint'; $('choose-from').after(hint);
 $('tips').addEventListener('click', () => {
     tips = !tips;
     try { localStorage.setItem('rowflow-tips', tips ? 'on' : 'off'); } catch (e) { /* only for this visit */ }
@@ -238,6 +239,9 @@ function markChoices() {
     for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', chosen[b.dataset.choice] === b.value);
     $('choose-distance').hidden = career !== null;         // story races have their own distance
     $('choose-from').hidden = chosen.wind === 'calm';
+    const {about} = Course.FROM[chosen.from], speed = Course.WIND[chosen.wind].speed[1] * (chosen.wind === 'any' ? 0 : 1);
+    $('wind-hint').textContent = chosen.wind === 'calm' ? 'Full strokes. Push as you like.' : about === undefined || !speed ? 'The wind sign shows it at the start, with how to row in it.' :
+        Course.advice(-speed * Math.cos(about * Math.PI / 180), speed * Math.sin(about * Math.PI / 180))[1];
     $('race-name').textContent = career ? career.name : 'Quick race';
 }
 $('row').addEventListener('click', () => go('start'));
@@ -324,16 +328,16 @@ function panel() {
     }
 }
 
-// head: m/s against you
-function windWords(head, speed) {
-    const name = speed < 0.8 ? 'Calm' : head > speed * 0.5 ? 'Headwind' : head < -speed * 0.5 ? 'Tailwind' : 'Side wind';
-    return name + ' ' + speed.toFixed(1) + ' m/s';
-}
+const windWords = speed => Course.windName(-weather.x, Math.abs(weather.y)) + ' ' + speed.toFixed(1) + ' m/s';
 let stirred = false;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
-    $('wind-words').textContent = windWords(-weather.x, weather.speed ? weather.speed : 0).replace(/[\d.]+ m/, now.toFixed(1) + ' m');
+    $('wind-words').textContent = windWords(now);
+    // how to row in it, with a tick while your strokes are the right length
+    const tip = Course.advice(-weather.x, Math.abs(weather.y))[0], good = s.fit > 0.45 && Math.abs(weather.x) > 1.2;
+    $('wind-tip').textContent = tip && (good ? '✓ ' : '') + tip;
+    $('wind-tip').dataset.good = good;
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
@@ -395,7 +399,8 @@ function settle() {
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
-        ['Wind', windWords(weather.x * -1, weather.speed)],
+        ['Wind', windWords(weather.speed)],
+        ...Math.abs(weather.x) > 1.2 ? [['Right length for the wind', Math.round(100 * strokes.filter(x => x.fit > 0.4).length / n) + '% of strokes']] : [],
         ['Oars stuck', s.crabs + ' times'],
         ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
         ...boats.length > 1 ? [['Strokes in puddles of others', Math.round(100 * strokes.filter(x => x.puddles > 0.1).length / n) + '%']] : [],

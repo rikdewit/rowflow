@@ -16,11 +16,14 @@ const WIND = {
     strong: {name: 'Strong', speed: [5.5, 7]},
     any: {name: 'Surprise', speed: [0.3, 6]}
 };
+// one angle in the middle of each: `about`, for the hint on the race screen
 // degrees: 0 = straight from behind, 180 = straight against, 90 = from the near bank, -90 = from the far bank
 const FROM = {
-    tail: {name: 'Tailwind', at: random => (random() - 0.5) * 50},
-    side: {name: 'Side wind', at: random => (random() < 0.5 ? -90 : 90) + (random() - 0.5) * 40},
-    head: {name: 'Headwind', at: random => 180 + (random() - 0.5) * 50},
+    tail: {name: 'Tailwind', about: 0, at: random => (random() - 0.5) * 20},
+    side: {name: 'Side wind', about: 90, at: random => (random() < 0.5 ? -90 : 90) + (random() - 0.5) * 16},
+    head: {name: 'Headwind', about: 180, at: random => 180 + (random() - 0.5) * 20},
+    tailside: {name: 'Diagonal tail', about: 45, at: random => (random() < 0.5 ? -45 : 45) + (random() - 0.5) * 16},
+    headside: {name: 'Diagonal head', about: 135, at: random => (random() < 0.5 ? -135 : 135) + (random() - 0.5) * 16},
     // The Bosbaan runs from west to east and the wind is mostly south-west: from behind, from the near bank.
     any: {name: 'Surprise', at: random => random() < 0.55 ? 45 + (random() - 0.5) * 50 : (random() - 0.5) * 360}
 };
@@ -32,6 +35,21 @@ const CHOICES = {
     distance: ['Distance', DISTANCES, '500'], level: ['Opponents', LEVELS, 'normal'],
     wind: ['Wind', WIND, 'light'], from: ['Wind direction', FROM, 'any'], crabs: ['Crabs in the water', CRABS, 'few']
 };
+
+// how to row in it: [on the wind sign, on the race screen]. head: m/s against you (negative = behind you), cross: from the side
+function advice(head, cross) {
+    const side = cross > 1.2;
+    if (head > 1.2) return side ? ['Short, legs only', 'Short strokes, driven by your legs. Spare back and arms, they tire fast.'] :
+        ['Short, legs', 'Short strokes, driven by your legs.'];
+    if (head < -1.2) return side ? ['Long, save back and arms', 'Long strokes. Back and arms do a lot now but tire fast, so save them for a sprint.'] :
+        ['Long, back and arms', 'Long strokes. Keep pushing through to your back and arms.'];
+    return side ? ['Spare back and arms', 'Back and arms tire faster. Push with your legs.'] : ['', ''];
+}
+function windName(head, cross) {
+    const speed = Math.hypot(head, cross), part = head / (speed || 1);
+    if (speed < 0.8) return 'Calm';
+    return part > 0.9 ? 'Headwind' : part > 0.38 ? 'Diagonal headwind' : part > -0.38 ? 'Side wind' : part > -0.9 ? 'Diagonal tailwind' : 'Tailwind';
+}
 
 const LANES = 6, GUST = 26;      // m, half the distance between two gusts
 
@@ -57,6 +75,7 @@ class Conditions {
     }
     // m/s against you; negative is a tailwind
     head(lane, x, time) { return -this.x * this.shelter(lane) * (0.8 + 0.7 * this.gust(x, time)); }
+    side(lane, x, time) { return Math.abs(this.y) * this.shelter(lane) * (0.8 + 0.7 * this.gust(x, time)); }
 }
 
 // where the crabs are: {x, line}; never in the first 90 m or right before the finish. They sit on the lines between the lanes,
@@ -121,6 +140,6 @@ class Launch {
     }
 }
 
-const api = {LANE, LAUNCH, Launch, LEVELS, WIND, FROM, CRABS, CHOICES, Conditions, crabs};
+const api = {LANE, LAUNCH, Launch, LEVELS, WIND, FROM, CRABS, CHOICES, Conditions, advice, windName, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

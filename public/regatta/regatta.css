@@ -107,3 +107,10 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
   .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px 14px}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
   #wind{top:28px}#menu{top:28px}.order{top:28px;font-size:16px;line-height:1.15}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
 }
+#wind-tip{display:block;font-size:.85em;font-weight:600;line-height:1.1}#wind-tip[data-good=true]{color:#14703a}#wind-tip:empty{display:none}
+#choose-from .choice{display:grid;grid-template-columns:repeat(3,1fr)}#choose-from .choice button{min-height:38px}
+#wind-hint{margin:0 0 8px;line-height:1.2}
+@media(max-width:800px){.menu .plain{margin-top:0}#choose-from .choice{gap:4px 6px}}
+@media(max-height:560px) and (min-width:640px){
+  #choices .choice button,#choose-from .choice button{min-height:34px}#wind-hint{order:1;font-size:15px;line-height:1.1;margin:0;align-self:end}#choose-crabs{order:0}#choices .choice{margin-bottom:3px}
+}
