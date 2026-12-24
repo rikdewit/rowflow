@@ -377,21 +377,22 @@ class View {
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
         // the part of the body that is working lights up with the power it gives
+        const focused = part => s.phase === 'drive' && s.stroke.pressed[part] > 0.3;   // Z, X or C, pressed in time
         const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
         const legsOn = s.legs < 1, backOn = s.legs > 0.72 && s.back < 1, armsOn = s.back > 0.72 && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];
             const mid = [(sh[0] + o.hand[0]) / 2 + 0.24 * s.arms, (sh[1] + o.hand[1]) / 2 + o.side * 0.14 * s.arms,
                 (sh[2] + o.hand[2]) / 2 - 0.05];
-            this.line([p(...sh), p(...mid), p(...o.hand)], lit(flushed, armsOn), 0.16);
+            this.line([p(...sh), p(...mid), p(...o.hand)], lit(flushed, armsOn, focused('arms')), 0.16);
         };
         arm(oars[0]);
         for (const side of [-1, 1]) {
             const w = v => p(v[0], side * 0.11, v[2]);
-            this.line([w(hip), w(knee)], lit(b.suit, legsOn), 0.22);
-            this.line([w(knee), w(foot)], lit(flushed, legsOn), 0.17);
+            this.line([w(hip), w(knee)], lit(b.suit, legsOn, focused('legs')), 0.22);
+            this.line([w(knee), w(foot)], lit(flushed, legsOn, focused('legs')), 0.17);
         }
-        this.line([p(...hip), p(...shoulder)], lit(b.suit, backOn), 0.44);
+        this.line([p(...hip), p(...shoulder)], lit(b.suit, backOn, focused('back')), 0.44);
         this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], b.trim, 0.12);
         const head = [shoulder[0] + Math.sin(lean) * 0.2 - 0.03, 0, shoulder[2] + 0.25 - slump * 0.6];
         this.dot(...p(...head), 0.23, flushed);
