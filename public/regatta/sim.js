@@ -13,12 +13,12 @@ const P = {
     LENGTH: 1.55,                 // m the handle travels in a full stroke
     FORCE: 640,                   // N on the handles when fresh, at power 1
     GRIP: [62, 260],              // how well the blades hold the water, without and with flow
-    // Clean strokes build up flow, and clean strokes with a push build it faster and higher. Close is good enough: only a real miss
-    // breaks it, right when you make it. What you have stays until then.
+    // Clean strokes build up flow, and clean strokes with a push build it faster and higher. A tiny miss is free, and from there
+    // the loss grows evenly with the miss, right when you make it. What you have stays until then.
     // gain: part of what is missing that a clean stroke adds. calm: how far that goes without a push. push: how much faster with one.
     // close: s beyond the free margin that costs nothing. miss: s from there to a complete miss. loss: the part that one takes.
     // crab: what is left after one. effort: energy a stroke costs without and with full flow
-    FLOW: {start: 0.4, gain: 0.17, calm: 0.8, push: 1.2, close: 0.06, miss: 0.16, loss: 0.75, crab: 0.05, effort: [1.08, 0.84]},
+    FLOW: {start: 0.4, gain: 0.17, calm: 0.8, push: 1.2, close: 0.04, miss: 0.20, loss: 0.85, crab: 0.05, effort: [1.08, 0.84]},
     TRAVEL: {legs: 0.36, back: 0.30, arms: 0.34},    // part of the handle travel
     STRENGTH: {legs: 1.12, back: 0.90, arms: 0.78},
     WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
@@ -293,10 +293,10 @@ class Sculler {
         this.wash.until = Math.max(this.wash.until, this.wash.age);
     }
 
-    // a real miss breaks the flow. score: of timingScore, turned back into the seconds beyond the free margin
+    // a miss breaks the flow. score: of timingScore, turned back into the seconds beyond the free margin
     slip(score) {
         const {close, miss, loss} = this.p.FLOW, off = 0.11 * Math.sqrt(-Math.log(Math.max(score, 1e-9)));
-        this.flow *= 1 - loss * smooth((off - close) / miss);
+        this.flow *= 1 - loss * clamp((off - close) / miss, 0, 1);
     }
 
     // blades out
