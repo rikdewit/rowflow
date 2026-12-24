@@ -187,47 +187,71 @@ function cheer(loud) {
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
-// ---- your coach, with the megaphone: coach4.mp3. A person with a bit of chicken in the voice (docs/make-coach.py) ----
-// He shouts when you pass somebody or somebody passes you, and counts the strokes of a power ten. Each line: [where in the file, length] in s
+// ---- your coach, with the megaphone: coach5.mp3. A person with a bit of chicken in the voice (docs/make-coach.py) ----
+// All coaches use it, each at his own pitch. He shouts when you pass somebody or somebody passes you, and counts the strokes of a power ten. Each line: [where in the file, length] in s
 const LINES = {up1: [0.1, 1.07], up2: [1.32, 0.91], up3: [2.38, 0.99], down1: [3.52, 1.145], down2: [4.815, 0.915], down3: [5.88, 0.915], ten: [6.945, 1.09], n2: [8.185, 0.475], n3: [8.81, 0.46], n4: [9.42, 0.485], n5: [10.055, 0.57], n6: [10.775, 0.48], n7: [11.405, 0.525], n8: [12.08, 0.585], n9: [12.814, 0.615], last: [13.579, 0.92]};
 const coach = {voice: null, s: null, rank: 0, seen: 0, since: 0, until: 0, rest: 0, turn: 0, driving: false};
 function loadCoach() {
     if (coach.voice || !on.sound || !ctx) return;
     coach.voice = 'loading';
-    fetch('coach4.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    fetch('coach5.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(data => new Promise((yes, no) => ctx.decodeAudioData(data, yes, no)))
         .then(sound => { coach.voice = sound; }).catch(() => { coach.voice = 'failed'; });
 }
-function call(line, now, loud = 1) {
+const RATES = [0.84, 1.13, 0.92, 1.2, 0.79, 1.06];       // by lane: every other coach has his own voice
+const others = new WeakMap();
+function call(c, line, now, loud, pan = -0.3, rate = 1) {
     const [from, length] = LINES[line];
-    coach.until = now + length; coach.said = line;
+    c.until = now + length / rate; c.said = line;
     if (!ready() || !on.sound) return;
-    if (!coach.voice || typeof coach.voice === 'string') { shout(line === 'ten' ? [[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]] : VOICE.hup, 0.12, -0.3); return; }
-    const n = ctx.createBufferSource(); n.buffer = coach.voice;
-    n.connect(gainNode(0.12 * loud, panned(-0.3, sfx))); n.start(0, from - 0.03, length + 0.1);
+    if (!coach.voice || typeof coach.voice === 'string') { shout(line === 'ten' ? [[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]] : VOICE.hup, 0.12 * loud, pan); return; }
+    const n = ctx.createBufferSource(); n.buffer = coach.voice; n.playbackRate.value = rate;
+    n.connect(gainNode(0.12 * loud, panned(clamp(pan, -1, 1), sfx))); n.start(0, from - 0.03, length + 0.1);
 }
-// also runs without sound: then you still see him shout
-function coaching(state, boats, player) {
-    const s = player.s, now = s.time, drives = s.phase === 'drive' && !coach.driving;
-    coach.driving = s.phase === 'drive';
+// what the coach c of this boat shouts now, if anything
+function shouts(c, state, boats, boat) {
+    const s = boat.s, now = s.time, drives = s.phase === 'drive' && !c.driving;
+    c.driving = s.phase === 'drive';
     // half a metre in front counts, so two boats side by side don't make him shout all the time
-    const rank = boats.filter(b => b !== player && !b.gone && b.s.distance > s.distance + (coach.ahead?.has(b) ? -0.5 : 0.5));
-    if (coach.s !== s) Object.assign(coach, {s, rank: 0, until: 0, rest: 0, tens: s.tens});
-    coach.ahead = new Set(rank);
-    if (state !== 'race' || s.finishTime !== null) return;
-    if (s.tens > coach.tens) { coach.tens = s.tens; call('ten', now); if (ready()) tone({f: 90, to: 40, length: 0.4, loud: 0.5}); return; }
+    const rank = boats.filter(b => b !== boat && !b.gone && b.s.distance > s.distance + (c.ahead?.has(b) ? -0.5 : 0.5));
+    if (c.s !== s) Object.assign(c, {s, rank: 0, until: 0, rest: 0, tens: s.tens});
+    c.ahead = new Set(rank);
+    if (state !== 'race' || s.finishTime !== null || boat.gone) return null;
+    if (s.tens > c.tens) { c.tens = s.tens; return 'ten'; }
     // in the first seconds everybody changes places
-    if (now < 7) { coach.rank = coach.seen = rank.length; return; }
-    if (rank.length !== coach.seen) { coach.seen = rank.length; coach.since = now; }
-    if (coach.rank !== coach.seen && now - coach.since > 0.5 && now > coach.until + 0.1 && now > coach.rest) {
-        const up = coach.seen < coach.rank;
-        coach.rank = coach.seen; coach.rest = now + 4; coach.turn++;
-        const line = (up ? 'up' : 'down') + (coach.turn % 3 + 1);
-        call(line === 'up2' && coach.rank === 0 ? 'up1' : line, now);       // in front there is no next one
-        return;
+    if (now < 7) { c.rank = c.seen = rank.length; return null; }
+    if (rank.length !== c.seen) { c.seen = rank.length; c.since = now; }
+    if (c.rank !== c.seen && now - c.since > 0.5 && now > c.until + 0.1 && now > c.rest) {
+        const up = c.seen < c.rank;
+        c.rank = c.seen; c.rest = now + 4; c.turn++;
+        const line = (up ? 'up' : 'down') + (c.turn % 3 + 1);
+        return line === 'up2' && c.rank === 0 ? 'up1' : line;       // in front there is no next one
     }
     const stroke = 11 - s.ten;       // of the power ten
-    if (drives && s.ten && stroke > 1 && now > coach.until - 0.1) call(stroke >= 10 ? 'last' : 'n' + stroke, now, 0.85);
+    return drives && s.ten && stroke > 1 && now > c.until - 0.1 ? stroke >= 10 ? 'last' : 'n' + stroke : null;
+}
+// also runs without sound: then you still see them shout. Gives the boats whose coach is shouting
+function coaching(state, boats, player) {
+    const mine = shouts(coach, state, boats, player), busy = new Set();
+    if (mine) {
+        call(coach, mine, player.s.time, mine[0] === 'n' || mine === 'last' ? 0.85 : 1);
+        if (mine === 'ten' && ready()) tone({f: 90, to: 40, length: 0.4, loud: 0.5});
+    }
+    if (state === 'race' && player.s.time < coach.until) busy.add(player);
+    const rivals = boats.filter(b => b !== player);
+    for (const b of rivals) {
+        if (!others.has(b)) others.set(b, {s: null, rank: 0, seen: 0, since: 0, until: 0, rest: 0, turn: b.lane, driving: false});
+        const c = others.get(b);
+        if (c.s === b.s && state === 'race' && b.s.time < c.until) busy.add(b);
+    }
+    for (const b of rivals) {
+        const c = others.get(b), line = shouts(c, state, boats, b), ahead = b.s.distance - player.s.distance;
+        // at most two of them at the same time, and in a power ten only every third stroke: yours stays the one you hear best
+        if (!line || busy.size - busy.has(player) >= 2 || /^n[^369]/.test(line)) continue;
+        call(c, line, b.s.time, 0.55 / (1 + ahead * ahead / 500), ahead / 18, RATES[b.lane % 6]);
+        busy.add(b);
+    }
+    return busy;
 }
 
 // ---- the music of the race: race.mp3 ----
@@ -325,8 +349,7 @@ function rower(b, me, loud, pan) {
 }
 const audible = new Set(['start', 'recall', 'race', 'finish', 'result']);
 function update(dt, {state, boats, player, distance, view, weather, launch, called, split}) {
-    coaching(state, boats, player);
-    view.shouts = state === 'race' && player.s.time < coach.until;
+    view.shouts = coaching(state, boats, player);
     if (!ready()) { was = {state, called, ten: false, tens: player.s.tens, split}; return; }
     const s = player.s, racing = audible.has(state), changed = was.state !== state;
     if (racing) {
@@ -335,7 +358,10 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         // after the line it all dies away
         over = s.finishTime !== null ? over + dt : 0;
         const calm = Math.exp(-over / 2.5);
-        loops.hull.set(0.035 * fast * fast * calm, 260 + 520 * fast + 200 * s.rise, 0.1);
+        // on the waves of the launch the water rushes along
+        const surf = s.surfing * clamp(s.speed / 3, 0, 1);
+        loops.hull.set((0.035 * fast * fast + 0.09 * surf) * calm, 260 + 520 * fast + 200 * s.rise + 350 * surf, 0.1);
+        if (surf > 0.4 && !was.surf) hiss({f: 500, to: 2200, q: 0.7, attack: 0.25, length: 0.9, loud: 0.3});
         loops.push.set(0.24 * driving * (0.4 + 0.6 * fast), 220 + 420 * driving);
         // the seat rolls while the legs move, higher as you come forward, and stops at the front
         const rolls = dt > 0 && s.phase !== 'drive' ? clamp((lastLegs - s.legs) / dt / 1.6, 0, 1.4) : 0;
@@ -381,7 +407,7 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
     } else stopTrack(0.8);
     if (!racing || track === 'failed') play();
     else band.step = 0;
-    was = {state, called, ten: s.tenReady, tens: s.tens, split, s};
+    was = {state, called, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
 }
 
 // ---- the buttons ----
@@ -406,5 +432,5 @@ document.addEventListener('click', e => {
     click(b.classList.contains('go') || b.classList.contains('mode'));
 });
 show();
-const api = window.Sound = {coach, update, toggle, on, get ctx() { return ctx; }, out: null};
+const api = window.Sound = {coach, others, update, toggle, on, get ctx() { return ctx; }, out: null};
 }

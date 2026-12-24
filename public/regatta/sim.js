@@ -93,7 +93,8 @@ const P = {
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
     AIR: 0.29,                    // N per (m/s)^2 of the wind on boat and rower
-    WAVES: {drag: 0.05, wake: 0.4, timing: 0.25, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of the launch, less room in your timing, less lift, more risk
+    SURF: {force: 45, full: 0.5}, // N forward on the waves of the launch, all of it from this height
+    WAVES: {drag: 0.05, wake: 0.4, timing: 0.25, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of a pleasure boat, less room in your timing, less lift, more risk
     // Wind on the rower, at its full effect from 5 m/s. Two parts that add up: along the boat and across it.
     BREEZE: {full: 5,
         // against you: every part has to push harder. Legs can take that, back and arms can't.
@@ -173,7 +174,8 @@ class Sculler {
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
         this.water = null;        // wind and waves of the day (Conditions in course.js)
         this.lane = 0;
-        this.wake = 0;            // waves of the umpire's launch, 0-1
+        this.wake = 0;            // waves of a pleasure boat, 0-1: they slow you down
+        this.surf = 0;            // waves of the umpire's launch, 0-1: they carry you
         this.wind = 0;            // m/s against you right now
         this.lean = 0;            // -1 a strong tailwind, 1 a strong headwind; follows the gusts
         this.cross = 0;           // 0-1, wind from the side
@@ -448,7 +450,8 @@ class Sculler {
         const air = this.hull + this.wind;
         const drag = this.p.DRAG * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop + this.p.WAVES.wake * this.wake) * this.hull * Math.abs(this.hull) +
             this.p.AIR * (air * Math.abs(air) - this.hull * Math.abs(this.hull));    // DRAG counts still air already
-        this.speed = Math.max(0, this.speed + (blade - drag) / total * dt);
+        const surf = this.p.SURF.force * this.surfing * clamp(this.speed / 2, 0, 1);      // you have to row to catch a wave
+        this.speed = Math.max(0, this.speed + (blade + surf - drag) / total * dt);
         this.distance += this.hull * dt;
 
         if (this.distance >= this.markers[this.passed]) { this.passed++; this.tenReady = this.flow > this.p.TEN.flow; }
@@ -460,6 +463,7 @@ class Sculler {
         return this.legs * this.p.SLIDE.legs + this.back * this.p.SLIDE.back + this.arms * this.p.SLIDE.arms;
     }
 
+    get surfing() { return clamp(this.surf / this.p.SURF.full, 0, 1); }
     get chop() { return Math.min(1.6, (this.water ? this.water.chop : 0) + this.wake); }
     get calm() { return (1 - this.p.WAVES.timing * this.chop) * (1 - this.p.BREEZE.timing * this.cross); }     // waves and wind from the side leave less room in your timing
     // where the blades are along the course

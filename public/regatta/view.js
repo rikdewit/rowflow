@@ -241,7 +241,7 @@ class View {
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
-        const bob = still ? 0 : (0.05 * s.chop + 0.1 * s.wake) * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
+        const bob = still ? 0 : (0.05 * s.chop + 0.1 * Math.max(s.wake, s.surf)) * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
         const up = bob + 0.24 * s.rise;                // the hull comes out of the water
         const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
@@ -349,6 +349,19 @@ class View {
         this.g.globalAlpha = 0.25;
         this.poly([onWater(4, 0.25), onWater(1.5, 0.6 + up), onWater(-2.5, 0.6 + up), onWater(-4, 0.25)], C.ink);
         this.g.globalAlpha = 1;
+
+        // on the waves of the launch: a white wave under the stern pushes, and the bow throws up foam
+        const surf = b.surfs = (b.surfs || 0) + (s.surfing * clamp(s.speed / 3, 0, 1) - (b.surfs || 0)) * Math.min(1, dt * 5);
+        if (surf > 0.03) {
+            const roll = still ? 0 : time * 9;
+            this.g.globalAlpha = 0.85 * surf;
+            for (const side of [-1, 1]) {
+                for (let i = 0; i < 3; i++) { const back = -3.4 - i * 1.5 - 0.35 * Math.sin(roll + i), wide = 0.5 + i * 0.32; this.line([onWater(back + 0.9, side * wide * 0.55), onWater(back, side * wide), onWater(back - 1.2, side * wide * 1.15)], C.white, 0.26 - 0.06 * i); }
+                this.line([onWater(4.3, side * 0.08), onWater(3.2, side * (0.5 + 0.08 * Math.sin(roll))), onWater(1.9, side * 0.85)], C.white, 0.2);
+            }
+            for (let i = 0; i < 7; i++) { const fly = still ? 0.4 : (time * 1.9 + i * 0.37) % 1; this.dot(...onWater(3.6 - 2.6 * fly, (i % 2 ? 1 : -1) * (0.25 + 0.75 * fly)).slice(0, 2), (0.15 + 1.6 * fly * (1 - fly)) * BOAT, 0.1 * (1.2 - fly), C.white); }
+            this.g.globalAlpha = 1;
+        }
 
         // hull
         const half = [[4.1, 0], [2.6, 0.17], [1, 0.27], [-1, 0.27], [-2.6, 0.17], [-4.1, 0]].map(([x, w]) => [x, w * (b.beam || 1)]);

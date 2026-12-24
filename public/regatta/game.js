@@ -584,7 +584,7 @@ function panel(dt) {
     }
 }
 
-let stirred = false;
+let stirred = false, surfs = false;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
@@ -595,7 +595,8 @@ function windSign(s) {
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
-    const words = s.wake > 0.15 ? player.swell ? 'Waves from a pleasure boat' : 'Waves from the launch' : stirred ? 'Puddles of others' : '';
+    if (s.surfing > 0.3) surfs = true; else if (s.surfing < 0.05) surfs = false;
+    const words = surfs ? 'Surfing the launch!' : s.wake > 0.15 ? 'Waves from a pleasure boat' : stirred ? 'Puddles of others' : '';
     if (words) $('wind-words').textContent = words;
     $('wind').dataset.gust = words !== '' || now > weather.speed * 1.1;
 }
@@ -714,8 +715,7 @@ function update(dt) {
         for (const t of traffic) t.step(STEP, boats);
         for (const b of boats) {
             const waves = Math.max(0, ...traffic.map(t => t.wake(b.s.distance - 7, (b.lane + 0.5) * Course.LANE)));
-            b.swell = waves > b.s.wake;
-            if (b.swell) b.s.wake = waves;
+            b.s.wake = waves;
         }
         intermediate();
     }

@@ -91,7 +91,7 @@ function crabs(amount, distance, random = Math.random, lanes = 6) {
 }
 
 // The umpire's launch. It follows the last boat. When that one falls too far behind the boat before it, the launch goes past,
-// and everybody it leaves behind gets its waves. It is part of the race: they make rowing harder (chop in sim.js).
+// and everybody it leaves behind gets its waves. It is part of the race: they carry you forward (surf in sim.js), back to the others.
 const LANE = 7.7;                    // m, as drawn
 // gap: this far behind and it passes you. close: how it follows with somebody just behind it. back: and then it drops back again
 const LAUNCH = {start: -16, behind: 20, close: 13, gap: 18, back: 12, top: 9.5, pull: 2.6, aside: 3, spread: 4.5, fade: 16, wash: 9};
@@ -139,7 +139,7 @@ class Launch {
         // the wash of a sprint keeps rolling along with the launch for a while after it slows down
         this.wash = Math.max(this.wash * Math.exp(-dt / LAUNCH.wash), Math.min(1, (this.speed / LAUNCH.top - 0.55) / 0.35));
         this.trail.set(Math.floor(this.x), {time: this.time, y: this.y, power: this.wash});
-        for (const b of boats) b.s.wake = this.wake(b.s.distance - 7, (b.lane + 0.5) * LANE);
+        for (const b of boats) b.s.surf = this.wake(b.s.distance - 7, (b.lane + 0.5) * LANE);
     }
     // 0-1: the waves at one place. They roll out to the sides and die down.
     wake(x, y) {

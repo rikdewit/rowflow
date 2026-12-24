@@ -198,12 +198,12 @@ Object.assign(View, {
         }
     },
 
-    // every boat has its own coach, in the colour of the boat; yours has a megaphone
+    // every boat has its own coach, in the colour of the boat, with a megaphone
     coaches(goal, boats, player) {
         const moving = !this.still;
         for (const boat of boats) {
             // six bikes don't fit side by side, so each has its own distance to its boat
-            const i = boat.lane, mine = boat === player, wander = moving ? Math.sin(this.now * 0.4 + i * 2) * 0.4 : 0;
+            const i = boat.lane, wander = moving ? Math.sin(this.now * 0.4 + i * 2) * 0.4 : 0;
             const target = Math.min(boat.s.distance - 1 + (2.5 - i) * 2.1 + wander, goal + 8 - i * 2.1), was = this.riders.get(boat.lane) ?? target;
             const x = was + (target - was) * Math.min(1, this.dt * 4), y = ROAD + (i % 2 ? 0.4 : -0.35), s = 1.25;
             this.riders.set(boat.lane, x);
@@ -224,10 +224,10 @@ Object.assign(View, {
             this.line([p(0, 1.52), p(0.42, 1.15)], coat, 0.15);
             this.dot(...p(0.08, 1.9), 0.27, C.skin[(i * 2 + 1) % 6]);
             this.dot(...p(0.04, 1.98), 0.23, [C.white, C.ink, '#2b5fa8', C.white, '#8a5a2c', C.red][i]);
-            if (mine) {
+            {
                 this.line([p(0, 1.55), p(0.35, 1.8)], coat, 0.15);
                 this.poly([p(0.3, 1.88), p(0.3, 1.74), p(0.8, 1.6), p(0.8, 2.02)], C.white, C.ink);
-                if (this.shouts) for (const r of moving && this.now * 5 % 1 < 0.4 ? [1] : [1, 1.2, 1.4]) this.line([p(r, 1.65), p(r + 0.08, 1.81), p(r, 1.97)], C.white, 0.08);
+                if (this.shouts?.has?.(boat)) for (const r of moving && this.now * 5 % 1 < 0.4 ? [1] : [1, 1.2, 1.4]) this.line([p(r, 1.65), p(r + 0.08, 1.81), p(r, 1.97)], C.white, 0.08);
             }
         }
     },

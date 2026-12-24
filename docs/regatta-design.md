@@ -279,7 +279,7 @@ After the arms have done their work the hands travel on to the body for 0.08 s, 
 - It follows 20 m behind the bow of the last boat, on the line between lanes 3 and 4.
 - When the last boat is more than 18 m behind the boat before it (one boat length of open water, about 4 s), the launch overtakes and then stays 13 m behind the bow of the next one. It drops back again when the gap is under 12 m. It never leaves a boat behind for boats that have already finished, and never crosses the lane of a boat that is near.
 - It leaves a trail of waves that roll out at 4.5 m/s and die down in about 16 s. Only sprinting makes high waves; they keep rolling along with the launch for a while after it slows down (`wash`).
-- In those waves there is less room in your timing, less lift and more drag, for rivals too. Being overtaken costs a simulated rower about 0.65 s, spread over 11 s.
+- Those waves carry you: up to 45 N forward (`SURF` in `sim.js`), about 70% of the drag at race speed, as long as you are in them and moving. For rivals too. It is a way back for who dropped off. In the first versions they made rowing harder, which only made the gap bigger. Waves of a pleasure boat at Henley still slow you down (`wake`).
 - The gap was 42 m at first. In simulated 500 m races that never happened. With 18 m it happens to somebody who really drops off, mostly after 350 m.
 
 ### Puddles of others
@@ -299,7 +299,7 @@ Free interpretation of the real place, seen from the text and photos below; posi
 - The boathouse with standing room on its roof, a listed building. https://rijksmonumenten.nl/monument/506203/botenhuis-bosbaan-met-staan-tribune-op-het-dak/amstelveen/
 - The green terrace and the wind (west-east course, south-west wind, trees). https://www.amsterdamsebos.nl/nieuws/renovatie-bosbaan-omgeving-ter/ and https://delta.tudelft.nl/en/article/wind-speelt-spelletje-met-bosbaan-clone
 - Every 500 m a cable with yellow lane numbers; yellow signs on the bank with the metres of the full 2000 m course, so a 500 m race starts at 1500.
-- Every boat has its own coach on the cycle road, in the colour of the boat. Yours has a megaphone. The view zooms out at the drawbridge and the finish.
+- Every boat has its own coach on the cycle road, in the colour of the boat. They all have a megaphone. The view zooms out at the drawbridge and the finish.
 
 ## Henley (`COURSES` and `Crossing` in `course.js`, drawing in `henley.js`)
 
@@ -334,8 +334,8 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
   at the right moment: that would make it a rhythm game.
 - **Crabs**: claws snap as long as the red ring is there, and louder when one grabs your oar. A crab from tired arms has only the thud and the splash.
 - **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
-- **Coach** (`coaching` in `sound.js`, `coach4.mp3`): shouts when you pass a boat or are passed, once it has lasted half a second and at most every 4 s, not in the first 7 s; and on every stroke of a power ten.
-  The megaphone on the cycle road shows it. It is a very excited person with a bit of chicken in the voice, on purpose: real words, gibberish and half chicken were tried first. Made by `docs/make-coach.py`.
+- **Coach** (`coaching` in `sound.js`, `coach5.mp3`): yours shouts when you pass a boat or are passed, once it has lasted half a second and at most every 4 s, not in the first 7 s; and on every stroke of a power ten.
+  The other coaches do the same for their boat, softer with distance, each at another pitch, at most two at a time and in a power ten every third stroke. The megaphone on the cycle road shows who shouts. It is a very excited person with a bit of chicken in the voice, on purpose: real words, gibberish and half chicken were tried first. Torn by a megaphone horn. Made by `docs/make-coach.py`.
 - **Music**: in a race `race.mp3`, "Game 8 bit" by inono777, chosen by the owner of the game (128 kbit/s, 3.5 dB softer than the original). It starts with the race, also when you race again, and loops
   on the beat from bar 104 to bar 9 (176 bpm). It loads after your first click, so it is ready before a race. The menu has its own upbeat song of two minutes in D, made in `sound.js`; that also plays
   in a race if the file doesn't load. Neither follows the rowing: a first version that started a bar at every catch was not liked.
@@ -382,4 +382,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=28` behind every file and "Version 28" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=29` behind every file and "Version 29" at the bottom of the main menu.

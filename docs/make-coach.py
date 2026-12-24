@@ -48,7 +48,12 @@ def make(text,high,hen):
         c=np.linspace(0,1,nn);h*=np.minimum(1,c*14)*np.minimum(1,(1-c)*4);h*=1-.35*(.5+.5*np.sin(2*np.pi*70*np.arange(nn)/R))
         z[s:e]+=h/np.abs(h).max()
     lev=lambda u:np.sqrt((u**2).mean());y=(1-hen)*y/lev(y)+hen*z/lev(z);y=np.tanh(1.3*y/np.abs(y).max()*1.6)
-    X=np.fft.rfft(y);h=np.fft.rfftfreq(len(y),1/R);y=np.fft.irfft(X/(1+(420/np.maximum(h,1))**6)**.5/(1+(h/5500)**6)**.5,len(y))   # megaphone
+    # the megaphone: only the middle tones get in, the amplifier is far too loud and clips, the horn rings, and only the middle comes out
+    def horn(y,low,high,rings=()):
+        X=np.fft.rfft(y);h=np.maximum(np.fft.rfftfreq(len(y),1/R),1);g=1/(1+(low/h)**6)**.5/(1+(h/high)**8)**.5
+        for f,a in rings:g=g*(1+a/(1+((h-f)/(f*.09))**2))
+        return np.fft.irfft(X*g,len(y))
+    y=horn(y,480,4200);y/=lev(y);y=np.clip(2.6*y+.35,-1,1)+.3*np.sign(y)*(np.abs(y)>.25);y=horn(y,560,3600,((1050,1.6),(1900,2.2),(2900,1.5)))
     e=int(.09*R);o=np.concatenate([y,np.zeros(e)]);o[e:]+=.2*y;return o*.9/np.abs(o).max(),g[g>0],len(runs)
 t=.1;m={};out=[np.zeros(int(.1*R))]
 for k,a in L.items():
