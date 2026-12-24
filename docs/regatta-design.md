@@ -39,7 +39,7 @@ All numbers are in `P` at the top of `sim.js`.
 - **Pressure to the end.** In the second half of the stroke, power below `HOLD` lets the water overtake the blade,
   which brakes the boat (`TRAIL`).
 - **Lift.** A long stroke with pressure that does not dip raises the hull (`RISE_UP`, `DIP`) and it settles again
-  during the recovery (`RISE_DOWN`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
+  during the recovery (`RISE_DOWN`), and fast when the blades stay in after the stroke is done (`RISE_STUCK`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
   researched; this is tuned.
 - **Burst.** Above `BURST_FROM` back and arms give extra strength (`BURST`), as long as they have something in reserve
   (`BURST_NEEDS`). A search for the fastest 500 m uses them up in the start, rests them to over 90% halfway and empties

@@ -31,6 +31,7 @@ const P = {
     TRAIL: 45,                    // N per m/s that a blade without pressure brakes
     RISE_DRAG: 0.16,              // drag that disappears when the hull is lifted fully
     RISE_UP: 0.25, RISE_DOWN: 1.3,  // s to lift, s to settle again
+    RISE_STUCK: 0.18,             // s to settle when the blades stay in after the stroke is done
     DIP: 2.5,                     // how much a drop in pressure costs the lift
     FIRST_TAP: 0.65,              // power added by the first tap of a stroke: the leg drive
     TAP: 0.33,                    // power added by every next tap
@@ -254,6 +255,8 @@ class Sculler {
         if (this.handle > 0.999) {
             // the stroke is over but the blades are still in: they brake, and soon you catch a crab
             s.dragged += dt;
+            // blades left in the water pull the hull down
+            if (s.dragged > P.RELEASE_FREE) this.rise *= Math.exp(-dt / P.RISE_STUCK);
             const risk = P.CRAB_RISK * this.crabFactor * Math.max(0, s.dragged - P.CRAB_FROM);
             if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
             return -(4 + 90 * clamp((s.dragged - P.RELEASE_FREE) / 0.25, 0, 1)) * this.speed;
