@@ -5,8 +5,8 @@
 const LEVELS = {
     easy: {name: 'Easy', error: [0.085, 0.11], skill: 7, career: -2},
     normal: {name: 'Normal', error: [0.055, 0.09], skill: null, career: 0},
-    hard: {name: 'Hard', error: [0.03, 0.055], skill: null, career: 3},
-    extreme: {name: 'Extreme', error: [0.008, 0.025], skill: null, career: 7}
+    hard: {name: 'Hard', error: [0.037, 0.06], skill: null, career: 3},
+    extreme: {name: 'Extreme', error: [0.02, 0.036], skill: null, career: 7}
 };
 // m/s, lowest and highest
 const WIND = {

@@ -344,7 +344,12 @@ function panel() {
     }
     $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
+    // yellow in full flow, red for a moment when a mistake breaks it
+    if (s.flow < flowSeen - 0.1) flowLost = s.time + 0.7;
+    if (s.flow < flowSeen - 0.1 || s.flow > flowSeen || s.time < 0.1) flowSeen = s.flow;
+    if (s.time < 0.1) flowLost = 0;
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
+    $('flow').dataset.is = s.time < flowLost ? 'lost' : s.flow > 0.8 ? 'full' : '';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     windSign(s);
     for (let lane = 0; lane < 6; lane++) { $('dot' + lane).hidden = !boats.some(b => b.lane === lane); $('dot' + lane).className = lane === playerLane ? 'you' : ''; }
@@ -355,7 +360,7 @@ function panel() {
     }
 }
 
-let stirred = false;
+let stirred = false, flowSeen = 0, flowLost = 0;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));

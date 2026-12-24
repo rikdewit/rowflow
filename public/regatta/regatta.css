@@ -69,6 +69,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @keyframes refill{to{background-position-x:14px}}
 @media(prefers-reduced-motion:reduce){.bar i[data-up=true],#arms[data-risk=true]{animation:none}}
 .flow i{background:#8fdcec}
+#flow[data-is=full]{background:var(--yellow)}#flow[data-is=lost]{background:var(--red)}
 @media(max-width:800px){
   .start{padding-left:90px!important}#call{font-size:32px}
   .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px}

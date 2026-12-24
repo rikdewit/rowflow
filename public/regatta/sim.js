@@ -12,7 +12,11 @@ const P = {
     GEAR: 0.36,                   // blade force / handle force
     LENGTH: 1.55,                 // m the handle travels in a full stroke
     FORCE: 640,                   // N on the handles when fresh, at power 1
-    GRIP: [75, 175],              // how well the blades hold the water, without and with flow
+    GRIP: [62, 260],              // how well the blades hold the water, without and with flow
+    // Flow builds up slowly with clean strokes and every mistake takes a part of it away, right when you make it.
+    // gain: part of what is missing that a perfect stroke adds. loss: part that a completely missed catch, release or push takes.
+    // crab: what is left after one. effort: energy a stroke costs without and with full flow
+    FLOW: {start: 0.4, gain: 0.17, loss: 0.75, crab: 0.05, effort: [1.08, 0.84]},
     TRAVEL: {legs: 0.36, back: 0.30, arms: 0.34},    // part of the handle travel
     STRENGTH: {legs: 1.12, back: 0.90, arms: 0.78},
     WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
@@ -151,7 +155,7 @@ class Sculler {
         this.rate = 0;            // strokes per minute
         this.lastCatch = null;
         this.slid = 1;            // how much of the slide the last recovery used
-        this.flow = 0.5;          // average quality of the last strokes
+        this.flow = this.p.FLOW.start;    // 0-1, see FLOW
         this.held = {};           // parts with the focus on them right now
         this.pushing = false;     // the push button is down
         this.wash = null;         // after the release, while water is dragged along: {until, age}
@@ -227,6 +231,7 @@ class Sculler {
         const free = this.p.CATCH_FREE * this.calm * (missed > 0 ? 1 - this.p.BREEZE.run * Math.max(0, -this.lean) : 1);
         s.miss = clamp((Math.abs(missed) - free) / 0.21, 0, 1) * this.p.CATCH_MISS;
         s.catchScore = timingScore(missed, free);
+        this.slip(s.catchScore);
         this.lastCatch = this.time;
         this.slid = this.phase === 'recovery' ? this.from.legs - this.legs : 0.5;
         this.held = {};
@@ -286,6 +291,9 @@ class Sculler {
         this.wash.until = Math.max(this.wash.until, this.wash.age);
     }
 
+    // a mistake breaks the flow. score: 1 = clean, 0 = completely wrong
+    slip(score) { this.flow *= 1 - this.p.FLOW.loss * (1 - score); }
+
     // blades out
     release() {
         if (this.phase !== 'drive') return false;
@@ -302,7 +310,8 @@ class Sculler {
         // pushing before the blade was in
         s.pushScore = Math.exp(-Math.pow(s.lost / 0.2, 2));
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
-        this.flow += (s.quality - this.flow) * 0.22;
+        this.slip(s.releaseScore); this.slip(s.pushScore);
+        this.flow += (1 - this.flow) * this.p.FLOW.gain * Math.pow(s.quality, 3);
         // seconds: negative is let go before the release, positive after it
         const used = Object.keys(s.pressed), early = used.map(part => part in s.off ? this.time - s.off[part] : 0);
         s.offError = used.length && !Object.keys(this.held).length ? -Math.max(...early) : null;
@@ -332,7 +341,7 @@ class Sculler {
         this.wash = null;
         this.crab = {side, freed: 0, age: 0};
         this.crabs++;
-        this.flow *= 0.3;
+        this.flow *= this.p.FLOW.crab;
         this.rise = 0;
     }
 
@@ -523,7 +532,7 @@ class Sculler {
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
             // a lifted hull, or a slow boat at a high rate, gives more for the same energy
             work[part] *= boost[part][0] / boost[part][2] * (1 + this.p.BREEZE.strain[part] * against) * (1 - (this.held[part] ? 0 : this.p.BREEZE.ease * behind));
-            spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
+            spent[part] = work[part] * (this.p.FLOW.effort[0] + (this.p.FLOW.effort[1] - this.p.FLOW.effort[0]) * this.flow) * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
             s.work[part] += work[part] * dt;
         }
         s.pull += blade / this.p.GEAR * (step - first) / this.p.FORCE;    // force on the blades x length of the stroke
