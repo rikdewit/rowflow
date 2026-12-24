@@ -72,7 +72,7 @@ const P = {
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
     AIR: 0.3,                     // N per (m/s)^2 of the wind on boat and rower
-    WAVES: {drag: 0.05, wake: 0.25, timing: 0.4, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of the launch, less room in your timing, less lift, more risk
+    WAVES: {drag: 0.05, wake: 0.4, timing: 0.4, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of the launch, less room in your timing, less lift, more risk
     BLADE: [-6.97, 3.3],          // m: from the bow ball to the oarlocks, and how far the blade reaches from there. As drawn
     PINCH: 0.8,                   // m around a crab where a blade in the water hits it
     ADAPT: 0.6,                   // how fast the slide follows your rhythm
@@ -123,7 +123,7 @@ class Sculler {
         this.lane = 0;
         this.wake = 0;            // waves of the umpire's launch, 0-1
         this.wind = 0;            // m/s against you right now
-        this.animals = [];        // crabs in this lane: {x, side, hit}
+        this.animals = [];        // crabs on the lines of this lane, shared with the lane next to it: {x, line, hit, by}
         this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
         this.crabs = 0;
         this.strokes = [];        // report per stroke
@@ -345,8 +345,8 @@ class Sculler {
         const s = this.stroke;
         for (const a of this.animals) {
             if (a.hit || Math.abs(this.bladeAt - a.x) > this.p.PINCH) continue;
-            a.hit = true;
-            this.catchCrab(a.side);
+            a.hit = true; a.by = this.lane;          // it hangs on this oar now, so the other lane is rid of it
+            this.catchCrab(a.line > this.lane ? 1 : -1);
             this.crab.animal = true;
             return 0;
         }

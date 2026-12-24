@@ -59,18 +59,22 @@ class Conditions {
     head(lane, x, time) { return -this.x * this.shelter(lane) * (0.8 + 0.7 * this.gust(x, time)); }
 }
 
-// where the crabs are in one lane: {x, side}; never in the first 90 m or right before the finish
+// where the crabs are: {x, line}; never in the first 90 m or right before the finish. They sit on the lines between the lanes,
+// line 0 above lane 0, so the oars on both sides can hit them. Every lane passes the same number: lines 1, 3 and 5 together
+// touch each lane once, and so do 0, 2, 4 and 6.
 function crabs(amount, distance, random = Math.random) {
     const n = Math.round(CRABS[amount].count * distance / 500), from = 90, room = (distance - 30 - from) / n;
-    return Array.from({length: n}, (_, i) => ({x: from + room * (i + 0.15 + 0.7 * random()), side: random() < 0.5 ? -1 : 1}));
+    return Array.from({length: n}, (_, i) => (random() < 0.5 ? [1, 3, 5] : [0, 2, 4, 6])
+        .map(line => ({x: from + room * (i + 0.15 + 0.7 * random()), line}))).flat();
 }
 
 // The umpire's launch. It follows the last boat. When that one falls too far behind the boat before it, the launch goes past,
 // and everybody it leaves behind gets its waves. It is part of the race: they make rowing harder (chop in sim.js).
 const LANE = 7.7;                    // m, as drawn
-const LAUNCH = {start: -16, behind: 24, gap: 42, back: 27, top: 9.5, pull: 2.6, aside: 3, spread: 4.5, fade: 16};
+// gap: this far behind and it passes you. close: how it follows with somebody just behind it. back: and then it drops back again
+const LAUNCH = {start: -16, behind: 20, close: 13, gap: 18, back: 12, top: 9.5, pull: 2.6, aside: 3, spread: 4.5, fade: 16, wash: 9};
 class Launch {
-    constructor() { this.x = LAUNCH.start; this.y = 3 * LANE; this.speed = 0; this.time = 0; this.trail = new Map(); }
+    constructor() { this.x = LAUNCH.start; this.y = 3 * LANE; this.speed = 0; this.time = 0; this.wash = 0; this.passing = []; this.trail = new Map(); }
     // the boat it stays behind; boats are {s: Sculler, lane}
     follow(boats) {
         const order = boats.slice().sort((a, b) => a.s.distance - b.s.distance);
@@ -81,25 +85,31 @@ class Launch {
             if (own.finishTime === null && next.distance - own.distance < (passed ? LAUNCH.back : LAUNCH.gap)) break;
             i++;
         }
+        this.passing = order.slice(0, i);
         return order[i];
     }
     step(dt, boats) {
         this.time += dt;
         const boat = this.follow(boats), goal = boat.s.goal;
-        const to = Math.min(boat.s.distance - LAUNCH.behind, goal - 8);
+        const to = Math.min(boat.s.distance - (this.passing.length ? LAUNCH.close : LAUNCH.behind), goal - 8);
         const wanted = Math.max(0, Math.min(LAUNCH.top, boat.s.speed + (to - this.x) * 0.6));
         this.speed += Math.max(-LAUNCH.pull * 1.5, Math.min(LAUNCH.pull, (wanted - this.speed) / 0.4)) * dt;
         // on a line between two lanes, with a lane to spare beside the boats it passes
-        const beside = boats.filter(b => b.s.distance > this.x - 30 && b.s.distance < this.x + 21);
+        const beside = boats.filter(b => b.s.distance > this.x - 30 && b.s.distance < this.x + (this.passing.includes(b) ? 21 : 12));
         const free = line => beside.every(b => Math.abs(line - b.lane - 0.5) > 1);
         const line = [3, 2, 4, 1, 5, 0, 6].filter(free).sort((a, b) => Math.abs(a * LANE - this.y) - Math.abs(b * LANE - this.y))[0] ?? this.y / LANE;
         const side = (beside.length ? line : 3) * LANE - this.y;
-        this.y += Math.max(-LAUNCH.aside * dt, Math.min(LAUNCH.aside * dt, side));
+        const y = this.y + Math.max(-LAUNCH.aside * dt, Math.min(LAUNCH.aside * dt, side));
+        // never across the lane of a boat that is near
+        const off = (at, b) => Math.abs(at / LANE - b.lane - 0.5);
+        if (!beside.some(b => off(y, b) < 0.9 && off(y, b) < off(this.y, b))) this.y = y;
         // only passes when it is out of the way
-        const blocked = beside.find(b => b.s.distance > this.x && Math.abs(this.y / LANE - b.lane - 0.5) < 0.9);
+        const blocked = beside.find(b => b.s.distance > this.x && off(this.y, b) < 0.9);
         if (blocked) this.speed = Math.min(this.speed, blocked.s.speed);
         this.x += this.speed * dt;
-        this.trail.set(Math.floor(this.x), {time: this.time, y: this.y, power: Math.min(1, 1.3 * Math.pow(this.speed / LAUNCH.top, 2.5))});
+        // the wash of a sprint keeps rolling along with the launch for a while after it slows down
+        this.wash = Math.max(this.wash * Math.exp(-dt / LAUNCH.wash), Math.min(1, (this.speed / LAUNCH.top - 0.55) / 0.35));
+        this.trail.set(Math.floor(this.x), {time: this.time, y: this.y, power: this.wash});
         for (const b of boats) b.s.wake = this.wake(b.s.distance - 7, (b.lane + 0.5) * LANE);
     }
     // 0-1: the waves at one place. They roll out to the sides and die down.

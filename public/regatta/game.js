@@ -39,10 +39,11 @@ const today = () => career && career.test ? {...chosen, wind: 'calm', crabs: 'no
 
 const out = () => falseStarts > 1;      // the first false start is a warning
 // a rower on the water of today
+let crabs = [];                        // of this race, for all lanes
 function onWater(lane, params = P, start = 1) {
     const s = new Sculler(distance, Math.random, params, start);
     s.water = weather; s.lane = lane;
-    s.animals = Course.crabs(today().crabs, distance);
+    s.animals = crabs.filter(a => a.line === lane || a.line === lane + 1);
     return s;
 }
 // after a false start: a fresh body, the same crabs
@@ -50,13 +51,14 @@ function again() {
     const old = player.s;
     player.s = career ? careerSculler() : onWater(PLAYER_LANE);
     player.s.animals = old.animals;
-    for (const a of old.animals) a.hit = false;
+    for (const a of old.animals) { a.hit = false; a.by = null; }
 }
 
 function newRace() {
     if (career) return careerBoats();
     distance = Number(chosen.distance);
     weather = new Course.Conditions(chosen.wind, chosen.from);
+    crabs = Course.crabs(chosen.crabs, distance);
     const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     boats = [];
@@ -83,6 +85,7 @@ const careerSculler = () => onWater(PLAYER_LANE, career.params, career.start);
 function careerBoats() {
     distance = career.distance;
     weather = new Course.Conditions(today().wind, today().from);
+    crabs = Course.crabs(today().crabs, distance);
     player = {prompt: CRAB_PROMPT, ...career.look, s: careerSculler(), lane: PLAYER_LANE};
     boats = [player];
     const lanes = [0, 1, 2, 4, 5].sort(() => Math.random() - 0.5);
@@ -266,20 +269,35 @@ function leave() {
     done(started);
 }
 
-function time(t) {
-    t = Math.round(t * 10) / 10;   // before splitting, or 59.96 becomes 0:60.0
-    const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).padStart(4, '0');
+function time(t, digits = 1) {
+    t = Number(t.toFixed(digits));   // before splitting, or 59.96 becomes 0:60.0
+    const m = Math.floor(t / 60), s = (t - m * 60).toFixed(digits).padStart(digits ? 4 : 2, '0');
     return m + ':' + s;
 }
 const ranking = () => boats.slice().sort((a, b) =>
     (a.s.finishTime ?? Infinity) - (b.s.finishTime ?? Infinity) || b.s.distance - a.s.distance);
+
+// A boat surges and slows down within every stroke. So this is the average over your last two whole strokes,
+// in whole seconds, and it changes once a second.
+let track = [], tracked = null, splitAt = 0;
+function showSplit(s) {
+    const end = track[track.length - 1];
+    if (tracked !== s || (end && s.distance < end[1] - 0.5)) { tracked = s; track = []; splitAt = 0; }
+    if (!track.length || s.time > track[track.length - 1][0]) track.push([s.time, s.distance]);
+    const from = s.time - 2 * 60 / clamp(s.rate || 34, 20, 50);
+    while (track.length > 2 && track[1][0] <= from) track.shift();
+    if (s.time < splitAt && splitAt) return;
+    const [t, x] = track[0], speed = (s.distance - x) / (s.time - t);
+    splitAt = s.time + 1;
+    $('split').textContent = s.time - t > 1 && speed > 1 ? time(500 / speed, 0) : '–';
+}
 
 function panel() {
     const s = player.s, strokes = s.strokes, stroke = strokes[strokes.length - 1];
     $('time').textContent = time(s.finishTime ?? clock);
     $('place').textContent = (state === 'race' && clock > 2) || (state === 'finish' && boats.length > 1) ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
     $('rate').textContent = s.rate ? Math.round(s.rate) : '–';
-    $('split').textContent = s.speed > 1 ? time(500 / s.speed) : '–';
+    showSplit(s);
     $('ratio').textContent = stroke && stroke.ratio ? '1 : ' + stroke.ratio.toFixed(1) : '–';
     for (const part of PARTS) {
         const fresh = s.fresh(part);
@@ -370,7 +388,7 @@ function settle() {
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
         ['Wind', windWords(weather.x * -1, weather.speed)],
         ['Oars stuck', s.crabs + ' times'],
-        ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => !a.hit).length} of ${s.animals.length}`]] : [],
+        ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
         ['Perfect strokes', `${strokes.filter(x => x.rise > PERFECT && x.releaseScore > 0.93).length} of ${strokes.length}`],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],

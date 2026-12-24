@@ -186,12 +186,16 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 | Opponents | Easy, Normal, Hard, Extreme |
 | Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
 | Wind direction | Tailwind, Side wind, Headwind, Surprise |
-| Crabs in the water | None, A few (1 per 500 m in every lane), Many (3) |
+| Crabs in the water | None, A few (every lane passes 1 per 500 m), Many (3) |
 
 - **Opponents only changes the skill of the rivals**: their timing errors and, on Easy, their strength. In story mode it adds -2, 0, +3 or +7 to their skill. Your own rowing, the timing margins and the false start rule are the same everywhere.
 - Waves follow from the wind and do leave less room in your timing; choose Calm to row without them.
 - The test row in story mode is always calm and without crabs, so that times can be compared.
 - Winner over 500 m in light wind with a few crabs, simulated: 123.1, 115.1, 112.1 and 110.0 s. A simulated player with 45 ms of timing noise wins 100, 100, 58 and 0% (24 races each).
+
+### Speed
+
+A boat surges in every stroke, between about 1:38 and 1:58 at a steady 1:46. The panel shows the average over the last two whole strokes, in whole seconds, once a second.
 
 ### After the finish
 
@@ -206,14 +210,15 @@ Crossing the line shows a see-through list of places and times in the upper left
 
 ### The umpire's launch (`Launch` in `course.js`)
 
-- It follows 24 m behind the bow of the last boat, on the line between lanes 3 and 4.
-- When the last boat is more than 42 m behind the boat before it, the launch overtakes, with a lane to spare, and follows the next one. It drops back again when the gap is under 27 m. It never leaves a boat behind for boats that have already finished.
-- It leaves a trail of waves that roll out at 4.5 m/s and die down in about 16 s. High speed makes high waves: following gives hardly any, overtaking a lot.
-- In those waves there is less room in your timing, less lift and more drag, for rivals too. Being overtaken costs a simulated rower 1.1 to 1.2 s, spread over 19 s.
+- It follows 20 m behind the bow of the last boat, on the line between lanes 3 and 4.
+- When the last boat is more than 18 m behind the boat before it (one boat length of open water, about 4 s), the launch overtakes and then stays 13 m behind the bow of the next one. It drops back again when the gap is under 12 m. It never leaves a boat behind for boats that have already finished, and never crosses the lane of a boat that is near.
+- It leaves a trail of waves that roll out at 4.5 m/s and die down in about 16 s. Only sprinting makes high waves; they keep rolling along with the launch for a while after it slows down (`wash`).
+- In those waves there is less room in your timing, less lift and more drag, for rivals too. Being overtaken costs a simulated rower about 0.65 s, spread over 11 s.
+- The gap was 42 m at first. In simulated 500 m races that never happened. With 18 m it happens to somebody who really drops off, mostly after 350 m.
 
 ### Crabs
 
-Every lane has its own. A blade in the water within 0.8 m of a crab gets stuck. The ring turns red when the stroke at your present rhythm would hit it (`willHit`): in 120 simulated approaches 55 of 59 hits were announced, with 3 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
+They sit on the lines between the lanes, so the oars on both sides can hit them (`line`, not a lane). After a hit the crab hangs on that oar and is gone for the other lane. Every lane passes the same number: each round fills lines 1, 3 and 5, or 0, 2, 4 and 6. A blade in the water within 0.8 m of a crab gets stuck. The ring turns red when the stroke at your present rhythm would hit it (`willHit`): in 120 simulated approaches 55 of 59 hits were announced, with 3 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
 
 ### What stands there (`scenery.js`)
 

@@ -231,9 +231,12 @@ Object.assign(View, {
 
     // ---- on the water ----
     animals(boats, player, dt) {
+        const drawn = new Set();
         for (const boat of boats) for (const a of boat.s.animals) {
             if (a.hit || !this.seen(a.x)) continue;
-            const y = (boat.lane + 0.5) * LANE + a.side * 3.3, ahead = a.x - boat.s.distance;
+            if (boat !== player && (drawn.has(a) || player.s.animals.includes(a))) continue;     // two lanes share it: once, with your ring
+            drawn.add(a);
+            const y = a.line * LANE, ahead = a.x - boat.s.distance;
             const danger = boat === player && ahead < 26 && boat.s.willHit(a);
             if (boat === player && ahead < 26 && boat.s.bladeAt - a.x < 3) {
                 const [cx, cy] = this.at(a.x, y), R = (danger ? 1.35 + (this.still ? 0 : 0.12 * Math.sin(this.now * 14)) : 1.15) * this.scale, g = this.g;
