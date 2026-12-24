@@ -115,8 +115,11 @@ const P = {
     BLADE: [-6.97, 3.3],          // m: from the bow ball to the oarlocks, and how far the blade reaches from there. As drawn
     PINCH: 0.7,                   // m around a crab where a blade that goes in lands on it. As drawn
     PUDDLE: {size: 1.3, life: 8, loss: 0.12},   // m, s: puddles of others; loss: force that both blades lose in fresh ones
-    ADAPT: 0.6,                   // how fast the slide follows your rhythm
-    PACE: [0.62, 2.2]             // s, fastest and slowest recovery
+    // s the recovery takes. It follows the stroke before it: a hard one and a fast boat throw you forward.
+    // usual: after a normal stroke (force, N) at a normal speed (m/s). hard: s less per time that force on top. fast: s less per m/s.
+    // short: s less after a sprint stroke. follows: how much of the change comes right after that one stroke
+    RUSH: {usual: 0.93, force: 610, speed: 5, hard: 0.28, fast: 0.05, short: 0.12, follows: 0.8},
+    PACE: [0.6, 1.2]              // s, fastest and slowest recovery
 };
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -150,7 +153,7 @@ class Sculler {
         this.phaseTime = 0;
         this.slide = 1;           // progress of the recovery
         this.waiting = 0;         // s sat at the front without taking the catch
-        this.pace = 0.85;         // s the recovery takes, learned from your rhythm
+        this.pace = 0.85;         // s the recovery takes, see RUSH
         this.rate = 0;            // strokes per minute
         this.lastCatch = null;
         this.slid = 1;            // how much of the slide the last recovery used
@@ -228,7 +231,6 @@ class Sculler {
             s.catchError = raw > 0 ? Math.max(0, raw - this.p.BREEZE.reachTime * Math.max(0, this.lean)) : raw;
             s.recovery = this.phaseTime;
             this.rate = 60 / (this.time - this.lastCatch);
-            this.pace = clamp(this.pace + (this.phaseTime + s.catchError - raw - this.pace) * this.p.ADAPT, this.p.PACE[0], this.p.PACE[1]);
         }
         // the water a blade misses is boat speed x time, so in a slow boat a hasty catch is free
         const missed = s.catchError * clamp(this.speed / 4.5, 0, 1);
@@ -357,6 +359,7 @@ class Sculler {
             if (gap > 0.2) s.offError = null;
             this.wash.until = Math.min(this.p.WASH_NORMAL, this.p.WASH_EARLY * gap);
         }
+        this.setPace(s);
         this.strokes.push(s);
         this.puddles.push({x: this.bladeAt, time: this.time});
         if (this.puddles.length > 8) this.puddles.shift();
@@ -612,6 +615,14 @@ class Sculler {
         s.rise = Math.max(s.rise, this.rise);
     }
 
+    // how fast you come forward after this stroke. The force counts, not the length, so a short hard stroke is a fast one
+    setPace(s) {
+        const {usual, force, speed, hard, fast, short, follows} = this.p.RUSH;
+        const worked = PARTS.reduce((sum, part) => sum + s.work[part], 0) / Math.max(0.4, this.handle - s.start) / force;
+        const wanted = usual - hard * (worked - 1) - fast * Math.max(-1.5, this.speed - speed) - short * s.burst;
+        this.pace = clamp(this.pace + (wanted - this.pace) * follows, this.p.PACE[0], this.p.PACE[1]);
+    }
+
     // seconds the recovery takes; tired legs can't get you forward fast
     recoveryLength() {
         return Math.max(this.pace, this.p.PACE[0] + 0.45 * (1 - smooth(this.fresh('legs') / this.p.TIRED_FROM)));
@@ -668,8 +679,8 @@ class Crew {
         this.keys = '';
         for (const [from, wanted, keys] of this.plan) if (done >= from) { rate = wanted; this.keys = keys; }
         const wantedPace = 60 / rate - (s.strokes.length ? s.strokes[s.strokes.length - 1].time : 0.8);
-        // steers the rhythm by catching a little early or late
-        this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.07, 0.07) + this.noise();
+        // the force sets the rhythm; a little early or late steers it
+        this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.03, 0.03) + this.noise();
         // everything out when the back and arms can make it to the line. In a short race that is right after the start
         const togo = (s.goal - s.distance) / Math.max(3, s.speed), able = (s.fresh('back') + s.fresh('arms')) / 2;
         if (togo < this.dares * able) this.keys = 'zxc';

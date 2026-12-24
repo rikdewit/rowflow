@@ -17,7 +17,7 @@ have not been read. Numbers marked *tuned* were chosen for play, not taken from 
 | Drag | Power rises with about the cube of speed | Same, so sprinting is expensive |
 | Legs, back, arms | About 45 / 32 / 23% of the power (Kleshnev); another study gives 39 / 49 / 11 | Each has its own strength and its own fatigue |
 | Endurance and sprint | Most energy is aerobic (estimates 67-86%); a limited reserve is spent above critical power | Three reserves drain above a sustainable power and refill slowly below it |
-| Stroke rate | Single sculls start at about 38-42 and settle at 32-36 | You set it: catch slightly early to go up, wait to go down |
+| Stroke rate | Single sculls start at about 38-42 and settle at 32-36 | It follows your power: hard strokes and a fast boat bring you forward faster |
 | Pacing | Fast-slow-slow-fast is usual; medal winners row more evenly | Even or slightly fast start wins; going all out from the start costs about 3 s over 500 m |
 | Course | Six lanes, buoys about every 10 m, a different colour in the first 100 m, red in the last 250 m | Same, with narrower lanes so that all boats fit |
 
@@ -49,9 +49,9 @@ All numbers are in `P` at the top of `sim.js`.
   Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns white above 82%. The rivals have it too.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
   and flow, unless you push: a push within about 0.1 s after the blades are in, with fresh legs, wins back up to 90% of that (`makeUp`). From 0.12 s early it is a full
-  sprint stroke, with more power and more hold on the water. Beyond 0.2 s early that fades, and at 0.36 s nothing is left. Steady speed: no push 4.7 m/s, push 5.65,
-  sprint 6.2, which takes 44% of the reserve in 20 s against 27%. 500 m without timing errors: a push every second stroke 102.5 s, pushing
-  all of the last 100 m 101.5 s, sprinting there 99.9 s, over the last 200 m 98.9 s, all race 103.1 s. Over 1000 m: 206.1, 205.4, 203.9, 203.6 and 216.6 s.
+  sprint stroke, with more power and more hold on the water. Beyond 0.2 s early that fades, and at 0.36 s nothing is left. Steady speed: no push 4.6 m/s, push 5.7,
+  sprint 6.1, which takes 45% of the reserve in 20 s against 33%. 500 m without timing errors: a push every second stroke 102.6 s, pushing
+  all of the last 100 m 101.6 s, sprinting there 100.1 s, over the last 200 m 99.4 s, all race 100.6 s. Over 1000 m: 206.3, 205.6, 204.2, 203.5 and 209.7 s.
   Rivals sprint at the end, as long as their back and arms allow (`dares`).
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
@@ -64,6 +64,9 @@ All numbers are in `P` at the top of `sim.js`.
   researched; this is tuned.
 - **Where to spend it.** A search for the fastest 500 m uses back and arms in the start, only the legs halfway and back
   and arms again from 85%: 106.5 s, against 108.5 s without focus and 108.9 s for all three keys in every stroke.
+- **Coming forward** (`RUSH`, `setPace`). The recovery takes as long as the stroke before it says, not your rhythm: 0.93 s after a normal stroke at 5 m/s, less after
+  a harder one (force, so a short hard stroke counts fully), less in a faster boat and less again after a sprint stroke. Never under 0.6 s, and tired legs are slower.
+  80% of a change comes right after that one stroke. Cruising without a push is rate 33, pushing brings it to 41 in five strokes, sprinting to 48 in one and 54 in four. It drops as you tire.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The blades wait in the water at half slide; space moves the boat. The water can only hold so much
