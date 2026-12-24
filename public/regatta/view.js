@@ -108,6 +108,8 @@ class View {
         this.cables(goal);
         this.spray(dt);
         this.birds();
+        if (this.onTop) this.onTop();
+        this.onTop = null;
     }
 
     lines(goal) {
@@ -352,12 +354,12 @@ class View {
         // name on the water behind the boat, gap to the player in boat lengths
         this.text(b.name, ...p(-4.6, 0.12), 'rgba(255,255,255,.92)', 0.95, 'right');
         // the one message that always shows: it asks you to do something
-        if (crab && b.prompt) {
+        if (crab && b.prompt) this.onTop = () => {       // drawn last, over cables and birds
             const beat = still ? 1 : 1 + 0.08 * Math.sin(time * 22);
             this.text(b.prompt, ...p(0, 0, 2.75), C.white, 1.5 * beat);
             this.line([p(-1.3, 0, 2.35), p(1.3, 0, 2.35)], C.ink, 0.36);
             this.line([p(-1.3, 0, 2.35), p(-1.3 + 2.6 * clamp(crab.freed, 0, 1), 0, 2.35)], C.yellow, 0.24);
-        }
+        };
         if (b.call && !crab && (b.callAge += dt) < 0.9) {
             this.g.globalAlpha = 1 - smooth((b.callAge - 0.5) / 0.4);
             this.text(b.call, ...p(0, 0, 2.3 + b.callAge * 0.4), C.white, 1.15);
