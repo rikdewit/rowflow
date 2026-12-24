@@ -94,7 +94,7 @@ function recall(dt) {
         go('start', true);     // same lanes, and the warning stays
     }
 }
-// Z, X, C (or V): the focus of this stroke on legs, back or arms
+// Z, X, C: the focus of this stroke on legs, back or arms
 const NAMES = {legs: 'Legs', back: 'Back', arms: 'Arms'};
 function focus(part) {
     if (state !== 'race' && !(state === 'recall' && stateTime < STOPPED)) return;
@@ -111,7 +111,7 @@ function lift() {
     say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
 }
 
-const FOCUS_KEYS = {KeyZ: 'legs', KeyX: 'back', KeyC: 'arms', KeyV: 'arms'};
+const FOCUS_KEYS = {KeyZ: 'legs', KeyX: 'back', KeyC: 'arms'};
 addEventListener('keydown', e => {
     if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
     if (FOCUS_KEYS[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) focus(FOCUS_KEYS[e.code]); return; }
