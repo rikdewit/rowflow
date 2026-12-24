@@ -7,7 +7,7 @@ const WIDE = 6 * LANE, EDGE = -2.2, ROAD = -4.9, NEAR = WIDE + 5.5;
 const COATS = [C.red, C.yellow, C.white, '#2b5fa8', '#f08a3c', '#7a3f8c'];
 const ZINC = '#c3ccd0', ZINC_DARK = '#9aa7ad', GLASS = '#9fd3e6', BRICK = '#a65a3c';
 // where things stand, in metres from the finish
-const BRIDGE = View.BRIDGE = -200 * SCALE, GREEN = [-164, -116], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
+const BRIDGE = View.BRIDGE = -200 * SCALE, GREEN = [-112, -64], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
 const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
 
 Object.assign(View, {

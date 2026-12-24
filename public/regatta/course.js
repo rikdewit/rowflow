@@ -20,10 +20,9 @@ const WIND = {
 // 'any' is a surprise.
 const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from);
 // per 500 m (on the signs) in every lane
-const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 2}};
-// Real distances take too long to row. Every metre on a sign is this much water, so all signs are there, only closer together.
-// 0.48 makes a full race about 3.5 minutes.
-const SCALE = 0.48;
+const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 3}};
+// m of water per metre on a sign. 1 = real distances, so a race takes as long as a real one. Smaller moves all signs closer together.
+const SCALE = 1;
 // Where you race. lanes; metres: what each distance really is there; marks: places with an intermediate time and
 // openings where pleasure boats cross, both as part of the course; stations: the names of the lanes.
 const COURSES = {
@@ -182,12 +181,15 @@ class Crossing {
     }
 }
 
-// Where you can earn a power ten, in m: the signs you see. Every 250 m, and at Henley the Barrier, Fawley and on the full course the mile boards.
-const MILES = [0.25, 0.5, 0.75, 1, 1.125];
+// Where you can earn a power ten, in m, always at a sign you see: every 500 m, and in a 500 m race halfway.
+// At Henley the full course has the Barrier, Fawley and the mile board; a shorter one only Fawley, halfway.
 function markers(place, distance) {
-    if (!place.marks.length) return Array.from({length: Math.ceil(distance / (250 * SCALE) - 0.01) - 1}, (_, i) => (i + 1) * 250 * SCALE);
-    const full = Math.abs(distance - place.metres[2000] * SCALE) < 1;
-    return [...place.marks.map(m => m[1] * distance), ...full ? MILES.map(m => m * 1609.344 * SCALE) : []].sort((a, b) => a - b);
+    if (place.marks.length) {
+        const [barrier, fawley] = place.marks.map(m => m[1] * distance);
+        return Math.abs(distance - place.metres[2000] * SCALE) < 1 ? [barrier, fawley, 1609.344 * SCALE] : [fawley];
+    }
+    const signs = Math.round(distance / SCALE), every = signs > 500 ? 500 : 250;
+    return Array.from({length: Math.ceil(signs / every) - 1}, (_, i) => (i + 1) * every * SCALE);
 }
 
 // what the finish judge says about the gap, in m

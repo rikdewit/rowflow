@@ -203,7 +203,9 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 ### Length of the course (`SCALE` in `course.js`)
 
-A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 3.0 and 5.6 on Easy to Extreme over 500 m, and 1.0, 1.0, 3.4 and 5.9 over 2000 m; with 20 ms 2.7 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves. Later made 20% longer again: 0.48 m, about 53 s for 500 m and 3.5 minutes for 2000 m.
+The distances are real again: `SCALE` in `course.js` is 1, so 500 m takes about 1:49 and 2000 m about 7.5 minutes for a decent rower.
+For a while a metre on a sign was 0.4 and later 0.48 m of water (a full race in 3 to 3.5 minutes). Everything still follows `SCALE`, so one number
+brings that back; only `GREEN` in `scenery.js` then has to move clear of the bridge. Times in older sections and tables below belong to those shorter courses.
 
 ### Speed
 
@@ -304,11 +306,11 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 ## Power ten
 
 Whoever passes a distance marker with more than 60% flow (`TEN`, the line in the Flow bar) earns a power ten: ten strokes in which a push costs no more
-than a normal stroke. It stays ready until the next marker, and you never hold two. Enter or the button starts it. Markers (`markers` in `course.js`) are the signs
-you see: every 250 m, and at Henley the Barrier, Fawley and on the full course the mile boards. So 1, 3 and 7 on the Bosbaan over 500, 1000 and 2000 m, and none
-in the 250 m sprint of story mode. Rivals earn it the same way and use it right away; the strokes count down above every boat.
+than a normal stroke. It stays ready until the next marker, and you never hold two. Enter or the button starts it. Markers (`markers` in `course.js`) are always
+a sign you see: every 500 m, and halfway in a 500 m race. At Henley only Fawley, halfway; on the full course the Barrier, Fawley and the 1 mile board.
+So one over 500 and 1000 m, three over the full distance, none in the 250 m sprint of story mode. (First it was every 250 m, which was too many.) Rivals earn it the same way and use it right away; the strokes count down above every boat.
 
-Simulated, perfect timing, pushing every second stroke: 500 m 51.1 s without and 49.3 s with, 1000 m 99.4 and 93.5 s, 2000 m 198.9 and 184.4 s. The levels
+Simulated, perfect timing, pushing every second stroke: 500 m 103.4 s without and 101.7 s with, 1000 m 207.1 and 205.4 s, 2000 m 415.9 and 410.5 s. The levels
 keep their order.
 
 There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.
