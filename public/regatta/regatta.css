@@ -146,15 +146,3 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(prefers-reduced-motion:reduce){#ten{animation:none!important}}
 /* the flow a power ten needs */
 .bar:has(#flow)::after{content:"";position:absolute;left:60%;top:0;bottom:0;width:2px;background:var(--ink);box-shadow:1px 0 #ffffff90}
-
-/* effort: five levels, arrow keys or buttons */
-#effort{position:absolute;right:16px;bottom:14px;width:64px;display:none;flex-direction:column;align-items:center;gap:4px;padding:5px;border-radius:6px;background:#12303acc;color:#fff;font-size:15px;font-weight:600;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none}
-:is([data-state=start],[data-state=recall],[data-state=race]) #effort{display:flex}
-#effort button{width:100%;min-height:30px;padding:0;border-color:#ffffff80;font-size:15px;line-height:1}
-#effort .levels{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;width:100%}
-#effort i{height:8px;border-radius:2px;background:#ffffff38;width:36%}
-#effort i:nth-child(2){width:52%}#effort i:nth-child(3){width:68%}#effort i:nth-child(4){width:84%}#effort i:nth-child(5){width:100%}
-#effort[data-level="1"] i:nth-child(-n+1),#effort[data-level="2"] i:nth-child(-n+2),#effort[data-level="3"] i:nth-child(-n+3),#effort[data-level="4"] i:nth-child(-n+4),#effort[data-level="5"] i{background:#fff}
-#effort[data-level="4"] i:nth-child(4),#effort[data-level="5"] i:nth-child(n+4){background:var(--red)}
-/* a thumb needs room */
-@media(pointer:coarse){#effort{right:6px;bottom:8px;width:56px}#effort button{min-height:44px;font-size:18px}#effort i{height:6px}}

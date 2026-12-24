@@ -76,8 +76,6 @@ const P = {
     // most: part of the loss it wins back; from, to: s too early where that starts to fade, and where nothing is left of it
     SPRINT: {most: 0.9, from: 0.2, to: 0.36, weak: 1.3, full: 0.12, power: 0.35, holds: 0.55, cost: -0.25},
     // full: s too early for the whole sprint: more power, more hold on the water, and less energy per joule, but far more joules per second. weak: force that an early catch without a push loses, per part of the stroke in CATCH_MISS
-    // Effort, level 1 to 5: power of every stroke, and energy it costs per joule. 3 is normal
-    EFFORT: {power: [0.7, 0.85, 1, 1.12, 1.24], cost: [1, 1, 1, 1.05, 1.12]},
     TEN: {flow: 0.6, strokes: 10},  // a power ten: the flow you need at a marker, and how long it lasts
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer. Without a late release there is none
@@ -177,7 +175,6 @@ class Sculler {
         this.neighbours = [];     // the boats next to this one
         this.dirt = 0;            // blades in their puddles, averaged over the last strokes
         this.strokes = [];        // report per stroke
-        this.effort = 3;          // 1-5, see EFFORT
         this.markers = [];        // m: at each of these you can earn a power ten
         this.passed = 0;          // how many of them are behind you
         this.tenReady = false;    // earned, until the next marker
@@ -270,9 +267,6 @@ class Sculler {
         if (this.stroke.early && Object.keys(this.stroke.pressed).length === 1) this.makeUp();
         return score;
     }
-
-    // one level up or down, any moment you like
-    changeEffort(by) { this.effort = clamp(this.effort + by, 1, 5); }
 
     // Ten strokes in which a push costs no more than a normal stroke. You earn one by passing a distance marker in good flow.
     get ten() { return Math.max(0, this.tenUntil - this.strokes.length); }
@@ -538,7 +532,7 @@ class Sculler {
             const effort = this.p.PRESSURE * boost[part][2];
             pressure += effort * this.p.TRAVEL[part] / travel;
             own[part] = this.p.FORCE * effort * this.p.STRENGTH[part] * this.strength(part) * this.p.TRAVEL[part] / travel;
-            own[part] *= (1 - this.p.BREEZE.weak[part] * against) * this.p.EFFORT.power[this.effort - 1];
+            own[part] *= 1 - this.p.BREEZE.weak[part] * against;
             if (this.held[part]) own[part] *= 1 + this.p.SPRINT.power * s.burst;
             if (part === 'legs') own.legs *= crouch + (1 - crouch) * clamp(this.legs / this.p.CROUCH_TO, 0, 1);
             force += own[part];
@@ -578,7 +572,6 @@ class Sculler {
             spent[part] = work[part] * (this.p.FLOW.effort[0] + (this.p.FLOW.effort[1] - this.p.FLOW.effort[0]) * this.flow) * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
             if (this.ten && this.held[part]) spent[part] = work[part] / boost[part][0];
             if (this.held[part]) spent[part] *= 1 + this.p.SPRINT.cost * s.burst;
-            spent[part] *= this.p.EFFORT.cost[this.effort - 1];
             s.work[part] += work[part] * dt;
         }
         s.pull += blade / this.p.GEAR * (step - first) / this.p.FORCE;    // force on the blades x length of the stroke
@@ -686,10 +679,6 @@ class Crew {
         if (s.ten) this.keys = 'zx';
         this.keys = this.openingFocus[s.strokes.length] ?? this.keys;
         if (sprint) this.catchAt = this.noise() - 0.11;
-        // Effort: everything in the sprint, easier when tired with a long way to go, harder when there is strength to spare.
-        // Against the wind it all costs double, so then it waits longer
-        const spare = able - 0.25 - 0.5 * (1 - done) - 0.2 * Math.max(0, s.lean);
-        s.effort = sprint ? 5 : s.strokes.length < 6 ? 3 : able < 0.22 && togo > 25 ? 2 : !this.keys && spare > 0 ? 4 : 3;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
         this.releaseAt = Math.min(0.16, this.noise() - 0.01);

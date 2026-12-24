@@ -188,7 +188,6 @@ addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
-    if ((e.code === 'ArrowUp' || e.code === 'ArrowDown') && (state === 'race' || state === 'start' || state === 'recall')) { e.preventDefault(); if (!e.repeat) effort(e.code === 'ArrowUp' ? 1 : -1); return; }
     if (state === 'race' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) player.s.powerTen(); return; }
     if (state === 'finish' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) go('result'); return; }
     if (e.code !== 'Space') return;
@@ -203,8 +202,6 @@ addEventListener('keyup', e => {
 });
 // pointerdown: your left thumb is usually still on the water
 $('ten').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); player.s.powerTen(); });
-for (const [id, by] of [['more', 1], ['less', -1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); effort(by); });
-function effort(by) { if (state === 'race' || state === 'start' || state === 'recall') player.s.changeEffort(by); }
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -372,9 +369,7 @@ function panel(dt) {
     const ten = Math.min(P.TEN.strokes, s.ten);
     $('ten').dataset.is = s.finishTime !== null ? 'off' : s.tenReady ? 'ready' : ten ? 'on' : 'off';
     $('ten-left').textContent = s.tenReady || !ten ? P.TEN.strokes : ten;
-    $('effort').dataset.level = s.effort;
-    $('effort-now').textContent = s.effort;
-    $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * P.EFFORT.power[s.effort - 1] * 100) + '%';
+    $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     windSign(s);
     for (let lane = 0; lane < 6; lane++) { $('dot' + lane).hidden = !boats.some(b => b.lane === lane); $('dot' + lane).className = lane === playerLane ? 'you' : ''; }
     for (const b of boats) {
