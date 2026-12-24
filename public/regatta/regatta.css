@@ -11,7 +11,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .start{position:absolute;top:40px;left:0;right:0;display:none;justify-content:center;align-items:center;gap:12px;font-size:40px;font-weight:700;color:var(--ink);pointer-events:none}
 [data-state=start] .start,[data-state=recall] .start,[data-state=race] .start{display:flex}
 #call{background:#fff;padding:0 14px;border-radius:4px}
-[data-state=recall] #call{background:var(--yellow);font-size:26px;line-height:1.2;padding:8px 14px}
+[data-state=recall] #call{background:var(--yellow);font-size:24px;line-height:1.2;padding:8px 14px}
 [data-state=recall] .start{padding:0 90px}
 #report:empty{display:none}
 #light{flex:none;width:34px;height:34px;border-radius:50%;border:4px solid var(--ink);background:var(--red)}
@@ -53,6 +53,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 .bar i[data-low=true]{background:var(--red)}
 .flow i{background:#8fdcec}
 @media(max-width:800px){
+  .start{padding-left:90px!important}#call{font-size:32px}
   .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px}
   .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:12px 14px;font-size:16px}#menu kbd{display:none}h1{font-size:30px}h2{font-size:25px}

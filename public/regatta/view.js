@@ -72,7 +72,7 @@ class View {
         g.fillText(words, a, b);
     }
 
-    draw(boats, player, goal, dt, time, still) {
+    draw(boats, player, goal, dt, time, still, flag = null) {
         // follow the player loosely, so the surge of the hull stays visible, and lean towards the others
         const others = boats.reduce((sum, b) => sum + b.s.distance, 0) / boats.length - player.s.distance;
         const target = player.s.distance + clamp(others * 0.7, -8, 8);
@@ -88,6 +88,7 @@ class View {
         this.water(time, still);
         this.farBank(goal);
         this.lines(goal);
+        this.referee(flag, time, still);
         this.wash(dt);
         for (const boat of boats) this.boat(boat, time, dt, still);
         this.buoys(6, goal);
@@ -161,6 +162,37 @@ class View {
             this.line([[goal, y, 0], [goal, y, 2.4]], C.white, 0.14);
             this.poly([[goal, y, 2.4], [goal + 1.5, y, 2.1], [goal, y, 1.6]], C.red);
         }
+    }
+    // stands on a platform by the start line: red flag for a false start, white for a good one
+    referee(flag, time, still) {
+        const x = -3, y = -0.7, top = 0.45;
+        if (this.from > x + 4) return;
+        for (const [a, b] of [[-1, -0.8], [1, -0.8], [-1, 0.8], [1, 0.8]]) {
+            this.line([[x + a, y + b, 0], [x + a, y + b, top]], C.wood, 0.16);
+        }
+        this.poly([[x - 1.2, y - 1, top], [x + 1.2, y - 1, top], [x + 1.2, y + 1, top], [x - 1.2, y + 1, top]], '#a87848');
+        this.poly([[x - 1.2, y + 1, top], [x + 1.2, y + 1, top], [x + 1.2, y + 1, top - 0.3], [x - 1.2, y + 1, top - 0.3]], C.wood);
+        for (const side of [-0.18, 0.18]) this.line([[x + side, y, top + 0.1], [x + side, y, top + 1.2]], '#d8cfb8', 0.3);
+        this.line([[x, y, top + 1.35], [x, y, top + 2.1]], C.ink, 0.72);
+        this.line([[x - 0.35, y, top + 2.2], [x - 0.6, y, top + 1.4]], C.ink, 0.24);
+        this.dot(x, y, top + 2.65, 0.36, C.skin[3]);
+        this.line([[x - 0.25, y, top + 2.88], [x + 0.25, y, top + 2.88]], C.white, 0.22);
+        // the arm: down with the flag rolled up, or waving above the head
+        const shoulder = [x + 0.35, y, top + 2.2];
+        const swing = flag ? (still ? 0.25 : 0.35 + Math.sin(time * 7) * 0.65) : 0;
+        const along = flag ? [Math.sin(swing), Math.cos(swing)] : [0.35, -0.94];
+        const at = d => [shoulder[0] + along[0] * d, y, shoulder[2] + along[1] * d];
+        const color = flag === 'red' ? C.red : C.white;
+        if (flag) {
+            // the cloth trails behind the swing
+            const trail = still ? 0.3 : -Math.cos(time * 7) * 0.5, side = still || Math.cos(time * 7) < 0 ? 1 : -1;
+            const a = at(0.95), b = at(2.1);
+            const cloth = p => [p[0] + side * 1.7, y, p[2] - 0.15 + trail * 0.4 * side];
+            const middle = (p, dz) => [p[0] + side * 0.85, y, p[2] + dz];
+            this.poly([a, middle(a, 0.15), cloth(a), cloth(b), middle(b, 0.15), b], color, C.ink);
+        }
+        this.line([at(0.7), at(2.1)], flag ? C.wood : C.red, flag ? 0.1 : 0.2);
+        this.line([shoulder, at(0.85)], C.ink, 0.24);
     }
     // red in the first 100 m and the last 250 m, as on a real course
     buoys(k, goal) {

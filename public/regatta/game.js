@@ -19,7 +19,8 @@ const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032
 const view = new RegattaView($('course'));
 let distance = 500, level = 'club', state = 'menu', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
-let falseStarts = 0;         // one is a warning, two is out
+let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
+const REACTION = 0.5, STOPPED = 3;    // s after a false start
 
 function newRace() {
     const errors = LEVELS[level], order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -46,7 +47,7 @@ function go(next, again = false) {
     if (next === 'result') showResult();
 }
 
-function say(words) { player.call = words; player.callAge = 0; }
+function say(words) { if (state === 'recall') return; player.call = words; player.callAge = 0; }
 
 function press() {
     if (held) return;
@@ -54,7 +55,7 @@ function press() {
     if (state === 'menu') return go('start');
     if (state === 'result') { if (stateTime > 1.5) go('start'); return; }
     if (state === 'start') return say('Blades in');
-    if (player.s.finishTime !== null) return;
+    if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     const first = player.s.phase === 'ready';
     if (!player.s.takeCatch()) return;
     if (first) return;
@@ -64,19 +65,41 @@ function press() {
 }
 function falseStart() {
     falseStarts++;
-    if (falseStarts > 1) return go('result');
-    say('');
-    $('call').textContent = 'False start. One more and you are out';
+    $('call').textContent = '';
+    player.s.takeCatch();      // you really go; the referee needs a moment to react
+    player.s.tap();
     go('recall');
+}
+
+// your boat runs until the referee has stopped you, then it is brought back to the line
+function recall(dt) {
+    const out = falseStarts > 1;
+    if (stateTime > REACTION) {
+        $('call').textContent = out ? 'Second false start' : 'False start. One more and you are out';
+    }
+    if (stateTime < STOPPED) {
+        left += Math.min(dt, 0.1);
+        while (left >= STEP) { left -= STEP; player.s.step(STEP); }
+        stoppedAt = player.s.distance;
+        return;
+    }
+    if (out) return go('result');
+    const back = (stateTime - STOPPED) / 1.2;
+    player.s.distance = stoppedAt * (1 - Rowing.smooth(back));
+    if (back >= 1) {
+        player.s = new Sculler(distance);
+        go('start', true);     // same lanes, and the warning stays
+    }
 }
 function push() {
     const s = player.s;
     if (state === 'start') return falseStart();
+    if (state === 'recall') { if (stateTime < STOPPED) s.tap(); return; }
     if (state === 'race' && s.tap() && s.stroke.taps === 1 && s.stroke.depth < 0.6) say('Pushed too early');
 }
 function lift() {
     held = false;
-    if (state !== 'race' && state !== 'result') return;
+    if (state !== 'race' && state !== 'result' && state !== 'recall') return;
     if (!player.s.release()) return;
     const s = player.s.strokes[player.s.strokes.length - 1];
     say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : s.releaseError > 0.28 ? 'Crab!' : 'Released late');
@@ -87,7 +110,7 @@ function lift() {
 const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
     if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
-    if (isTap(e) && held && (state === 'race' || state === 'start')) { e.preventDefault(); if (!e.repeat) push(); return; }
+    if (isTap(e) && held && state !== 'menu' && state !== 'result') { e.preventDefault(); if (!e.repeat) push(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -126,6 +149,7 @@ $('change').addEventListener('click', toMenu);
 $('menu').addEventListener('click', toMenu);
 
 function time(t) {
+    t = Math.round(t * 10) / 10;   // before splitting, or 59.96 becomes 0:60.0
     const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).padStart(4, '0');
     return m + ':' + s;
 }
@@ -216,7 +240,7 @@ function update(dt) {
         }
         return;
     }
-    if (state === 'recall' && stateTime > 2.6) go('start', true);   // same lanes, same warning
+    if (state === 'recall') return recall(dt);
     if ((state !== 'race' && state !== 'result') || falseStarts > 1) return;
     if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
     const now = player.s.phase === 'drive' && player.s.stroke;
@@ -242,7 +266,9 @@ function frame(now) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
-    view.draw(boats, player, distance, dt, now / 1000, still);
+    const flag = state === 'recall' && stateTime > REACTION ? 'red' :
+        state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
+    view.draw(boats, player, distance, dt, now / 1000, still, flag);
     panel();
     requestAnimationFrame(frame);
 }
