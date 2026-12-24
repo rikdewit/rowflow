@@ -281,6 +281,12 @@ class View {
             const [x, y] = onWater(o.blade[0], o.blade[1]);
             if (Math.random() < dt * 14) this.splash(x, y, 1);
         }
+        // held on too long against the wind: the blades hang and hold the boat
+        if (s.phase === 'drive' && s.lean > 0.2 && s.arms > 0.65) for (const o of oars) {
+            const [x, y] = onWater(o.blade[0], o.blade[1]);
+            if (Math.random() < dt * 40 * s.lean) this.splash(x, y, 2);
+            this.flat(x, y, 0.6, C.foam, 0.6 * s.lean);
+        }
         // blades that tear through the water throw up foam
         if (s.phase === 'drive' && s.stroke.tearing) {
             for (const o of oars) {

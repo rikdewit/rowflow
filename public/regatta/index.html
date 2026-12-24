@@ -31,7 +31,15 @@
 
     <section class="card menu">
       <h1 id="race-name"></h1>
-      <div id="choices"></div>
+      <div id="choices"><div id="choose-from">
+        <svg id="dial" viewBox="-50 -50 100 100" role="slider" tabindex="0" aria-label="Where the wind comes from" aria-valuemin="0" aria-valuemax="359">
+          <circle r="47"/><path class="lanes" d="M-42-14H42M-42 14H42"/>
+          <path class="hull" d="M-17 0Q0-7 19 0Q0 7-17 0Z"/><path class="oars" d="M0-12V12"/>
+          <g id="dial-wind"><path d="M-42 0H-23M-31-8-22 0-31 8"/></g>
+        </svg>
+        <div><h2>Wind direction</h2><p id="dial-words"></p><button type="button" id="any-wind">Surprise</button></div>
+        <p id="wind-hint"></p>
+      </div></div>
       <button id="row" class="go"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></button>
       <div class="links"><button id="home" class="plain" type="button">Back</button><button type="button" class="plain" data-help>How to row</button></div>
     </section>
@@ -55,11 +63,10 @@
       <p><b>Don’t hold it all the time.</b> Lift your thumb after every stroke, or the oars drag water along and your next push starts too early.</p>
       <p><b>Back and arms</b> also do more in a slow boat at a high stroke rate: just after the start, and when you speed up again.</p>
       <p><b>Start:</b> pushing with your legs in a slow boat is too hard, and the blades slip. Add power as the boat picks up speed, and keep the first three strokes short by catching before you are fully forward.</p>
-      <p><b>Wind:</b> dark patches are gusts, and the arrow shows where the wind blows to. Trees shelter the lanes beside the bank the wind comes from. Waves leave less room in your timing. The wind sign tells you how to row, and shows a tick when your strokes are the right length.</p>
-      <p><b>Headwind:</b> short strokes, driven by your legs. Catch a touch early, let go just before the arms are done, and push only during the leg drive.</p>
-      <p><b>Tailwind:</b> long strokes. Wait a moment at the front, the rower stretches further. Finish the stroke and keep pushing through back and arms.</p>
-      <p><b>Side wind:</b> keeping the boat level tires your back and arms. Push with your legs.</p>
-      <p><b>Diagonal:</b> both at once. Against you: short strokes, legs only. From behind: long strokes, and save back and arms for a sprint.</p>
+      <p><b>Wind:</b> dark patches are gusts, and the arrow shows where the wind blows to. Trees shelter the lanes beside the bank the wind comes from. Waves leave less room in your timing. The wind has two parts, which the wind sign shows: along the boat and from the side.</p>
+      <p><b>Wind against you:</b> the boat slows down sooner. Your legs can take that, your back and arms can’t: they tire fast and get stuck at the end, which holds the boat. Wait a moment at the front, so your legs make a longer stroke, push with your legs, and let go before your arms are done.</p>
+      <p><b>Wind behind you:</b> the boat runs on, lifts easily, and every stroke tires you less. So make them long: wait a moment at the front, finish completely and keep pushing.</p>
+      <p><b>Wind from the side:</b> keeping the boat level tires you everywhere, and your timing has to be sharper.</p>
       <p><b>Get in front.</b> Beside and behind other boats your blades land in their puddles. Stirred water holds less, so you go a little slower. Level or in front, your water is clean.</p>
       <p><b>Stay with the others.</b> The umpire’s launch follows the last boat. Fall more than about 18 metres (one boat length of open water) behind the boat before you, and it overtakes you. Its waves make your timing harder for a while.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate: striped bars are recovering.</p>

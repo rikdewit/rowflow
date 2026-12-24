@@ -185,7 +185,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 | Distance (quick race only) | 500, 1000, 2000 m |
 | Opponents | Easy, Normal, Hard, Extreme |
 | Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
-| Wind direction | Tailwind, Side wind, Headwind, Diagonal tail, Diagonal head, Surprise |
+| Wind direction | A dial, any direction, or Surprise |
 | Crabs in the water | None, A few (every lane passes 1 per 500 m), Many (3) |
 
 - **Opponents only changes the skill of the rivals**: their timing errors and, on Easy, their strength. In story mode it adds -2, 0, +3 or +7 to their skill. Your own rowing, the timing margins and the false start rule are the same everywhere.
@@ -203,32 +203,32 @@ Crossing the line shows a see-through list of places and times in the upper left
 
 ### Wind and waves
 
-- The course runs west to east and the wind is mostly south-west, so more than half of the races have it from behind and from the near bank.
-- Extra air drag `AIR x ((v + w)|v + w| - v|v|)`. 500 m without wind 107.3 s; 4 m/s behind 105.4, against 117.6, sideways 108.6 s.
+- Extra air drag `AIR x ((v + w)|v + w| - v|v|)`: the boat slows down sooner against the wind, and runs on with it.
 - Gusts travel with the wind as dark patches and are felt where they are drawn. Trees take up to 20% off the wind in the lanes beside the bank it comes from.
-- Waves grow with the wind: up to 40% less room in timing, 5% more drag, 12% less lift, more risk of getting stuck.
+- Waves grow with the wind: up to 25% less room in timing, 5% more drag, 12% less lift, more risk of getting stuck.
 
 ### Rowing for the wind (`BREEZE` in `sim.js`)
 
-Full effect from 5 m/s, following the gusts in your lane (`lean`: -1 behind you, 1 against you; `cross`: 0-1).
+No recipe per wind: the wind comes from any direction and has two parts, along the boat (`lean`: -1 behind you, 1 against you) and across it (`cross`: 0-1). Full effect from 5 m/s, following the gusts in your lane. What is the best stroke follows from these:
 
-- **Length.** Against the wind a stroke of 78-91% makes the boat run better (up to 24% less drag). You may catch up to 0.09 s and release up to 0.13 s earlier without losing quality. With the wind, waiting 0.15 s at the front stretches the stroke by up to 10%, and that saves up to 9% drag.
-- **Push.** Against the wind a push on the legs does up to 55% more, on back and arms up to 70% less. With the wind it is the other way round.
-- **Side wind.** Keeping the boat level costs back and arms up to 34 and 30 W all the time.
-- **Diagonal.** Both at once, nothing special: against you it favours short strokes with the legs only; from behind back and arms do much but tire, so they are for a sprint.
-- A short slide costs less energy to move along (`slid`), in every wind.
-- Rivals read the wind too, better ones more (`readWind`). The wind sign gives the advice, with a tick when the length suits.
+- **Against you.** More air drag, so the boat slows down sooner. Legs can take the extra load; back and arms lose a little force, use 20 and 40% more energy and have little left for a push. At the very end, on the arms alone, the blades hang and hold the boat (`stall`, foam at the blades). Letting go up to 0.16 s before the end spills no water.
+- **Behind you.** The boat runs on. Every stroke costs up to 24% less energy, the hull comes up up to 30% easier, more so in a long stroke, and the blades may stay in 0.05 s longer.
+- **Both.** Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer. That part is all legs.
+- **Across.** Nothing about length. Up to 45, 28 and 24 W for legs, back and arms all the time, and up to 45% less room in the timing. Waves take up to 25% more.
+- Rivals catch later and finish earlier against the wind, better ones more (`readWind`).
 
-Best of a grid of 140 ways to row, 500 m, 4.5 m/s, without timing noise:
+Grid of 168 ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are s after the normal moment:
 
-| Wind | Best | Time | The other way |
+| Wind | Best | Time | Otherwise |
 |---|---|---|---|
-| None | full, legs | 108.8 | back and arms all race 111.9 |
-| Against | short, legs | 115.2 | full length 120.1; back and arms 121.0 |
-| Behind | long, everything | 100.9 | normal length 105.7; legs only 104.6 |
-| Side | full, legs | 112.3 | back and arms 117.3 |
-| Diagonal against | short, legs | 115.3 | full length 116.2; back and arms 120.4 |
-| Diagonal behind | long, save them for the ends | 104.8 | back and arms all race 107.6 |
+| None | on time | 108.2 | |
+| Against | catch +0.07, release -0.11 | 126.7 | finished completely 129.4; back and arms all race 131.6 |
+| Behind | catch +0.13, release 0, push everything | 100.2 | catch on time 102.6; legs only 104.2 |
+| Side | on time, legs | 113.0 | catch 0.07 early 115.3, late 120.7 |
+| 35 degrees off against | catch +0.07, release -0.05 | 125.0 | finished completely 127.7 |
+| 30 degrees off behind | catch +0.07, release 0, push everything at the ends | 102.6 | legs only 105.7 |
+
+The direction is set with a dial on the race screen (degrees: 0 from behind, 90 from the near bank, 180 against). Surprise is any direction.
 
 ### The umpire's launch (`Launch` in `course.js`)
 

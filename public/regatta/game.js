@@ -30,9 +30,11 @@ const REACTION = 0.5, STOPPED = 3;    // s after a false start
 const CRAB_PROMPT = 'Crab! Tap Push fast';
 // what you chose on the race screen
 const chosen = Object.fromEntries(Object.entries(Course.CHOICES).map(([k, c]) => [k, c[2]]));
+chosen.from = 'any';          // the wind direction: degrees, see course.js
 try {
     const old = JSON.parse(localStorage.getItem('rowflow-race')) || {};
-    for (const k in chosen) if (Object.hasOwn(Course.CHOICES[k][1], old[k])) chosen[k] = old[k];
+    for (const k in Course.CHOICES) if (Object.hasOwn(Course.CHOICES[k][1], old[k])) chosen[k] = old[k];
+    if (/^\d{1,3}$/.test(old.from) && old.from < 360) chosen.from = old.from;
 } catch (e) { /* no storage: the first answers */ }
 // the test row is always the same, so that you can compare
 const today = () => career && career.test ? {...chosen, wind: 'calm', crabs: 'none'} : chosen;
@@ -227,7 +229,39 @@ for (const [key, [question, answers]] of Object.entries(Course.CHOICES)) {
     }
     box.append(title, row); $('choices').append(box);
 }
-const hint = document.createElement('p'); hint.id = 'wind-hint'; $('choose-from').after(hint);
+// where the wind comes from: turn it to any direction. The boat in the middle rows to the right, like on the course.
+$('choose-wind').after($('choose-from'));
+const dial = $('dial');
+function aim(degrees) { chosen.from = String((Math.round(degrees) % 360 + 360) % 360); showDial(); }
+function aimed() {
+    try { localStorage.setItem('rowflow-race', JSON.stringify(chosen)); } catch (e) { /* only for this visit */ }
+    newRace();
+}
+function aimAt(e) {
+    const box = dial.getBoundingClientRect(), x = e.clientX - box.left - box.width / 2, y = e.clientY - box.top - box.height / 2;
+    aim(Math.atan2(y, -x) * 180 / Math.PI);
+}
+dial.addEventListener('pointerdown', e => { e.preventDefault(); dial.setPointerCapture(e.pointerId); dial.focus(); aimAt(e); });
+dial.addEventListener('pointermove', e => { if (dial.hasPointerCapture(e.pointerId)) aimAt(e); });
+dial.addEventListener('lostpointercapture', aimed);
+dial.addEventListener('keydown', e => {
+    const turn = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5}[e.key];
+    if (!turn) return;
+    e.preventDefault(); aim((chosen.from === 'any' ? 0 : Number(chosen.from)) + turn); aimed();
+});
+$('any-wind').addEventListener('click', () => { chosen.from = 'any'; showDial(); aimed(); });
+function showDial() {
+    const any = chosen.from === 'any', a = Number(chosen.from) * Math.PI / 180, range = Course.WIND[chosen.wind].speed, speed = (range[0] + range[1]) / 2;
+    const head = -speed * Math.cos(a), cross = Math.abs(speed * Math.sin(a));
+    $('any-wind').setAttribute('aria-pressed', any);
+    $('dial-wind').setAttribute('visibility', any ? 'hidden' : 'visible');
+    if (!any) $('dial-wind').setAttribute('transform', `rotate(${-chosen.from})`);
+    dial.setAttribute('aria-valuenow', any ? 0 : chosen.from);
+    const words = any ? 'Surprise' : Course.parts(head, cross) || 'Hardly any wind';
+    dial.setAttribute('aria-valuetext', words);
+    $('dial-words').textContent = any ? 'Could come from anywhere' : 'About ' + words + ' m/s';
+    $('wind-hint').textContent = any ? 'The wind sign shows it at the start. Drag around the boat to choose.' : Course.effects(head, cross);
+}
 $('tips').addEventListener('click', () => {
     tips = !tips;
     try { localStorage.setItem('rowflow-tips', tips ? 'on' : 'off'); } catch (e) { /* only for this visit */ }
@@ -239,9 +273,7 @@ function markChoices() {
     for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', chosen[b.dataset.choice] === b.value);
     $('choose-distance').hidden = career !== null;         // story races have their own distance
     $('choose-from').hidden = chosen.wind === 'calm';
-    const {about} = Course.FROM[chosen.from], speed = Course.WIND[chosen.wind].speed[1] * (chosen.wind === 'any' ? 0 : 1);
-    $('wind-hint').textContent = chosen.wind === 'calm' ? 'Full strokes. Push as you like.' : about === undefined || !speed ? 'The wind sign shows it at the start, with how to row in it.' :
-        Course.advice(-speed * Math.cos(about * Math.PI / 180), speed * Math.sin(about * Math.PI / 180))[1];
+    showDial();
     $('race-name').textContent = career ? career.name : 'Quick race';
 }
 $('row').addEventListener('click', () => go('start'));
@@ -328,16 +360,14 @@ function panel() {
     }
 }
 
-const windWords = speed => Course.windName(-weather.x, Math.abs(weather.y)) + ' ' + speed.toFixed(1) + ' m/s';
 let stirred = false;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
-    $('wind-words').textContent = windWords(now);
-    // how to row in it, with a tick while your strokes are the right length
-    const tip = Course.advice(-weather.x, Math.abs(weather.y))[0], good = s.fit > 0.45 && Math.abs(weather.x) > 1.2;
-    $('wind-tip').textContent = tip && (good ? '✓ ' : '') + tip;
-    $('wind-tip').dataset.good = good;
+    $('wind-words').textContent = now < 0.8 ? 'Calm' : 'Wind ' + now.toFixed(1) + ' m/s';
+    // the two parts it has for you
+    const share = now / (weather.speed || 1);
+    $('wind-tip').textContent = Course.parts(-weather.x * share, Math.abs(weather.y) * share);
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
@@ -399,8 +429,8 @@ function settle() {
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
-        ['Wind', windWords(weather.speed)],
-        ...Math.abs(weather.x) > 1.2 ? [['Right length for the wind', Math.round(100 * strokes.filter(x => x.fit > 0.4).length / n) + '% of strokes']] : [],
+        ['Wind', Course.parts(-weather.x, Math.abs(weather.y)) || 'Calm'],
+        ...weather.x < -0.8 ? [['Finished too long against the wind', Math.round(100 * strokes.filter(x => x.stalled > 0.02).length / n) + '% of strokes']] : [],
         ['Oars stuck', s.crabs + ' times'],
         ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
         ...boats.length > 1 ? [['Strokes in puddles of others', Math.round(100 * strokes.filter(x => x.puddles > 0.1).length / n) + '%']] : [],

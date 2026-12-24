@@ -16,39 +16,29 @@ const WIND = {
     strong: {name: 'Strong', speed: [5.5, 7]},
     any: {name: 'Surprise', speed: [0.3, 6]}
 };
-// one angle in the middle of each: `about`, for the hint on the race screen
-// degrees: 0 = straight from behind, 180 = straight against, 90 = from the near bank, -90 = from the far bank
-const FROM = {
-    tail: {name: 'Tailwind', about: 0, at: random => (random() - 0.5) * 20},
-    side: {name: 'Side wind', about: 90, at: random => (random() < 0.5 ? -90 : 90) + (random() - 0.5) * 16},
-    head: {name: 'Headwind', about: 180, at: random => 180 + (random() - 0.5) * 20},
-    tailside: {name: 'Diagonal tail', about: 45, at: random => (random() < 0.5 ? -45 : 45) + (random() - 0.5) * 16},
-    headside: {name: 'Diagonal head', about: 135, at: random => (random() < 0.5 ? -135 : 135) + (random() - 0.5) * 16},
-    // The Bosbaan runs from west to east and the wind is mostly south-west: from behind, from the near bank.
-    any: {name: 'Surprise', at: random => random() < 0.55 ? 45 + (random() - 0.5) * 50 : (random() - 0.5) * 360}
-};
+// The direction is any whole number of degrees: 0 = from straight behind, 90 = from the near bank, 180 = straight against, 270 = from the far bank.
+// 'any' is a surprise.
+const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from);
 // per 500 m in every lane
 const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 3}};
 const DISTANCES = {500: {name: '500 m'}, 1000: {name: '1000 m'}, 2000: {name: '2000 m'}};
 // every choice of the race screen: [question, answers, the answer at first]
 const CHOICES = {
     distance: ['Distance', DISTANCES, '500'], level: ['Opponents', LEVELS, 'normal'],
-    wind: ['Wind', WIND, 'light'], from: ['Wind direction', FROM, 'any'], crabs: ['Crabs in the water', CRABS, 'few']
+    wind: ['Wind', WIND, 'light'], crabs: ['Crabs in the water', CRABS, 'few']
 };
 
-// how to row in it: [on the wind sign, on the race screen]. head: m/s against you (negative = behind you), cross: from the side
-function advice(head, cross) {
-    const side = cross > 1.2;
-    if (head > 1.2) return side ? ['Short, legs only', 'Short strokes, driven by your legs. Spare back and arms, they tire fast.'] :
-        ['Short, legs', 'Short strokes, driven by your legs.'];
-    if (head < -1.2) return side ? ['Long, save back and arms', 'Long strokes. Back and arms do a lot now but tire fast, so save them for a sprint.'] :
-        ['Long, back and arms', 'Long strokes. Keep pushing through to your back and arms.'];
-    return side ? ['Spare back and arms', 'Back and arms tire faster. Push with your legs.'] : ['', ''];
+// what the two parts of the wind do, for the race screen. head: m/s against you (negative = behind you), cross: from the side
+function effects(head, cross) {
+    const words = [];
+    if (head > 0.7) words.push('Against you: the boat slows down sooner. Catch late on your legs, finish early.');
+    if (head < -0.7) words.push('Behind you: the boat runs on and lifts easily. Make long strokes.');
+    if (cross > 0.7) words.push('From the side: tires you faster, needs sharper timing.');
+    return words.join(' ') || 'Hardly any wind: full strokes.';
 }
-function windName(head, cross) {
-    const speed = Math.hypot(head, cross), part = head / (speed || 1);
-    if (speed < 0.8) return 'Calm';
-    return part > 0.9 ? 'Headwind' : part > 0.38 ? 'Diagonal headwind' : part > -0.38 ? 'Side wind' : part > -0.9 ? 'Diagonal tailwind' : 'Tailwind';
+// 'Head 2.1 · Side 2.4'
+function parts(head, cross) {
+    return [Math.abs(head) >= 0.5 && (head > 0 ? 'Head ' : 'Tail ') + Math.abs(head).toFixed(1), cross >= 0.5 && 'Side ' + cross.toFixed(1)].filter(Boolean).join(' · ');
 }
 
 const LANES = 6, GUST = 26;      // m, half the distance between two gusts
@@ -57,7 +47,7 @@ class Conditions {
     constructor(wind, from, random = Math.random) {
         const [low, high] = WIND[wind].speed;
         this.speed = low + (high - low) * random();
-        const angle = FROM[from].at(random);
+        const angle = angleOf(from, random);
         this.x = this.speed * Math.cos(angle * Math.PI / 180);     // where it blows to: along the course
         this.y = -this.speed * Math.sin(angle * Math.PI / 180);    // and across, positive = towards the near bank
         this.chop = Math.min(1, this.speed / 7);                  // 0-1, how high the waves are
@@ -140,6 +130,6 @@ class Launch {
     }
 }
 
-const api = {LANE, LAUNCH, Launch, LEVELS, WIND, FROM, CRABS, CHOICES, Conditions, advice, windName, crabs};
+const api = {LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);
