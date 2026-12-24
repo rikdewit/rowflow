@@ -1,5 +1,7 @@
 # rowflow
 
+The new six-lane, single-player version is at `/regatta/`. Its design is in `docs/regatta-design.md`.
+
 features:
 
 - [x] global timer

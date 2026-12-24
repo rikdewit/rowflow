@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rowflow regatta</title>
+<meta name="claude:search" content="A single sculls rowing race game played with only the space bar: hold to put the blades in the water, let go to take them out. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="regatta.css">
+</head>
+<body data-state="menu">
+<main>
+  <div class="water">
+    <canvas id="course" aria-label="Rowing course with six lanes"></canvas>
+    <div id="strip" aria-hidden="true"></div>
+    <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
+
+    <section class="card menu">
+      <h1>Rowflow regatta</h1>
+      <p><b>Hold space</b> to put the blades in and drive. <b>Let go</b> when your hands reach your body. Catch again the moment you are fully forward.</p>
+      <p>Catch a little sooner each stroke to raise the rate, wait to lower it. Legs, back and arms tire separately.</p>
+      <div class="choice" role="group" aria-label="Distance">
+        <button data-distance="500">500 m</button><button data-distance="1000">1000 m</button><button data-distance="2000">2000 m</button>
+      </div>
+      <div class="choice" role="group" aria-label="Opponents">
+        <button data-level="club">Club</button><button data-level="national">National</button><button data-level="world">World class</button>
+      </div>
+      <button id="row" class="go">Press space to race</button>
+    </section>
+
+    <section class="card result">
+      <h2 id="title"></h2>
+      <ol id="standings"></ol>
+      <dl id="report"></dl>
+      <button id="again" class="go">Press space to race again</button>
+      <button id="change" class="plain">Change race</button>
+    </section>
+  </div>
+
+  <div class="panel">
+    <dl class="numbers">
+      <div><dt>Time</dt><dd id="time"></dd></div>
+      <div><dt>Place</dt><dd id="place"></dd></div>
+      <div><dt>Rate</dt><dd id="rate"></dd></div>
+      <div><dt>Per 500 m</dt><dd id="split"></dd></div>
+      <div><dt>Drive : recovery</dt><dd id="ratio"></dd></div>
+    </dl>
+    <div class="stroke">
+      <div id="gauge"><i id="hands"></i></div>
+      <div class="ends"><span>Catch: press</span><span>Release: let go</span></div>
+    </div>
+    <div class="body">
+      <label>Legs</label><div class="bar"><i id="legs"></i></div>
+      <label>Back</label><div class="bar"><i id="back"></i></div>
+      <label>Arms</label><div class="bar"><i id="arms"></i></div>
+      <label>Flow</label><div class="bar flow"><i id="flow"></i></div>
+    </div>
+  </div>
+</main>
+<script src="sim.js"></script>
+<script src="view.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
