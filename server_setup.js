@@ -1,13 +1,15 @@
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
+const path = require('path');
 let express = require('express');
 require('dotenv').config();
 
 
 let app = express();
 
-app.use(express.static(__dirname, { dotfiles: 'allow'} ));
+// Let's Encrypt HTTP challenges. Never serve the project root: it contains .env and server code.
+app.use('/.well-known', express.static(path.join(__dirname, '.well-known'), { dotfiles: 'allow' }));
 app.use(express.static('public'));
 
 let io;
