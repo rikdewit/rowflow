@@ -14,6 +14,13 @@ const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7'
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
+// the blades, seen flat: [m from the neck, m to the side]. Larger than life, or you couldn't tell them apart
+const BLADES = {
+    cleaver: [[-0.05, -0.03], [0.14, -0.12], [0.66, -0.13], [0.7, -0.09], [0.7, 0.24], [0.66, 0.28], [0.2, 0.26], [0.08, 0.14], [-0.05, 0.03]],      // a hatchet: straight, and lower on one side
+    macon: [[-0.05, -0.03], [0.2, -0.09], [0.42, -0.17], [0.6, -0.17], [0.73, -0.09], [0.77, 0], [0.73, 0.09], [0.6, 0.17], [0.42, 0.17], [0.2, 0.09], [-0.05, 0.03]],   // a tulip: round, widest near the end
+    spoon: [[-0.1, -0.03], [0.1, -0.075], [0.75, -0.08], [0.9, -0.04], [0.9, 0.04], [0.75, 0.08], [0.1, 0.075], [-0.1, 0.03]]       // long and slim
+};
+
 class View {
     constructor(canvas) {
         this.canvas = canvas;
@@ -355,10 +362,12 @@ class View {
 
         const oar = o => {
             this.line([p(0.25, o.side * 0.25, 0.25), p(...o.pin), p(-0.45, o.side * 0.25, 0.25)], '#d5dde0', 0.07);
-            this.line([p(...o.hand), p(...o.pin), p(...o.mid), p(...o.neck)], '#20262a', 0.09);
+            this.line([p(...o.hand), p(...o.pin), p(...o.mid), p(...o.neck)], b.oars && b.oars !== 'cleaver' ? '#c98f4c' : '#20262a', 0.09);
             // feathered on the recovery, square in the water
             this.g.globalAlpha = depth === 1 ? 0.45 : 1;       // under water
-            this.line([p(...o.neck), p(...o.blade)], b.blade, (inWater ? 0.2 : 0.32) * ({macon: 0.88, spoon: 0.68}[b.oars] || 1));
+            const shape = BLADES[b.oars] || BLADES.cleaver, d = o.blade.map((v, i) => v - o.neck[i]), long = Math.hypot(...d) || 1, u = d.map(v => v / long);
+            const flat = Math.hypot(u[0], u[1]) || 1, wide = inWater ? [0, 0, -1] : [-u[1] / flat * o.side, u[0] / flat * o.side, 0];
+            this.poly(shape.map(([x, w]) => p(...o.neck.map((v, i) => v + u[i] * x + wide[i] * w))), b.blade, 'rgba(18,48,58,.55)');
             this.g.globalAlpha = 1;
         };
         oar(oars[0]);

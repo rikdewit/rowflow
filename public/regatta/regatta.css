@@ -195,3 +195,9 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(max-width:800px){#look-top{top:-12px}.look fieldset{gap:5px}.look .swatch{width:43px}.look fieldset button:not(.swatch){padding:0 9px}}
 @media(max-height:560px) and (min-width:640px){[data-state=look] .look{display:grid;grid-template-columns:240px 1fr;gap:0 18px}#look-top{top:0;margin:0;padding:0;align-self:start}#look-picture,#look-picture[data-shows]{height:calc(100vh - 150px)}.look .go{grid-column:2}}
 #version{margin:10px 0 0;font-size:14px;text-align:center;color:#4d666f}
+/* your rower: always there in the menus, so the cards leave room for it */
+#to-look{position:absolute;top:10px;left:12px;width:64px;height:64px;padding:0;display:none;overflow:hidden;border-radius:50%;background:#bfe6ea;z-index:2}
+#to-look svg{display:block;width:100%;height:100%}
+:is([data-state=home],[data-state=menu],[data-state=help],[data-state=friends],[data-state=room]) #to-look{display:block}
+.card:is(.home,.menu,.help,.friends,.room){top:calc(50% + 38px);max-height:calc(100% - 92px)}
+@media(max-height:560px) and (min-width:640px){.card:is(.home,.menu,.help,.friends,.room){top:50%;left:calc(50% + 40px);width:min(780px,calc(100% - 104px));max-height:calc(100% - 16px)}}

@@ -371,7 +371,7 @@ so the publishable key in the file opens nothing else. It works on the game's ow
 
 ## Your rower and boat
 
-`look.js`, with the drawings of `art.js`. In the main menu and in a room: skin, hair, suit and stripe; colour and material of the boat, colour and shape of the blades. Only looks, nothing gets faster.
+`look.js`, with the drawings of `art.js`. Behind the round picture at the top left of every menu: skin, hair, suit and stripe; colour and material of the boat, colour and shape of the blades. Only looks, nothing gets faster. The blade shapes (`BLADES` in `view.js`) are drawn larger than life, or you couldn't tell them apart in a race.
 A look is one character for each choice (`rowflow-look`), so new answers go at the end of a row.
 
 ## The numbers at the bottom
@@ -380,4 +380,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=20` behind every file and "Version 20" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=22` behind every file and "Version 22" at the bottom of the main menu.

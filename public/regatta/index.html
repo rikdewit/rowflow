@@ -6,7 +6,7 @@
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="regatta.css?v=21">
+<link rel="stylesheet" href="regatta.css?v=22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -22,6 +22,7 @@
     <div id="strip" aria-hidden="true"></div>
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
 
+    <button id="to-look" type="button" aria-label="Your rower and boat"></button>
     <button id="menu" type="button">Menu <kbd class="mouse">Esc</kbd></button>
 
     <div class="audio" id="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg></button></div>
@@ -35,7 +36,6 @@
       <h1>Rowflow</h1>
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
       <button type="button" class="mode" id="friends"><b>Race friends</b><span>Up to six phones in one race. Make a room and share the code.</span></button>
-      <button type="button" class="mode" id="to-look"><b>Your rower and boat</b><span>Hair, suit, boat and blades.</span></button>
       <p id="friends-where" hidden>Race friends at the game’s own address: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
       <div class="hands touch" role="group" aria-label="Blades with your"><b>Blades with your</b><div class="choice"><button type="button" data-hands="left">Left thumb</button><button type="button" data-hands="right">Right thumb</button></div></div>
       <button type="button" class="plain" data-help>How to row</button>
@@ -52,7 +52,7 @@
       <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="rower">Rower</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
       <div id="look-choices"></div>
       <button type="button" class="go" data-back>Done</button>
-      <p id="version">Version 21</p>
+      <p id="version">Version 22</p>
     </section>
 
     <section class="card friends">
@@ -74,7 +74,7 @@
       <div id="host-only"><div class="choice" role="group" aria-label="Empty lanes"><button type="button" data-fill="yes">Fill with computers</button><button type="button" data-fill="no">Only friends</button></div>
         <button type="button" id="room-set">Change the race</button>
         <button type="button" class="go" id="room-start">Start the race</button></div>
-      <div class="links"><button type="button" class="plain" data-back>Leave the room</button><button type="button" class="plain" id="room-look">Your rower and boat</button></div>
+      <button type="button" class="plain" data-back>Leave the room</button>
     </section>
 
     <section class="card menu">
@@ -165,16 +165,16 @@
     </div>
   </div>
 </main>
-<script src="sim.js?v=21"></script>
-<script src="setup.js?v=21"></script>
-<script src="course.js?v=21"></script>
-<script src="view.js?v=21"></script>
-<script src="scenery.js?v=21"></script>
-<script src="henley.js?v=21"></script>
-<script src="sound.js?v=21"></script>
-<script src="friends.js?v=21"></script>
-<script src="art.js?v=21"></script>
-<script src="look.js?v=21"></script>
-<script src="game.js?v=21"></script>
+<script src="sim.js?v=22"></script>
+<script src="setup.js?v=22"></script>
+<script src="course.js?v=22"></script>
+<script src="view.js?v=22"></script>
+<script src="scenery.js?v=22"></script>
+<script src="henley.js?v=22"></script>
+<script src="sound.js?v=22"></script>
+<script src="friends.js?v=22"></script>
+<script src="art.js?v=22"></script>
+<script src="look.js?v=22"></script>
+<script src="game.js?v=22"></script>
 </body>
 </html>

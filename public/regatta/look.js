@@ -40,6 +40,7 @@ function pick(key, i) {
 }
 function draw() {
     const l = read(mine || FIRST);
+    $('to-look').innerHTML = `<svg viewBox="68 14 164 164" aria-hidden="true">${Art.person(l)}<path d="M60 150Q150 138 240 150Q150 206 60 150Z" fill="${l.boat}" stroke="${Art.INK}" stroke-width="5"/></svg>`;
     // the whole boat is long and thin: the rower's place and the blades say the most
     $('look-picture').innerHTML = tab === 'rower' ? Art.standing(l) : Art.boatSvg(l, {hull: 'round', material: l.material, oars: l.oars});
     $('look-picture').dataset.shows = tab;

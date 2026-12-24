@@ -130,5 +130,5 @@ function shed(g) {
         ${spot('erg', 'Erg', 180, 506, erg, [40, 290, 285, 222])}${spot('gym', 'Weights', 1075, 506, weights, [975, 320, 200, 192])}${spot('boat', 'Your boat', 640, 512, skiff, [330, 262, 620, 256])}</svg>`;
 }
 
-window.Art = {INK, esc, shade, line, rect, dot, path, standing, side, boatSvg, partIcon, shed};
+window.Art = {person, INK, esc, shade, line, rect, dot, path, standing, side, boatSvg, partIcon, shed};
 })();

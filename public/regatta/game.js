@@ -417,7 +417,7 @@ $('understood').addEventListener('click', back);
 document.addEventListener('click', e => { if (e.target.closest('[data-help]')) help(); });
 function back() {
     if (state === 'help') { state = before; document.body.dataset.state = before; }
-    else if (state === 'look') { if (Friends.code) toRoom(); else toHome(); }
+    else if (state === 'look') { go(lookFrom); if (Friends.code) showRoom(); }
     else if (state === 'friends') toHome();
     else if (state === 'room') { Friends.leave(); toFriends(); }
     else if (Friends.code) toRoom();
@@ -428,8 +428,9 @@ function back() {
 function toHome() {
     go('home');
 }
-function toLook() { go('look'); document.querySelector('.card.look').scrollTop = 0; }
-$('to-look').addEventListener('click', toLook); $('room-look').addEventListener('click', toLook);
+let lookFrom = 'home';
+function toLook() { lookFrom = state; go('look'); document.querySelector('.card.look').scrollTop = 0; }
+$('to-look').addEventListener('click', toLook);
 Look.onChange(() => { if (Friends.code) Friends.changedSettings(); else newRace(); });
 function next() { if (online) toRoom(); else if (career) leave(); else go('start'); }
 function toMenu() { markChoices(); newRace(); $('call').textContent = ''; go('menu'); }
