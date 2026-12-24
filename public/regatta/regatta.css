@@ -31,8 +31,8 @@ kbd{display:inline-block;font:inherit;font-weight:700;font-size:.9em;line-height
 [data-state=start] #menu,[data-state=recall] #menu,[data-state=race] #menu{display:block}
 .body kbd{font-size:.8em;padding:0 4px;border-width:1px}
 .focus{position:absolute;right:12px;bottom:12px;display:none;flex-direction:column;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
-.focus button{width:92px;height:62px;background:#fff;font-size:20px}
-.focus button:active{background:var(--yellow)}
+.focus button{touch-action:none;width:92px;height:62px;background:#fff;font-size:20px}
+.focus button.on{background:var(--yellow)}
 p.touch{display:none}
 @media(pointer:coarse){
   p.touch{display:block}.mouse{display:none}

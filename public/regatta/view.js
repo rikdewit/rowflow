@@ -278,7 +278,10 @@ class View {
         // pushed before the blades were in: they skim over the surface first
         const skims = s.phase === 'drive' && s.stroke.lost > 0.03 && s.phaseTime < 0.08 + s.stroke.lost * 1.3;
         const depth = skims ? 0.8 : s.phase === 'ready' ? 1 : inWater ? s.stroke.depth : 0;
-        const bladeZ = inWater ? 0.26 - 0.3 * depth - up : 0.3;
+        // not clean out: the blades drag water along behind them
+        const drags = s.phase === 'recovery' && s.wash && s.wash.age > 0.06 &&
+            (Object.keys(s.held).length > 0 || s.wash.until > 0.16);
+        const bladeZ = inWater ? 0.26 - 0.3 * depth - up : drags ? 0.06 - up : 0.3;
         // the shaft bends under load, so the blade trails the handle
         const bent = angle + (inWater ? 0.22 * s.load : 0);
         const oars = [-1, 1].map(side => {
@@ -326,6 +329,13 @@ class View {
         if (crab && crab.freed < 0.6 && Math.random() < dt * 25) {
             const o = oars.find(o => o.stuck);
             this.splash(...onWater(o.blade[0], o.blade[1]).slice(0, 2), 3);
+        }
+        if (drags) {
+            for (const o of oars) {
+                const [x, y] = onWater(o.blade[0], o.blade[1]);
+                if (Math.random() < dt * 50) this.splash(x, y, 2);
+                this.flat(x, y, 0.5, C.foam, 0.5);
+            }
         }
         // blades that tear through the water throw up foam
         if (s.phase === 'drive' && s.stroke.tearing) {
@@ -377,7 +387,7 @@ class View {
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
         // the part of the body that is working lights up with the power it gives
-        const focused = part => s.phase === 'drive' && s.stroke.pressed[part] > 0.3;   // Z, X or C, pressed in time
+        const focused = part => s.held[part] && s.stroke.pressed[part] > 0.3;   // Z, X or C, held and started in time
         const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
         const legsOn = s.legs < 1, backOn = s.legs > 0.72 && s.back < 1, armsOn = s.back > 0.72 && s.arms < 1;
         const arm = o => {

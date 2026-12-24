@@ -1,5 +1,5 @@
 // Physics and physiology of one single scull. No drawing, no input: also runs in node.
-// The rower does three things: takeCatch(), focus(part) during the drive, and release().
+// The rower does three things: takeCatch(), focus(part) and unfocus(part) during the drive, and release().
 // Sources for the numbers are in docs/regatta-design.md.
 (function(root) {
 
@@ -50,6 +50,11 @@ const P = {
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
     CATCH_MISS: 0.45,             // part of the stroke lost with a catch 0.25 s off
     RELEASE_FREE: 0.07,           // s the blades may stay in after the stroke is done
+    WASH: 9,                      // N per m/s that water dragged along at the release brakes the boat
+    WASH_NORMAL: 0.13,            // s that lasts in a stroke without focus
+    WASH_EARLY: 1.2,              // s it lasts per s that the focus was let go before the release
+    WASH_MAX: 0.5,                // s, the longest it can last
+    WASH_SINK: 0.45,              // s for the lift to settle meanwhile
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer
     CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
@@ -95,6 +100,8 @@ class Sculler {
         this.rate = 0;            // strokes per minute
         this.lastCatch = null;
         this.flow = 0.5;          // average quality of the last strokes
+        this.held = {};           // parts with the focus on them right now
+        this.wash = null;         // after the release, while water is dragged along: {until, age}
         this.load = 0;            // pressure on the oars, 1 = FORCE
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
         this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
@@ -122,7 +129,7 @@ class Sculler {
         if (this.phase === 'drive' || this.phase === 'crab') return false;
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
-            pressed: {}, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, useful: 0,
+            pressed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, useful: 0,
             depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
@@ -136,6 +143,8 @@ class Sculler {
         s.miss = clamp((Math.abs(missed) - P.CATCH_FREE) / 0.21, 0, 1) * P.CATCH_MISS;
         s.catchScore = timingScore(missed, P.CATCH_FREE);
         this.lastCatch = this.time;
+        this.held = {};           // a key that is still down has to be pressed again
+        this.wash = null;
         this.phase = 'drive';
         this.phaseTime = 0;
         return true;
@@ -150,9 +159,24 @@ class Sculler {
         const early = part === 'legs' ? 0 : part === 'back' ? P.JOIN - this.legs : P.JOIN - this.back + (1 - this.legs);
         const score = Math.exp(-Math.pow(Math.max(0, early) / P.FOCUS_EARLY, 2));
         this.stroke.pressed[part] = score;
+        this.held[part] = true;
         // empty arms can't hold on to the oars when you ask for more
         if (part === 'arms' && this.speed > 1.5 && this.random() < this.gripRisk) { this.catchCrab(); return null; }
         return score;
+    }
+
+    // Lets go of the focus. Best together with the release: then the hands take the blades out clean.
+    unfocus(part) {
+        if (!this.held[part]) return;
+        delete this.held[part];
+        if (this.phase === 'drive') this.stroke.off[part] = this.time;
+        else if (this.wash && !Object.keys(this.held).length) this.endWash();
+    }
+    // the last key came up after the blades did
+    endWash() {
+        const s = this.strokes[this.strokes.length - 1];
+        if (s.offError === null || this.wash.age > -s.offError) s.offError = this.wash.age;
+        this.wash.until = Math.max(this.wash.until, this.wash.age);
     }
 
     // blades out
@@ -171,6 +195,10 @@ class Sculler {
         s.pushScore = Math.exp(-Math.pow(s.lost / 0.2, 2));
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
         this.flow += (s.quality - this.flow) * 0.22;
+        // seconds: negative is let go before the release, positive after it
+        const used = Object.keys(s.pressed), early = used.map(part => part in s.off ? this.time - s.off[part] : 0);
+        s.offError = used.length && !Object.keys(this.held).length ? -Math.max(...early) : null;
+        this.wash = {age: 0, until: used.length ? Math.min(P.WASH_MAX, P.WASH_EARLY * Math.max(...early)) : P.WASH_NORMAL};
         this.strokes.push(s);
         this.from = {legs: this.legs, back: this.back, arms: this.arms};
         this.phase = 'recovery';
@@ -184,6 +212,8 @@ class Sculler {
     catchCrab() {
         this.release();
         this.phase = 'crab';
+        this.held = {};
+        this.wash = null;
         this.crab = {side: this.random() < 0.5 ? -1 : 1, freed: 0, age: 0};
         this.crabs++;
         this.flow *= 0.3;
@@ -215,6 +245,15 @@ class Sculler {
         if (this.phase === 'drive') blade = this.drive(dt, work);
         else this.rise *= Math.exp(-dt / P.RISE_DOWN);
         if (this.phase === 'crab') blade = this.freeOar(dt);
+        if (this.wash) {
+            const w = this.wash, hanging = Object.keys(this.held).length > 0;
+            w.age += dt;
+            if (hanging && w.age >= P.WASH_MAX) { this.held = {}; this.endWash(); }
+            if (hanging || w.age < w.until) {
+                blade -= P.WASH * this.speed;
+                this.rise *= Math.exp(-dt / P.WASH_SINK);
+            } else this.wash = null;
+        }
         if (this.phase === 'recovery') this.recover(dt);
 
         // the hull is pushed back when the rower moves to the bow, and runs on during the recovery
@@ -265,7 +304,7 @@ class Sculler {
         const own = {};
         let force = 0, pressure = 0;
         for (const part of moving) {
-            s.on[part] += ((s.pressed[part] || 0) - s.on[part]) * dt / 0.05;
+            s.on[part] += ((this.held[part] ? s.pressed[part] : 0) - s.on[part]) * dt / 0.05;
             const effort = P.PRESSURE * (1 + P.FOCUS[part] * s.on[part] * smooth(this.fresh(part) / P.FOCUS_NEEDS));
             pressure += effort * P.TRAVEL[part] / travel;
             own[part] = P.FORCE * effort * P.STRENGTH[part] * this.strength(part) * P.TRAVEL[part] / travel;
@@ -296,7 +335,7 @@ class Sculler {
             // back and arms have to catch the speed the legs gave away
             const strain = part === 'legs' ? s.depth : 1 + P.STRAIN * s.lost;
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
-            spent[part] = work[part] * (1 + (part in s.pressed ? P.FOCUS_COST[part] : 0));   // a mistimed press costs the same
+            spent[part] = work[part] * (1 + (this.held[part] ? P.FOCUS_COST[part] : 0));   // a mistimed press costs the same
             s.work[part] += work[part] * dt;
         }
         s.useful += blade * forward * this.speed * dt;
@@ -375,6 +414,8 @@ class Crew {
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
         this.releaseAt = Math.min(0.18, 0.03 + this.noise());   // feels the blade drag and lets go
+        // the hands open with the release, more or less
+        this.letGoAt = this.releaseAt + this.noise() * 0.8;
         // waits for the blades with the legs, and feels when back and arms take over
         this.pressAt = {legs: P.BURY + 0.02 + this.noise(), back: P.JOIN + 0.05 + this.noise() * 2, arms: P.JOIN + 0.08 + this.noise() * 3};
     }
@@ -387,6 +428,7 @@ class Crew {
         } else if (s.phase === 'crab') {
             if ((this.freeing = (this.freeing || 0) + dt) > 0.16) { this.freeing = 0; s.focus('legs'); }
         } else if (s.phase === 'recovery') {
+            if (s.wash && s.wash.age >= this.opensIn) for (const part of PARTS) s.unfocus(part);
             const error = s.waiting > 0 ? s.waiting : -(1 - s.slide) * s.recoveryLength();
             if (error >= this.catchAt) s.takeCatch();
         } else {
@@ -397,7 +439,8 @@ class Crew {
                 if (part === 'arms' && s.gripRisk > this.error * 2) continue;
                 if (this.keys.includes(KEYS[part]) && progress[part] >= this.pressAt[part]) s.focus(part);
             }
-            if (error >= this.releaseAt) { s.release(); this.next(); }
+            if (error >= this.letGoAt) for (const part of PARTS) s.unfocus(part);
+            if (error >= this.releaseAt) { this.opensIn = this.letGoAt - this.releaseAt; s.release(); this.next(); }
         }
         s.step(dt);
         if (s.phase === 'crab' && !this.stuck) this.next();

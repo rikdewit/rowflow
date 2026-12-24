@@ -94,7 +94,7 @@ function recall(dt) {
         go('start', true);     // same lanes, and the warning stays
     }
 }
-// Z, X, C: the focus of this stroke on legs, back or arms
+// hold Z, X, C: the focus on legs, back or arms, until you let go together with the blades
 const NAMES = {legs: 'Legs', back: 'Back', arms: 'Arms'};
 function focus(part) {
     if (state !== 'race' && !(state === 'recall' && stateTime < STOPPED)) return;
@@ -120,8 +120,11 @@ addEventListener('keydown', e => {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (!e.repeat) press();
 });
-addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); lift(); } });
-// on a phone: hold one thumb on the course, press the three buttons with the other
+addEventListener('keyup', e => {
+    if (FOCUS_KEYS[e.code]) player.s.unfocus(FOCUS_KEYS[e.code]);
+    if (e.code === 'Space') { e.preventDefault(); lift(); }
+});
+// on a phone: hold one thumb on the course, slide the other over the three buttons and lift it at the release
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -132,10 +135,31 @@ $('course').addEventListener('pointerdown', e => {
 for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, e => { if (e.pointerId === thumb) { thumb = null; lift(); } });
 }
-for (const b of document.querySelectorAll('[data-focus]')) {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); focus(b.dataset.focus); });
+let slider = null;
+const touched = new Set();
+function slide(e) {
+    const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-focus]');
+    if (!b || touched.has(b)) return;
+    touched.add(b);
+    b.classList.add('on');
+    focus(b.dataset.focus);
 }
-addEventListener('blur', lift);
+document.querySelector('.focus').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (slider !== null) return;
+    slider = e.pointerId;
+    slide(e);
+});
+addEventListener('pointermove', e => { if (e.pointerId === slider) slide(e); });
+for (const type of ['pointerup', 'pointercancel']) {
+    addEventListener(type, e => {
+        if (e.pointerId !== slider) return;
+        slider = null;
+        for (const b of touched) { b.classList.remove('on'); player.s.unfocus(b.dataset.focus); }
+        touched.clear();
+    });
+}
+addEventListener('blur', () => { for (const part of PARTS) player.s.unfocus(part); lift(); });
 $('course').addEventListener('contextmenu', e => e.preventDefault());
 
 for (const button of document.querySelectorAll('[data-distance],[data-level]')) {
@@ -223,6 +247,7 @@ function showResult() {
     const ms = f => { const v = Math.round(mean(f) * 1000); return Math.abs(v) < 5 ? 'on time' : Math.abs(v) + ' ms ' + (v < 0 ? 'early' : 'late'); };
     const half = [strokes.slice(0, n / 2), strokes.slice(n / 2)].map(l => l.reduce((a, x) => a + x.rate, 0) / (l.length || 1));
     const focused = strokes.flatMap(x => Object.values(x.pressed));
+    const letGo = strokes.map(x => x.offError).filter(x => x !== null);
     const rows = [
         ['Clean catches', Math.round(100 * strokes.filter(x => x.catchScore > 0.93).length / n) + '%, on average ' + ms(x => x.catchError)],
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
@@ -233,7 +258,8 @@ function showResult() {
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
         ['Focus on legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => p in x.pressed ? 1 : 0)) + '%').join(', ') + ' of strokes'],
-        ['Focus on time', focused.length ? Math.round(100 * focused.filter(x => x > 0.8).length / focused.length) + '%' : 'not used'],
+        ['Focus started on time', focused.length ? Math.round(100 * focused.filter(x => x > 0.8).length / focused.length) + '%' : 'not used'],
+        ['Focus let go', letGo.length ? `${Math.round(100 * letGo.filter(x => Math.abs(x) < 0.06).length / letGo.length)}% on time, ${Math.round(1000 * letGo.reduce((a, x) => a + Math.abs(x), 0) / letGo.length)} ms off` : 'not used'],
         ['Stroke rate', `${Math.round(half[0])} first half, ${Math.round(half[1])} second half`],
         ['Left in legs, back, arms', PARTS.map(p => Math.round(100 * s.fresh(p)) + '%').join(', ')]
     ];

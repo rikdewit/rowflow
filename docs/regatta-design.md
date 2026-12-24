@@ -1,7 +1,7 @@
 # Regatta: how real rowing became a game with a few keys
 
 Play it at `/regatta/`. Hold space: blades in (catch and drive). Let go: blades out (release).
-Z, X and C while holding: extra power from legs, back or arms. Everything else follows from that. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
+Hold Z, X and C as well: extra power from legs, back or arms. Everything else follows from that. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
 
 The research figures come from abstracts and search summaries of the papers below; the full papers
 have not been read. Numbers marked *tuned* were chosen for play, not taken from a source.
@@ -30,18 +30,22 @@ All numbers are in `P` at the top of `sim.js`.
 - **Pressure and focus.** Holding space rows with normal pressure (`PRESSURE`). Z, X and C put the focus of that stroke on
   legs, back or arms: more strength (`FOCUS`), more energy (`FOCUS_COST`), as long as that part has something in reserve
   (`FOCUS_NEEDS`). It works best from the moment the part starts to move. Pressed earlier it hardly helps but costs the
-  same (`FOCUS_EARLY`). Once per part per stroke. In a normal stroke the back joins after about 0.28 s, the arms after 0.55 s.
+  same (`FOCUS_EARLY`). It lasts while the key is held, once per part per stroke. In a normal stroke the back joins after about 0.28 s, the arms after 0.55 s.
 - **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`). Work above `CRITICAL` x `ENGINE` drains it, work
   below refills it (`REFILL`): legs slowly, back and arms fast, and an empty part faster than a nearly full one. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
 - **Flow.** Average of the last strokes: catch, release and not pushing before the blades are in. It sets the grip of
   the blades between the two `GRIP` values.
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
+- **Clean release.** At the release the blades drag water along: it brakes the boat (`WASH`) and the lift settles faster
+  (`WASH_SINK`). Without focus that takes `WASH_NORMAL` seconds. With focus it stops when the last key is let go, so
+  letting go together with the blades costs nothing. Letting go early makes it last `WASH_EARLY` times as long as you
+  were early. In a 500 m race 0.1 s off costs about 0.8 s, and 0.4 s off is slower than no focus at all.
 - **Lift.** A long stroke with pressure that does not dip raises the hull (`RISE_UP`, `DIP`) and it settles again
   during the recovery (`RISE_DOWN`), and fast when the blades stay in after the stroke is done (`RISE_STUCK`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
   researched; this is tuned.
-- **Where to spend it.** A search for the fastest 500 m uses X and C in the start, nothing halfway and Z, X and C from 80%:
-  2.7 s faster than no focus at all, and 3.6 s faster than all three keys in every stroke.
+- **Where to spend it.** A search for the fastest 500 m uses back and arms in the start, only the legs halfway and back
+  and arms again from 80%: 108.7 s, against 112.9 s without focus and 111.3 s for all three keys in every stroke.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The blades wait in the water at half slide; space moves the boat. The water can only hold so much
