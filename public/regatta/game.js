@@ -8,11 +8,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, taps per second]
 const RIVALS = [
-    {name: 'Vos', openingTempo: [5.5, 6.5, 7], plan: [[0, 42, 6], [0.35, 34, 4], [0.8, 36, 4]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
-    {name: 'Lindqvist', plan: [[0, 36, 5], [0.08, 33, 4.5]], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
-    {name: 'Okafor', plan: [[0, 38, 5], [0.1, 31, 4], [0.65, 37, 6]], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
-    {name: 'Moreau', plan: [[0, 40, 5.5], [0.1, 33, 4.5], [0.75, 36, 5.5]], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
-    {name: 'Tanaka', plan: [[0, 40, 5.5], [0.12, 32, 4.5], [0.45, 35, 6], [0.55, 32, 4], [0.85, 38, 6]], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
+    {name: 'Vos', openingTempo: [5.5, 6.5, 7], plan: [[0, 42, 6, 8.5], [0.3, 33, 5, 5], [0.8, 36, 5, 6.5]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
+    {name: 'Lindqvist', plan: [[0, 36, 5, 6], [0.08, 33, 5, 5.2]], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
+    {name: 'Okafor', plan: [[0, 38, 5, 6], [0.1, 31, 4.5, 4.5], [0.68, 37, 6, 8.5]], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
+    {name: 'Moreau', plan: [[0, 39, 5.5, 8.5], [0.17, 32, 5, 4.6], [0.77, 37, 5.5, 8.5]], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
+    {name: 'Tanaka', plan: [[0, 39, 5.5, 7], [0.12, 32, 5, 4.6], [0.45, 35, 6, 8.5], [0.57, 32, 4.5, 4.5], [0.85, 38, 6, 8.5]], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
 ];
 const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032]};
 
@@ -178,6 +178,7 @@ function panel() {
         const fresh = s.fresh(part);
         $(part).style.width = (fresh * 100).toFixed(1) + '%';
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
+        $(part).dataset.up = fresh < 0.95 && s.trend[part] < (part === 'legs' ? -8 : -12);
     }
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';

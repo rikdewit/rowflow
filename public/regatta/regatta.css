@@ -52,6 +52,10 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 .bar{height:10px;background:#ffffff30;border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%;background:#7fd08a}
 .bar i[data-low=true]{background:var(--red)}
+/* recovering: stripes that run towards full */
+.bar i[data-up=true]{background-image:repeating-linear-gradient(90deg,#ffffff00 0 8px,#ffffff80 8px 14px);background-size:14px 100%;animation:refill .7s linear infinite}
+@keyframes refill{to{background-position-x:14px}}
+@media(prefers-reduced-motion:reduce){.bar i[data-up=true]{animation:none}}
 .flow i{background:#8fdcec}
 @media(max-width:800px){
   .start{padding-left:90px!important}#call{font-size:32px}

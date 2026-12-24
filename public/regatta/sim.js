@@ -13,7 +13,7 @@ const P = {
     FORCE: 640,                   // N on the handles when fresh, at power 1
     GRIP: [75, 175],              // how well the blades hold the water, without and with flow
     TRAVEL: {legs: 0.40, back: 0.33, arms: 0.27},    // part of the handle travel
-    STRENGTH: {legs: 1.12, back: 0.97, arms: 0.85},
+    STRENGTH: {legs: 1.12, back: 0.90, arms: 0.78},
     WORK: {legs: 0.45, back: 0.32, arms: 0.23},      // part of the work: TRAVEL x STRENGTH
     ANGLE: [62, -42],             // degrees of the oar at the catch and at the finish
     LIFT_SPEED: 4.5,               // m/s where the blade works fully as a wing
@@ -38,10 +38,15 @@ const P = {
     REST_FADE: 0.6,               // same, during the recovery
     MAX_POWER: 1.15,
     HARD_FROM: 0.8,               // power where muscles start to work less economically
-    HARD_COST: 0.7,               // how fast that gets worse
+    HARD_COST: {legs: 0.7, back: 0.8, arms: 1.0},    // how fast that gets worse
+    BURST_FROM: 0.75,             // power where back and arms start to give extra
+    BURST_NEEDS: 0.4,             // part of the reserve that takes; below it the burst fades away
+    BURST: {legs: 0, back: 2.0, arms: 2.8},          // extra strength per power above that: fast tapping
     IDLE: 0.3,                    // force without any tapping
-    ENGINE: {legs: 0.42, back: 0.33, arms: 0.25},    // each part's share of the energy
-    MOVE: {legs: 0.8, back: 0.2, arms: 0},           // who pays for moving the body up and down the slide
+    ENGINE: {legs: 0.42, back: 0.33, arms: 0.25},    // each part's share of what you can hold forever
+    TANK: {legs: 0.50, back: 0.29, arms: 0.21},      // each part's share of the reserve
+    REFILL: {legs: 0.5, back: 7, arms: 9},          // how fast an empty part refills when it works below that
+    MOVE: {legs: 0.88, back: 0.12, arms: 0},        // who pays for moving the body up and down the slide
     MOVE_COST: 80,                // W for that at rate 34; it grows with the cube of the rate
     SLIDE: {legs: 0.55, back: 0.20, arms: 0.02},     // m the rower's mass moves
     CRITICAL: 405,                // W that can be held "forever"
@@ -53,7 +58,8 @@ const P = {
     RELEASE_FREE: 0.07,           // s the blades may stay in after the stroke is done
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer
-    CRAB_TIRED: 2.5,              // extra risk when empty: 2.5 makes it 3.5 times as likely
+    CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
+    CRAB_ARMS: 3,                 // extra risk when the arms are more tired than legs and back
     CRAB_SLOW: 3.2,               // s to get the oar back without tapping
     CRAB_TAP: 0.09,               // part of that done by one tap
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
@@ -72,9 +78,10 @@ class Sculler {
         this.goal = distance;
         this.reserveMax = P.RESERVE[distance];
         this.reserve = {};        // J left per part of the body
+        this.trend = {legs: 0, back: 0, arms: 0};   // W leaving the reserve over the last strokes, negative = recovering
         this.power = {};          // W per part, smoothed
         for (const part of PARTS) {
-            this.reserve[part] = this.reserveMax * P.ENGINE[part];
+            this.reserve[part] = this.reserveMax * P.TANK[part];
             this.power[part] = 0;
         }
         this.distance = 0;
@@ -106,9 +113,15 @@ class Sculler {
     get handle() {
         return this.legs * P.TRAVEL.legs + this.back * P.TRAVEL.back + this.arms * P.TRAVEL.arms;
     }
-    fresh(part) { return this.reserve[part] / (this.reserveMax * P.ENGINE[part]); }
+    fresh(part) { return this.reserve[part] / (this.reserveMax * P.TANK[part]); }
     get freshness() { return PARTS.reduce((sum, part) => sum + this.reserve[part], 0) / this.reserveMax; }
     strength(part) { return P.EMPTY + (1 - P.EMPTY) * smooth(this.fresh(part) / P.TIRED_FROM); }
+
+    // how much more likely a crab is; what counts most is arms that are worse off than the rest
+    get crabFactor() {
+        const arms = this.fresh('arms'), rest = (this.fresh('legs') + this.fresh('back')) / 2;
+        return 1 + P.CRAB_TIRED * (1 - arms) + P.CRAB_ARMS * Math.max(0, rest - arms);
+    }
 
     // blades in
     takeCatch() {
@@ -241,7 +254,7 @@ class Sculler {
         if (this.handle > 0.999) {
             // the stroke is over but the blades are still in: they brake, and soon you catch a crab
             s.dragged += dt;
-            const risk = P.CRAB_RISK * (1 + P.CRAB_TIRED * (1 - this.freshness)) * Math.max(0, s.dragged - P.CRAB_FROM);
+            const risk = P.CRAB_RISK * this.crabFactor * Math.max(0, s.dragged - P.CRAB_FROM);
             if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
             return -(4 + 90 * clamp((s.dragged - P.RELEASE_FREE) / 0.25, 0, 1)) * this.speed;
         }
@@ -267,7 +280,8 @@ class Sculler {
         const own = {};
         let force = 0;
         for (const part of moving) {
-            own[part] = P.FORCE * asked * P.STRENGTH[part] * this.strength(part) * P.TRAVEL[part] / travel;
+            own[part] = P.FORCE * asked * P.STRENGTH[part] * this.strength(part) * P.TRAVEL[part] / travel
+                * (1 + P.BURST[part] * smooth(this.fresh(part) / P.BURST_NEEDS) * Math.max(0, this.push - P.BURST_FROM));
             if (part === 'legs') own.legs *= crouch + (1 - crouch) * clamp(this.legs / P.CROUCH_TO, 0, 1);
             force += own[part];
         }
@@ -294,7 +308,7 @@ class Sculler {
             // back and arms have to catch the speed the legs gave away
             const strain = part === 'legs' ? s.depth : 1 + P.STRAIN * s.lost;
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
-            spent[part] = work[part] * (1 + P.HARD_COST * Math.max(0, this.push - P.HARD_FROM));
+            spent[part] = work[part] * (1 + P.HARD_COST[part] * Math.max(0, this.push - P.HARD_FROM));
             s.work[part] += work[part] * dt;
         }
         s.useful += blade * forward * this.speed * dt;
@@ -335,21 +349,24 @@ class Sculler {
         this.legs = this.from.legs * (1 - glide((this.slide - 0.25) / 0.75));
     }
 
-    // work above what you can hold comes out of the reserve, work below refills it slower
+    // Work above what you can hold comes out of the reserve, work below refills it: fast when it is
+    // nearly empty, slowly when it is nearly full. Back and arms empty fast and refill fast.
     tire(dt, work) {
         const moving = P.MOVE_COST * Math.pow(this.rate / 34, 3);   // moving yourself also costs
         for (const part of PARTS) {
             const needed = work[part] + moving * P.MOVE[part];
             this.power[part] += (needed - this.power[part]) * dt / 4;
             const over = this.power[part] - P.CRITICAL * P.ENGINE[part];
-            this.reserve[part] = clamp(this.reserve[part] - (over > 0 ? over : over * 0.5) * dt,
-                0, this.reserveMax * P.ENGINE[part]);
+            const change = over > 0 ? over : over * P.REFILL[part] * (1.3 - this.fresh(part));
+            this.trend[part] += (change - this.trend[part]) * dt / 1.5;
+            this.reserve[part] = clamp(this.reserve[part] - change * dt, 0, this.reserveMax * P.TANK[part]);
         }
     }
 }
 
 // A computer rower. It has the same body and the same two actions as the player.
-// error: seconds of timing noise. plan: list of [part of the race, stroke rate, taps per second].
+// error: seconds of timing noise. plan: list of [part of the race, stroke rate, taps per second,
+// and optionally the taps per second from where the back takes over].
 // opening: how far forward it comes for the first strokes, as part of the recovery.
 class Crew {
     constructor(sculler, {error, plan, opening = [0.8, 0.8], openingTempo = [3.5, 5, 6]}, random = Math.random) {
@@ -365,14 +382,17 @@ class Crew {
         const s = this.s, done = s.distance / s.goal;
         let rate = 36;
         this.tempo = 5;
-        for (const [from, wanted, tempo] of this.plan) if (done >= from) { rate = wanted; this.tempo = tempo; }
+        for (const [from, wanted, tempo, late] of this.plan) {
+            if (done >= from) { rate = wanted; this.tempo = tempo; this.late = late || tempo; }
+        }
         const wantedPace = 60 / rate - (s.strokes.length ? s.strokes[s.strokes.length - 1].time : 0.8);
         // steers the rhythm by catching a little early or late
         this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.07, 0.07) + this.noise();
-        this.tempo = this.openingTempo[s.strokes.length] || this.tempo;
+        const start = this.openingTempo[s.strokes.length];
+        if (start) this.tempo = this.late = start;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
-        this.releaseAt = 0.03 + this.noise();
+        this.releaseAt = Math.min(0.18, 0.03 + this.noise());   // feels the blade drag and lets go
         this.tapAt = P.BURY + 0.02 + this.noise();   // waits for the blades, then pushes
     }
     step(dt) {
@@ -389,7 +409,7 @@ class Crew {
             const error = s.stroke.dragged > 0 ? s.stroke.dragged : -(1 - s.handle) * 0.75;
             if (s.phaseTime >= this.tapAt) {
                 s.tap();
-                this.tapAt = s.phaseTime + Math.max(0.09, 1 / this.tempo + this.noise() * 0.5);
+                this.tapAt = s.phaseTime + Math.max(0.09, 1 / (s.legs > 0.72 ? this.late : this.tempo) + this.noise() * 0.5);
             }
             if (error >= this.releaseAt) { s.release(); this.next(); }
         }

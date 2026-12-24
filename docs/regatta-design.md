@@ -29,8 +29,8 @@ All numbers are in `P` at the top of `sim.js`.
   `TRAVEL` is each part's share of the stroke length, `STRENGTH` its force.
 - **Power.** Each tap adds `TAP`, and power fades with `TAP_FADE`. Without tapping, `IDLE` force remains.
   Above `HARD_FROM` the muscles get less economical (`HARD_COST`). Power goes to the part that is moving.
-- **Fatigue.** Each part has its own reserve (`RESERVE` x `ENGINE`). Work above `CRITICAL` x `ENGINE` drains it, work
-  below refills it at half speed. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
+- **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`). Work above `CRITICAL` x `ENGINE` drains it, work
+  below refills it (`REFILL`): legs slowly, back and arms fast, and an empty part faster than a nearly full one. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
 - **Flow.** Average of the last strokes: catch and release timing, times 0.7 to 1 for how even the taps are.
   It sets the grip of the blades between the two `GRIP` values.
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
@@ -41,6 +41,9 @@ All numbers are in `P` at the top of `sim.js`.
 - **Lift.** A long stroke with pressure that does not dip raises the hull (`RISE_UP`, `DIP`) and it settles again
   during the recovery (`RISE_DOWN`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
   researched; this is tuned.
+- **Burst.** Above `BURST_FROM` back and arms give extra strength (`BURST`), as long as they have something in reserve
+  (`BURST_NEEDS`). A search for the fastest 500 m uses them up in the start, rests them to over 90% halfway and empties
+  them again in the finish: 106.8 s, against 107.9 s for the best even race and 110.1 s for sprinting all the way.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The blades wait in the water at half slide; the first tap moves the boat. The water can only hold so much
@@ -50,7 +53,7 @@ All numbers are in `P` at the top of `sim.js`.
   Nothing in the code rewards short strokes as such.
 
 - **Crab.** From `CRAB_FROM` seconds after the end of the stroke the water can grab a blade. The risk grows with every
-  moment longer (`CRAB_RISK`) and with fatigue (`CRAB_TIRED`). The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
+  moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`). The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
   back: `CRAB_SLOW` seconds on its own, and each tap does `CRAB_TAP` of the work.
 
 ## Reading the water
