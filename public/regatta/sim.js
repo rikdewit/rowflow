@@ -29,12 +29,20 @@ const P = {
     SHOOT: 10,                    // how fast the legs shoot away when they push before that
     STRAIN: 2,                    // extra cost for back and arms per lost part of the leg drive
     RISE_DRAG: 0.16,              // drag that disappears when the hull is lifted fully
-    RISE_UP: 0.25, RISE_DOWN: 1.3,  // s to lift, s to settle again
+    RISE_BASE: 0.55,              // lift of a clean stroke without focus
+    RISE_PART: {legs: 0.38, back: 0.17, arms: 0.12},   // what a well-timed press of each part adds. More than 1 in all: the hull needs time to rise
+    RISE_LATE: {legs: 0.16, back: 0.35, arms: 0.4},    // how fast that is lost when you press late: s after the blades are in, part of the swing
+    RISE_UP: 0.17, RISE_DOWN: 1.3,  // s to lift, s to settle again
     RISE_STUCK: 0.18,             // s to settle when the blades stay in after the stroke is done
     DIP: 1.5,                     // how much a drop in pressure costs the lift
     PRESSURE: 0.75,               // force of a normal stroke, as part of FORCE
     FOCUS: {legs: 0.50, back: 0.65, arms: 0.85},     // extra strength when you focus on that part
-    FOCUS_COST: {legs: 0.40, back: 0.40, arms: 0.40},  // extra energy for the same work; every press pays for the whole stroke
+    FOCUS_COST: {legs: 0.40, back: 0.70, arms: 0.70},  // extra energy for the same work; every press pays for the whole stroke
+    LIFTED: {back: [0.55, 1.45], arms: [0.55, 1.45]},   // what focus gives: hull low in the water, hull fully lifted
+    BITE: 0.8,                    // extra effect of back and arms in a slow boat at a high rate
+    BITE_HOLD: 0.9,               // how much better the water holds then: back and arms pull with the oars nearly square
+    BITE_SPEED: [2.5, 5.5],       // m/s: full effect below the first, none above the second
+    BITE_RATE: [28, 38],          // strokes per minute: none below the first, full above the second
     FOCUS_NEEDS: 0.7,             // part of the reserve it takes; below that the extra fades away
     FOCUS_EARLY: 0.25,            // how far before its turn a part can be pressed; earlier hardly helps
     TANK: {legs: 0.50, back: 0.29, arms: 0.21},      // each part's share of the reserve
@@ -129,7 +137,7 @@ class Sculler {
         if (this.phase === 'drive' || this.phase === 'crab') return false;
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
-            pressed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, owed: {legs: 0, back: 0, arms: 0}, useful: 0,
+            pressed: {}, timed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, owed: {legs: 0, back: 0, arms: 0}, useful: 0,
             depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
@@ -159,6 +167,9 @@ class Sculler {
         const early = part === 'legs' ? 0 : part === 'back' ? this.p.JOIN - this.legs : this.p.JOIN - this.back + (1 - this.legs);
         const score = Math.exp(-Math.pow(Math.max(0, early) / this.p.FOCUS_EARLY, 2));
         this.stroke.pressed[part] = score;
+        // for the lift the press must not be late either
+        const late = part === 'legs' ? Math.max(0, this.phaseTime - this.p.BURY - 0.08) : Math.max(0, this[part] - 0.1);
+        this.stroke.timed[part] = score * Math.exp(-Math.pow(late / this.p.RISE_LATE[part], 2));
         this.held[part] = true;
         // empty arms can't hold on to the oars when you ask for more
         if (part === 'arms' && this.speed > 1.5 && this.random() < this.gripRisk) { this.catchCrab(); return null; }
@@ -308,8 +319,8 @@ class Sculler {
         for (const part of moving) {
             s.on[part] += ((this.held[part] ? s.pressed[part] : 0) - s.on[part]) * dt / 0.05;
             const extra = this.p.FOCUS[part] * smooth(this.fresh(part) / this.p.FOCUS_NEEDS);
-            boost[part] = [1 + extra * s.on[part], 1 + extra];     // now, and with perfect timing
-            const effort = this.p.PRESSURE * boost[part][0];
+            boost[part] = [1 + extra * s.on[part], 1 + extra, 1 + extra * s.on[part] * this.gain(part)];   // paid now, paid with perfect timing, delivered
+            const effort = this.p.PRESSURE * boost[part][2];
             pressure += effort * this.p.TRAVEL[part] / travel;
             own[part] = this.p.FORCE * effort * this.p.STRENGTH[part] * this.strength(part) * this.p.TRAVEL[part] / travel;
             if (part === 'legs') own.legs *= crouch + (1 - crouch) * clamp(this.legs / this.p.CROUCH_TO, 0, 1);
@@ -327,7 +338,8 @@ class Sculler {
         const missing = this.handle - s.start < s.miss;
         let blade = force * s.depth * (missing ? 0.15 : 1) * this.p.GEAR;
         // pushing harder than the water can hold tears the blades loose: more slip, less force
-        const holds = this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed;
+        const upper = moving.includes('legs') ? 0 : Math.max(s.on.back, s.on.arms);
+        const holds = (this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed) * (1 + this.p.BITE_HOLD * this.bite * upper);
         const excess = Math.max(0, blade / holds - 1);
         s.tearing = excess > 0.18;      // from here you see and feel it
         if (s.tearing) s.torn += dt;
@@ -339,6 +351,8 @@ class Sculler {
             // back and arms have to catch the speed the legs gave away
             const strain = part === 'legs' ? s.depth : 1 + this.p.STRAIN * s.lost;
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
+            // a lifted hull, or a slow boat at a high rate, gives more for the same energy
+            work[part] *= boost[part][0] / boost[part][2];
             spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] : 0));
             // what a well-timed press would have cost, minus what was paid: settled at the release
             s.owed[part] += (work[part] / boost[part][0] * boost[part][1] * (1 + this.p.FOCUS_COST[part]) - spent[part]) * dt;
@@ -351,14 +365,29 @@ class Sculler {
     }
 
     // a long stroke with pressure that keeps building lifts the hull; every dip lets it sink back
+    // how much of the extra strength of a focus reaches the boat
+    gain(part) {
+        if (part === 'legs') return 1;
+        const [low, high] = this.p.LIFTED[part];
+        return (low + (high - low) * this.rise) * (1 + this.p.BITE * this.bite);
+    }
+    // 0-1: slow boat and high rate, the moment for back and arms
+    get bite() {
+        const along = (x, [a, b]) => clamp((x - a) / (b - a), 0, 1);
+        return (1 - along(this.speed, this.p.BITE_SPEED)) * along(this.rate, this.p.BITE_RATE);
+    }
+
     lift(dt) {
         const s = this.stroke;
-        s.peak = Math.max(s.peak, this.load);
-        s.dip = Math.max(s.dip, s.peak - this.load);
+        const load = Math.min(this.load, this.p.PRESSURE);      // easing off after a focus is no dip
+        s.peak = Math.max(s.peak, load);
+        s.dip = Math.max(s.dip, s.peak - load);
         const length = clamp(this.handle - s.start - s.lost * this.p.TRAVEL.legs - s.miss, 0, 1);
-        const wanted = clamp(length * 1.15 * this.load * (1 - this.p.DIP * Math.max(0, s.dip - 0.08)) * s.catchScore, 0, 1);
+        let timing = this.p.RISE_BASE;
+        for (const part in s.timed) timing += this.p.RISE_PART[part] * s.timed[part] * (1 - Math.min(1, 2 * s.lost));
+        const wanted = clamp(Math.min(1, length * 1.15) * timing * load / this.p.PRESSURE * (1 - this.p.DIP * Math.max(0, s.dip - 0.08)) * s.catchScore, 0, 1.3);
         const time = wanted > this.rise ? this.p.RISE_UP : this.p.RISE_DOWN;
-        this.rise += (wanted - this.rise) * dt / time;
+        this.rise = Math.min(1, this.rise + (wanted - this.rise) * dt / time);
         s.rise = Math.max(s.rise, this.rise);
     }
 

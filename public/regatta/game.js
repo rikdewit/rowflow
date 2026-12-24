@@ -21,6 +21,7 @@ let distance = 500, level = 'club', state = 'menu', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let career = null;                     // a race from the career: see race() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
+const PERFECT = 0.92;                 // lift you only reach with Z, X and C well timed
 const REACTION = 0.5, STOPPED = 3;    // s after a false start
 
 function newRace() {
@@ -126,7 +127,7 @@ function lift() {
     if (state !== 'race' && state !== 'result' && state !== 'recall') return;
     if (!player.s.release()) return;
     const s = player.s.strokes[player.s.strokes.length - 1];
-    say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
+    say(s.releaseScore > 0.93 && s.rise > PERFECT ? 'Perfect stroke' : s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
 }
 
 const FOCUS_KEYS = {KeyZ: 'legs', KeyX: 'back', KeyC: 'arms'};
@@ -240,6 +241,7 @@ function panel() {
     }
     $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
+    $('lift').dataset.full = s.rise > PERFECT;
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     for (let lane = 0; lane < 6; lane++) $('dot' + lane).hidden = !boats.some(b => b.lane === lane);
@@ -299,6 +301,7 @@ function showResult() {
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
         ['Crabs', String(s.crabs)],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
+        ['Perfect strokes', `${strokes.filter(x => x.rise > PERFECT && x.releaseScore > 0.93).length} of ${strokes.length}`],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
         ['Focus on legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => p in x.pressed ? 1 : 0)) + '%').join(', ') + ' of strokes'],

@@ -137,3 +137,14 @@ Not in yet: rigger settings, oar stiffness as a separate choice, races after the
 ### What a focus press costs
 
 Every press of Z, X or C costs what a perfectly timed press would have cost for that stroke, however short, early or late it was. What was not paid during the drive is settled at the release. Before, a tap or a badly timed press was almost free, and pressing C late was even the fastest way to row. The surcharge (`FOCUS_COST`) went from 0.60 to 0.40, so the keys still pay off: over 500 m about 106.9 s with back and arms at the start and finish, 107.7 s with all keys on every stroke, 109.1 s without keys.
+
+### Legs lift the boat, lift feeds back and arms
+
+- **Lift comes from timing.** A clean stroke without keys lifts the hull to about half (`RISE_BASE`). Every well-timed press adds to it (`RISE_PART`), the legs most. All three well timed reach the maximum. Pressing early or late adds less (`RISE_LATE`).
+- **Lift feeds back and arms** (`LIFTED`): their extra power runs from 0.55 times with the hull low to 1.45 times with it fully lifted. So legs help the back, and legs and back help the arms.
+- **Slow boat, high rate** (`BITE`): back and arms give up to 1.8 times their extra power, and the water holds the blades better (`BITE_HOLD`). It fades out between 2.5 and 5.5 m/s and only counts above rate 28. The first stroke has no rate yet, so pushing too hard there still slips.
+- Both are bonuses on the boat, not on the energy you spend.
+
+Three strokes of one kind at cruising speed, metres won over the next 10 s against no keys: perfect Z X C 5.3 (lift 98%), X C without legs 3.7 (68%), Z 0.2 s late 3.7 (68%), Z before the blades are in 4.0 (60%), only Z 1.9 (79%).
+
+500 m without timing errors or crabs: back and arms at the start, legs midway, all keys for the last 15% 106.9 s; all keys on every stroke 109.0 s; no keys 109.6 s. Over 2000 m 423.7, 427.2 and 430.9 s. These replace the times above. For that, a press of back or arms now costs more than one of the legs (`FOCUS_COST` 0.70 against 0.40); at 0.40 for all, holding every key the whole race was the fastest. The effect is chosen for the game; no measurements of it were found.
