@@ -72,6 +72,7 @@ function lift() {
 // any other key taps for power
 const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
+    if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
     if (isTap(e) && held && state === 'race') { e.preventDefault(); if (!e.repeat) player.s.tap(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
@@ -106,7 +107,9 @@ function markChoices() {
 }
 $('row').addEventListener('click', () => go('start'));
 $('again').addEventListener('click', () => go('start'));
-$('change').addEventListener('click', () => { newRace(); go('menu'); });
+function toMenu() { newRace(); $('call').textContent = ''; go('menu'); }
+$('change').addEventListener('click', toMenu);
+$('menu').addEventListener('click', toMenu);
 
 function time(t) {
     const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).padStart(4, '0');

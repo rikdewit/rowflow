@@ -15,11 +15,18 @@
     <div id="strip" aria-hidden="true"></div>
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
 
+    <button id="menu" type="button">Menu <kbd>Esc</kbd></button>
+
     <section class="card menu">
       <h1>Rowflow regatta</h1>
-      <p><b>Hold space</b> to catch and drive. <b>Let go</b> when the hands reach the body. Catch again the moment the rower is fully forward.</p>
-      <p>While holding, <b>tap any other key</b> for power: faster taps push harder, even taps are more efficient. The part that works lights up: legs, then back, then arms.</p>
-      <p>On a phone, hold one thumb and tap with the other.</p>
+      <dl class="keys">
+        <dt><kbd>Space</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
+        <dt><kbd>Space</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
+        <dt><kbd>J</kbd> tap</dt><dd>Power, while you hold space. Tap faster to push harder, and evenly for flow. Any letter or arrow key works.</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Stop and return to this menu.</dd>
+      </dl>
+      <p class="touch">On a phone: hold one thumb on the water, tap with the other.</p>
+      <p><b>Start</b> with two or three short strokes: catch before you are fully forward. <b>Stroke rate</b> goes up if you catch a little early, and down if you wait.</p>
       <div class="choice" role="group" aria-label="Distance">
         <button data-distance="500">500 m</button><button data-distance="1000">1000 m</button><button data-distance="2000">2000 m</button>
       </div>
