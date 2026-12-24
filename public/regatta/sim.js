@@ -74,7 +74,8 @@ const P = {
     AIR: 0.3,                     // N per (m/s)^2 of the wind on boat and rower
     WAVES: {drag: 0.05, wake: 0.4, timing: 0.4, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of the launch, less room in your timing, less lift, more risk
     BLADE: [-6.97, 3.3],          // m: from the bow ball to the oarlocks, and how far the blade reaches from there. As drawn
-    PINCH: 0.8,                   // m around a crab where a blade in the water hits it
+    PINCH: 0.7,                   // m around a crab where a blade that goes in lands on it. As drawn
+    PUDDLE: {size: 1.3, life: 8, loss: 0.12},   // m, s: puddles of others; loss: force that both blades lose in fresh ones
     ADAPT: 0.6,                   // how fast the slide follows your rhythm
     PACE: [0.62, 2.2]             // s, fastest and slowest recovery
 };
@@ -126,6 +127,9 @@ class Sculler {
         this.animals = [];        // crabs on the lines of this lane, shared with the lane next to it: {x, line, hit, by}
         this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
         this.crabs = 0;
+        this.puddles = [];        // where this boat left them: {x, time}
+        this.neighbours = [];     // the boats next to this one
+        this.dirt = 0;            // blades in their puddles, averaged over the last strokes
         this.strokes = [];        // report per stroke
     }
 
@@ -248,6 +252,8 @@ class Sculler {
             this.wash.until = Math.min(this.p.WASH_NORMAL, this.p.WASH_EARLY * gap);
         }
         this.strokes.push(s);
+        this.puddles.push({x: this.bladeAt, time: this.time});
+        if (this.puddles.length > 8) this.puddles.shift();
         this.from = {legs: this.legs, back: this.back, arms: this.arms};
         this.phase = 'recovery';
         this.phaseTime = 0;
@@ -330,20 +336,36 @@ class Sculler {
         return this.distance + this.p.BLADE[0] + this.p.BLADE[1] * Math.sin(angle);
     }
 
-    // would this stroke, or else the next one at your rhythm, put a blade on it?
-    willHit(animal) {
-        const reach = this.p.BLADE[0] + this.p.BLADE[1] * Math.sin(this.p.ANGLE[0] * Math.PI / 180);
-        const on = blade => animal.x < blade + this.p.PINCH && animal.x > blade - 2 - this.p.PINCH;   // the blade slips back 2 m during a stroke
-        if (this.phase === 'drive' && animal.x < this.bladeAt + this.p.PINCH && animal.x > this.bladeAt - 2 * (1 - this.handle) - this.p.PINCH) return true;
+    // where the blades go in if you catch at your rhythm; while you wait at the front: where they go in right now
+    get nextCatch() {
         const wait = this.phase === 'recovery' ? (1 - this.slide) * this.recoveryLength() : this.phase === 'drive' ? 0.65 * (1 - this.handle) + this.recoveryLength() : 0;
-        return on(this.distance + this.speed * wait + reach);
+        const surge = this.p.ROWER / (this.p.ROWER + this.p.BOAT) * this.massPosition();     // the hull runs on while the rower slides forward
+        return this.distance + surge + this.speed * wait + this.p.BLADE[0] + this.p.BLADE[1] * Math.sin(this.p.ANGLE[0] * Math.PI / 180);
+    }
+    // would the next catch put a blade on it?
+    willHit(animal) { return Math.abs(this.nextCatch - animal.x) <= this.p.PINCH; }
+
+    // 0-1: how much the blades are in the puddles of the boats next to you. Their puddles lie on the line between you.
+    get inPuddles() {
+        const at = this.bladeAt;
+        let sum = 0;
+        for (const boat of this.neighbours) {
+            let most = 0;
+            for (const p of boat.puddles) {
+                const age = this.time - p.time;
+                if (age > 0 && age < this.p.PUDDLE.life && Math.abs(at - p.x) < this.p.PUDDLE.size) most = Math.max(most, 1 - age / this.p.PUDDLE.life);
+            }
+            sum += most / 2;         // one oar
+        }
+        return sum;
     }
 
     // returns the force on the blades
     drive(dt, spent) {
         const work = {};
         const s = this.stroke;
-        for (const a of this.animals) {
+        // Only where the blades go in. During the stroke they sweep 2 m back, but a crab you have passed is safe.
+        if (this.phaseTime <= this.p.BURY) for (const a of this.animals) {
             if (a.hit || Math.abs(this.bladeAt - a.x) > this.p.PINCH) continue;
             a.hit = true; a.by = this.lane;          // it hangs on this oar now, so the other lane is rid of it
             this.catchCrab(a.line > this.lane ? 1 : -1);
@@ -401,8 +423,10 @@ class Sculler {
         const grip = (this.p.GRIP[0] + (this.p.GRIP[1] - this.p.GRIP[0]) * this.flow) * 
             (this.p.STILL_GRIP * Math.pow(Math.cos(angle), this.p.STILL_ANGLE) * (1 - lift) + lift);
 
-        const missing = this.handle - s.start < s.miss;
-        let blade = force * s.depth * (missing ? 0.15 : 1) * this.p.GEAR;
+        const missing = this.handle - s.start < s.miss, puddles = this.inPuddles;
+        s.puddles = Math.max(s.puddles || 0, puddles);
+        this.dirt += (puddles - this.dirt) * dt / 1.5;
+        let blade = force * s.depth * (missing ? 0.15 : 1) * this.p.GEAR * (1 - this.p.PUDDLE.loss * puddles);    // stirred water holds less
         // pushing harder than the water can hold tears the blades loose: more slip, less force
         const upper = moving.includes('legs') ? 0 : Math.max(s.on.back, s.on.arms);
         const holds = (this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed) * (1 + this.p.BITE_HOLD * this.bite * upper);
@@ -519,7 +543,7 @@ class Crew {
     // would a stroke from here put a blade on a crab?
     get crabThere() {
         const at = this.s.bladeAt, p = this.s.p;
-        return this.s.animals.some(a => !a.hit && at > a.x - p.PINCH - 0.3 && at < a.x + p.PINCH + 2.5);
+        return this.s.animals.some(a => !a.hit && at > a.x - p.PINCH - 0.15 && at < a.x + p.PINCH + 0.1);
     }
     step(dt) {
         const s = this.s, first = this.keys[0], last = this.keys[this.keys.length - 1];

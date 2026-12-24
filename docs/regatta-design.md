@@ -216,9 +216,13 @@ Crossing the line shows a see-through list of places and times in the upper left
 - In those waves there is less room in your timing, less lift and more drag, for rivals too. Being overtaken costs a simulated rower about 0.65 s, spread over 11 s.
 - The gap was 42 m at first. In simulated 500 m races that never happened. With 18 m it happens to somebody who really drops off, mostly after 350 m.
 
+### Puddles of others
+
+Puddles land on the line between two lanes, where the blades of the next boat go in. In a puddle of a neighbour (within 1.3 m, fading over 8 s, as drawn) the blades hold up to 12% less. Your own puddles never bother you, and level with the others or in front the water is as good as clean. Cost over a whole 500 m between two neighbours, simulated: level 0.1 s, 3 m behind 0.6 s, 6 m behind 1.0 s, 25 m behind 0.5 s, 40 m behind nothing. It counts for rivals too.
+
 ### Crabs
 
-They sit on the lines between the lanes, so the oars on both sides can hit them (`line`, not a lane). After a hit the crab hangs on that oar and is gone for the other lane. Every lane passes the same number: each round fills lines 1, 3 and 5, or 0, 2, 4 and 6. A blade in the water within 0.8 m of a crab gets stuck. The ring turns red when the stroke at your present rhythm would hit it (`willHit`): in 120 simulated approaches 55 of 59 hits were announced, with 3 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
+They sit on the lines between the lanes, so the oars on both sides can hit them (`line`, not a lane). After a hit the crab hangs on that oar and is gone for the other lane. Every lane passes the same number: each round fills lines 1, 3 and 5, or 0, 2, 4 and 6. Only the place where the blade goes in counts: within 0.7 m of the crab it gets stuck. During the stroke the blade sweeps about 2 m back, and that used to hit crabs you had already passed; now they duck. The ring is as big as the danger. It turns red when a catch at your rhythm would land on the crab, and while you wait at the front it shows what a catch right now would do (`willHit`): in 400 simulated approaches 91 of 94 hits were announced, with 2 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
 
 ### What stands there (`scenery.js`)
 

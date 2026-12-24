@@ -239,13 +239,19 @@ Object.assign(View, {
             const y = a.line * LANE, ahead = a.x - boat.s.distance;
             const danger = boat === player && ahead < 26 && boat.s.willHit(a);
             if (boat === player && ahead < 26 && boat.s.bladeAt - a.x < 3) {
-                const [cx, cy] = this.at(a.x, y), R = (danger ? 1.35 + (this.still ? 0 : 0.12 * Math.sin(this.now * 14)) : 1.15) * this.scale, g = this.g;
+                const [cx, cy] = this.at(a.x, y), R = (danger ? 1.15 + (this.still ? 0 : 0.1 * Math.sin(this.now * 14)) : 1) * this.scale, g = this.g;
                 g.beginPath(); g.ellipse(cx, cy, R, R * 0.72, 0, 0, 7);
                 g.fillStyle = danger ? '#e2412f90' : '#ffffff30'; g.fill();
                 g.strokeStyle = danger ? C.white : '#ffffffb0'; g.lineWidth = Math.max(1.5, 0.1 * this.scale); g.stroke();
                 if (danger) this.text('!', a.x, y, 1.5, C.white, 1.9);
             }
-            this.crabAt(a.x, y, 0, danger);
+            // a blade that sweeps past makes it duck
+            const near = boats.some(b => b.s.phase === 'drive' && b.s.animals.includes(a) && Math.abs(b.s.bladeAt - a.x) < 1.3);
+            a.down = clamp((a.down || 0) + (near ? 6 : -1.5) * dt, 0, 1);
+            if (a.down > 0) this.flat(a.x, y, 0.5 + 0.5 * a.down, C.foam, 0.35 * a.down);
+            this.g.globalAlpha = 1 - 0.85 * a.down;
+            this.crabAt(a.x, y, -0.3 * a.down, danger);
+            this.g.globalAlpha = 1;
         }
         for (const d of this.ducks) {
             if (!this.seen(d.x) || d.fly > 4) continue;

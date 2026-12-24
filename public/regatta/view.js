@@ -276,6 +276,11 @@ class View {
                 this.flat(x, y, 0.5, C.foam, 0.5);
             }
         }
+        // in the puddles of the boat next to you the water is stirred: it bubbles around your blades
+        if (b.prompt && s.phase === 'drive' && s.inPuddles > 0.1) for (const o of oars) {
+            const [x, y] = onWater(o.blade[0], o.blade[1]);
+            if (Math.random() < dt * 14) this.splash(x, y, 1);
+        }
         // blades that tear through the water throw up foam
         if (s.phase === 'drive' && s.stroke.tearing) {
             for (const o of oars) {

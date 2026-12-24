@@ -52,6 +52,7 @@ function again() {
     player.s = career ? careerSculler() : onWater(PLAYER_LANE);
     player.s.animals = old.animals;
     for (const a of old.animals) { a.hit = false; a.by = null; }
+    neighbours();
 }
 
 function newRace() {
@@ -75,7 +76,11 @@ function newRace() {
     }
     fresh();
 }
+function neighbours() {
+    for (const b of boats) b.s.neighbours = boats.filter(o => Math.abs(o.lane - b.lane) === 1).map(o => o.s);
+}
 function fresh() {
+    neighbours();
     view.populate(distance);
     launch = new Course.Launch();
     view.camera = null; view.puddles = []; view.particles = [];
@@ -324,13 +329,17 @@ function windWords(head, speed) {
     const name = speed < 0.8 ? 'Calm' : head > speed * 0.5 ? 'Headwind' : head < -speed * 0.5 ? 'Tailwind' : 'Side wind';
     return name + ' ' + speed.toFixed(1) + ' m/s';
 }
+let stirred = false;
 function windSign(s) {
     // the gust you are in right now, and where it blows to on the screen
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
     $('wind-words').textContent = windWords(-weather.x, weather.speed ? weather.speed : 0).replace(/[\d.]+ m/, now.toFixed(1) + ' m');
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
-    if (s.wake > 0.15) $('wind-words').textContent = 'Waves from the launch';
-    $('wind').dataset.gust = s.wake > 0.15 || now > weather.speed * 1.1;
+    // one sign for the water you are in
+    if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
+    const words = s.wake > 0.15 ? 'Waves from the launch' : stirred ? 'Puddles of others' : '';
+    if (words) $('wind-words').textContent = words;
+    $('wind').dataset.gust = words !== '' || now > weather.speed * 1.1;
 }
 
 function showStandings() {
@@ -389,6 +398,7 @@ function settle() {
         ['Wind', windWords(weather.x * -1, weather.speed)],
         ['Oars stuck', s.crabs + ' times'],
         ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
+        ...boats.length > 1 ? [['Strokes in puddles of others', Math.round(100 * strokes.filter(x => x.puddles > 0.1).length / n) + '%']] : [],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
         ['Perfect strokes', `${strokes.filter(x => x.rise > PERFECT && x.releaseScore > 0.93).length} of ${strokes.length}`],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
