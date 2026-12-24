@@ -70,7 +70,7 @@ There are no words about a stroke: which stroke is best depends on the wind. The
 | You see | It means |
 | --- | --- |
 | Size of the puddle | Length of the stroke x force on the blades (`pull`) |
-| Color of the puddle | Accuracy of catch, push and release: dark is exact, light blue a little off, white far off, blades torn loose by pushing too hard, or arms stuck against the wind |
+| Color of the puddle | Accuracy of catch, push and release: dark is exact, paler is further off, blades torn loose by pushing too hard, or arms stuck against the wind |
 | Splashes when the blades go in | Caught too early |
 | A white streak, then a small puddle | Pushed before the blades were in |
 | One oar behind the rower | A crab |

@@ -10,7 +10,7 @@ const X = [Math.cos(YAW), -Math.sin(YAW) * Math.sin(PITCH)];
 const Y = [Math.sin(YAW), Math.cos(YAW) * Math.sin(PITCH)];
 const Z = -Math.cos(PITCH);
 
-const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7', puddle: '#07303f', stirred: '#6fbcc6', bank: '#7fae4f',
+const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7', puddle: '#0b4051', stirred: '#3a90a3', bank: '#7fae4f',
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
@@ -160,10 +160,10 @@ class View {
                 continue;
             }
             const r = p.r * (1 + p.age * 0.04), [a, b] = this.at(p.x, p.y), R = r * this.scale;
-            this.flat(p.x, p.y, r, p.bad < 0.5 ? this.mix(C.puddle, C.stirred, 2 * p.bad) : this.mix(C.stirred, C.foam, 2 * p.bad - 1), 0.9 * fade);
+            this.flat(p.x, p.y, r, this.mix(C.puddle, C.stirred, p.bad), 0.8 * fade);
             // the swirl turns slowly in the middle
-            g.globalAlpha = (0.4 + 0.3 * p.bad) * fade;
-            g.strokeStyle = p.bad > 0.25 ? C.white : C.ripple;
+            g.globalAlpha = 0.4 * fade;
+            g.strokeStyle = C.ripple;
             g.lineWidth = Math.max(1, 0.07 * this.scale);
             for (const [size, turn] of [[0.95, 0], [0.55, 2]]) {
                 g.beginPath();
@@ -173,11 +173,11 @@ class View {
             g.globalAlpha = 1;
         }
     }
-    // Size: how much you moved, the length of the stroke times the force on the blades. Color: how accurate it was, from dark to white.
+    // Size: how much you moved, the length of the stroke times the force on the blades. Color: how accurate it was, from dark to a little lighter than the water. Both on purpose subtle.
     puddle(x, y, stroke) {
         const hung = Math.exp(-Math.pow((stroke.stalled || 0) / 0.2, 2)), torn = 1 - clamp(stroke.torn * 2, 0, 1);
         const accurate = stroke.catchScore * stroke.pushScore * stroke.releaseScore * hung * torn;
-        this.puddles.push({x, y, r: clamp(1.55 * stroke.pull - 0.05, 0.2, 1.7), bad: smooth((0.97 - accurate) / 0.67), age: 0, life: 8});
+        this.puddles.push({x, y, r: clamp(0.6 + 0.6 * stroke.pull, 0.65, 1.3), bad: smooth((0.97 - accurate) / 0.67), age: 0, life: 8});
     }
     streak(x, y, x2, y2) { this.puddles.push({streak: true, x, y, x2, y2, age: 0, life: 2.2}); }
     splash(x, y, amount) {
