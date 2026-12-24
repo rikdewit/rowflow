@@ -52,7 +52,7 @@ All numbers are in `P` at the top of `sim.js`.
 - **As an app**: `manifest.webmanifest`, the icons and the `apple-` tags let a phone put the game on the home screen without toolbars. This only works from its own address, such as GitHub Pages (`.nojekyll` is for that), not from the artifact page. A phone without full screen (iPhone) gets a button in the main menu that explains it.
 - **Overlap, and one push after the other** (`JOIN`, `TURN`). The back joins at 45% of the leg drive and the arms at 35% of the back swing, so in a pushed stroke of 0.76 s the legs work until 0.45 s
   and the arms from 0.33 s. A push goes to one part at a time: legs until 83% down, then the back until 76%, then the arms. That gives windows of about 0.23, 0.18 and 0.23 s.
-  Words above your rower name the parts you pushed in this stroke (yellow while you push, white until the next catch). It tells what you did, not whether it was good.
+  The parts you pushed in this stroke turn red on the rower, until the next catch; yours have a white edge. That is why only the face gets redder from fatigue, not the arms and legs. It tells what you did, not whether it was good.
   Before this the legs were half done when the blades were in, which left 0.09 s for a leg push. Each part has its own use: legs lift most and last longest, arms give the most speed for one push
   and raise the rate (`RUSH.part`), but empty in about 40 s. Steady speed: no push 4.6 m/s, legs 4.9, back 4.9, arms 5.1, legs and back 5.2, back and arms 5.4, everything 5.8.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
@@ -111,7 +111,7 @@ Open: what a slightly late release should look like.
 
 - The part of the body that is working lights up with its power, and the oars bend.
 
-- Skin gets redder, sweat flies and the back slumps as the reserves drain.
+- The face gets redder, sweat flies and the back slumps as the reserves drain.
 - Puddles: the distance between them is the length of run per stroke; big and dark means a good stroke.
 - Splashes at the catch or release mean bad timing.
 - Oar angle and body show the stroke length and rate directly.
@@ -380,4 +380,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=22` behind every file and "Version 22" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=23` behind every file and "Version 23" at the bottom of the main menu.

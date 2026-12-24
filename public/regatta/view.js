@@ -14,6 +14,7 @@ const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7'
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
+const PUSHED = '#ff1f1f';
 // the blades, seen flat: [m from the neck, m to the side]. Larger than life, or you couldn't tell them apart
 const BLADES = {
     cleaver: [[-0.05, -0.03], [0.14, -0.12], [0.66, -0.13], [0.7, -0.09], [0.7, 0.24], [0.66, 0.28], [0.2, 0.26], [0.08, 0.14], [-0.05, 0.03]],      // a hatchet: straight, and lower on one side
@@ -384,24 +385,30 @@ class View {
         const bend = Math.sqrt(Math.max(0, 0.69 * 0.69 - reach * reach / 4));
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
-        // the part of the body that is working lights up with the power it gives
-        const focused = part => s.held[part] && s.stroke.pressed[part] > 0.3;   // pushed, and in time
-        const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
+        // what the push went to in this stroke is red until the next catch. A part counts from about 0.04 s,
+        // so letting go a moment late doesn't add the next one. The part that is working lights up a little.
+        if (!b.pushParts || b.pushStroke !== s.stroke) { b.pushStroke = s.stroke; b.pushParts = []; }
+        if (s.phase === 'drive') for (const part of PARTS) if (s.held[part] && s.stroke.on[part] > 0.5 && !b.pushParts.includes(part)) b.pushParts.push(part);
+        const pushed = part => b.pushParts.includes(part);
+        const lit = (color, on, part) => pushed(part) ? PUSHED : inWater && on ? this.mix(color, '#fff36b', 0.4) : color;
+        // yours has a light edge, so that it also shows on a red suit
+        const limb = (points, color, width, part) => { if (b.prompt && pushed(part)) this.line(points, C.white, width + 0.13); this.line(points, color, width); };
         const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];
             const mid = [(sh[0] + o.hand[0]) / 2 + 0.24 * s.arms, (sh[1] + o.hand[1]) / 2 + o.side * 0.14 * s.arms,
                 (sh[2] + o.hand[2]) / 2 - 0.05];
-            this.line([p(...sh), p(...mid), p(...o.hand)], lit(flushed, armsOn, focused('arms')), 0.16);
+            limb([p(...sh), p(...mid), p(...o.hand)], lit(b.skin, armsOn, 'arms'), 0.16, 'arms');
         };
         arm(oars[0]);
         for (const side of [-1, 1]) {
             const w = v => p(v[0], side * 0.11, v[2]);
-            this.line([w(hip), w(knee)], lit(b.suit, legsOn, focused('legs')), 0.22);
-            this.line([w(knee), w(foot)], lit(flushed, legsOn, focused('legs')), 0.17);
+            if (b.prompt && pushed('legs')) this.line([w(hip), w(knee), w(foot)], C.white, 0.33);
+            this.line([w(hip), w(knee)], lit(b.suit, legsOn, 'legs'), 0.22);
+            this.line([w(knee), w(foot)], lit(b.skin, legsOn, 'legs'), 0.17);
         }
-        this.line([p(...hip), p(...shoulder)], lit(b.suit, backOn, focused('back')), 0.44);
-        this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], b.trim, 0.12);
+        limb([p(...hip), p(...shoulder)], lit(b.suit, backOn, 'back'), 0.44, 'back');
+        this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], pushed('back') ? PUSHED : b.trim, 0.12);
         const head = [shoulder[0] + Math.sin(lean) * 0.2 - 0.03, 0, shoulder[2] + 0.25 - slump * 0.6];
         this.dot(...p(...head), 0.23, flushed);
         if (b.style === 'long') this.line([p(head[0] + 0.12, 0, head[2]), p(head[0] + 0.2, 0, head[2] - 0.32)], b.hair, 0.26);
@@ -416,21 +423,7 @@ class View {
 
         // name on the water behind the boat, gap to the player in boat lengths
         this.text(b.name, ...p(-4.6, 0.12), b.prompt ? C.yellow : 'rgba(255,255,255,.92)', b.prompt ? 1.1 : 0.95, 'right');
-        // what your push went to in this stroke: yellow while you push, white until the next catch.
-        // A part counts from about 0.04 s, so letting go a moment late doesn't add the next one
-        if (b.prompt) {
-            if (!b.pushParts || b.pushStroke !== s.stroke) { b.pushStroke = s.stroke; b.pushParts = []; }
-            if (s.phase === 'drive') for (const part of ['legs', 'back', 'arms']) if (s.held[part] && s.stroke.on[part] > 0.5 && !b.pushParts.includes(part)) b.pushParts.push(part);
-            const words = b.pushParts.join(' + ');
-            if (words && !crab && s.finishTime === null) this.onTop = () => {
-                const shown = words[0].toUpperCase() + words.slice(1), size = Math.max(1.25, 15 / this.scale), g = this.g;
-                g.font = `600 ${size * this.scale}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-                const wide = g.measureText(shown).width / 2 + 7, [x, y] = this.at(...p(0, 0, 2.55)), high = size * this.scale;
-                g.fillStyle = C.ink; g.beginPath(); g.roundRect(x - wide, y - high * 0.95, wide * 2, high * 1.28, 4); g.fill();
-                this.text(shown, ...p(0, 0, 2.55), Object.keys(s.held).length ? C.yellow : C.white, size);
-            };
-        }
-        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(0.3, 0, b.prompt ? 3.75 : 2.3), C.yellow, 1.5);      // a power ten
+        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(0.3, 0, b.prompt ? 2.6 : 2.3), C.yellow, 1.5);      // a power ten
         // the one message that always shows: it asks you to do something
         if (crab && b.prompt) this.onTop = () => {       // drawn last, over cables and birds
             const beat = still ? 1 : 1 + 0.08 * Math.sin(time * 22);
