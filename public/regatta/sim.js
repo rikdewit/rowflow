@@ -80,14 +80,14 @@ const P = {
     BREEZE: {full: 5,
         // against you: every part has to push harder. Legs can take that, back and arms can't.
         weak: {legs: 0, back: 0.03, arms: 0.08},        // force they lose
-        push: {legs: 0, back: 0.25, arms: 0.60},        // and they have less left for a push
-        strain: {legs: 0, back: 0.35, arms: 0.65},   // extra energy it costs
-        brace: 0.45,                      // but a push with the legs costs less extra: there is more to push against
-        stall: 250,                       // N that holds the boat at the very end of a stroke, where only the arms are left
-        tired: [0.17, 0.25],              // strength that empty muscles lose on top, and how much sooner it starts
+        push: {legs: 0, back: 0.25, arms: 0.40},        // and they have less left for a push
+        strain: {legs: 1.2, back: 1.0, arms: 0.9},   // extra energy it costs. The oars move slower, but the load is held longer
+        brace: 0.70,                      // but a push with the legs costs less extra: there is more to push against
+        stall: 130,                       // N that holds the boat at the very end of a stroke, where only the arms are left
+        tired: [0.14, 0.12],              // strength that empty muscles lose on top, and how much sooner it starts
         open: 0.24,                       // s you may then let go before the end without spilling water
         hold: 1.3,                        // but with a fresh back and arms: extra pull at the finish, because the heavy blades still have something to hang on to
-        hung: [0.75, 0.3],                // reserve of back and arms where they start to get stuck, and where they are stuck completely
+        hung: [0.60, 0.2],                // reserve of back and arms where they start to get stuck, and where they are stuck completely
         // behind you: the boat is carried along
         ease: 0.12,                       // energy saved during the stroke, not while you push
         lift: 0.30,                       // how much easier the hull comes up
@@ -205,7 +205,7 @@ class Sculler {
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
             pressed: {}, timed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, useful: 0,
-            depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
+            pull: 0, depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
             const raw = this.waiting > 0 ? this.waiting : -(1 - this.slide) * this.recoveryLength();
@@ -518,6 +518,7 @@ class Sculler {
             spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
             s.work[part] += work[part] * dt;
         }
+        s.pull += blade / this.p.GEAR * (step - first) / this.p.FORCE;    // force on the blades x length of the stroke
         s.useful += blade * forward * this.speed * dt;
         this.lift(dt);
 

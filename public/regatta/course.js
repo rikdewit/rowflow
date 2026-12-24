@@ -31,7 +31,7 @@ const CHOICES = {
 // what the two parts of the wind do, for the race screen. head: m/s against you (negative = behind you), cross: from the side
 function effects(head, cross) {
     const words = [];
-    if (head > 0.7) words.push('Against you: be patient at the front, hold on to the end. Tired? Finish earlier.');
+    if (head > 0.7) words.push('Against you: heavy, tires you fast. Wait at the front, hold on to the end. Tired? Finish earlier.');
     if (head < -0.7) words.push('Behind you: catch quick and exact, push early, get out on time.');
     if (cross > 0.7) words.push('From the side: tiring, needs sharp timing.');
     return words.join(' ') || 'Hardly any wind: full strokes.';

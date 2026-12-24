@@ -69,9 +69,8 @@ There are no words about a stroke: which stroke is best depends on the wind. The
 
 | You see | It means |
 | --- | --- |
-| Big dark puddles | A full, clean stroke |
-| Small, faint puddles | Little water was moved: short, weak or badly timed |
-| Big white puddles | Pushed too hard, air was pulled down behind the blade |
+| Size of the puddle | Length of the stroke x force on the blades (`pull`) |
+| Color of the puddle | Accuracy of catch, push and release: dark is exact, light blue a little off, white far off, blades torn loose by pushing too hard, or arms stuck against the wind |
 | Splashes when the blades go in | Caught too early |
 | A white streak, then a small puddle | Pushed before the blades were in |
 | One oar behind the rower | A crab |
@@ -83,7 +82,7 @@ Open: what a slightly late release should look like.
 - The part of the body that is working lights up with its power, and the oars bend.
 
 - Skin gets redder, sweat flies and the back slumps as the reserves drain.
-- Puddles: the distance between them is the length of run per stroke; big and clear means a good stroke.
+- Puddles: the distance between them is the length of run per stroke; big and dark means a good stroke.
 - Splashes at the catch or release mean bad timing.
 - Oar angle and body show the stroke length and rate directly.
 
@@ -211,9 +210,9 @@ Crossing the line shows a see-through list of places and times in the upper left
 
 No recipe per wind: the wind comes from any direction and has two parts, along the boat (`lean`: -1 behind you, 1 against you) and across it (`cross`: 0-1). Full effect from 5 m/s, following the gusts in your lane. What is the best stroke follows from these:
 
-- **Against you.** More air drag, so the boat slows down sooner and the drive takes longer. Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer, on the legs. Back and arms use 35 and 65% more energy. While they are fresh, holding on pays: more pull at the finish (`hold`). Below 75% of their reserve they start to get stuck (`hung`, complete at 30%): then the end of the stroke holds the boat (`stall`, foam at the blades), and letting go up to 0.24 s earlier spills no water.
+- **Against you.** More air drag, so the boat slows down sooner and the drive takes longer. Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer, on the legs. A stroke costs legs, back and arms 120, 100 and 90% more energy: the oars move slower, but the load is heavier and held longer (without this a slow boat would be restful). While they are fresh, holding on pays: more pull at the finish (`hold`). Below 60% of their reserve they start to get stuck (`hung`, complete at 20%): then the end of the stroke holds the boat (`stall`, foam at the blades), and letting go up to 0.24 s earlier spills no water.
 - **Behind you.** The boat runs on and outruns the blades. The extra length comes by itself in the last bit of the slide; waiting only misses water, and there is half the room for a late catch or release. The blades hold up to 35% sooner, and the push has to come sooner. A stroke costs up to 12% less energy, but not while you push. The hull comes up up to 30% easier.
-- **Tired.** Against the wind empty muscles have 0.35 of their strength left instead of 0.52, and weaken from 70% of the reserve instead of 45%. A push with the legs costs up to 45% less extra there.
+- **Tired.** Against the wind empty muscles have 0.38 of their strength left instead of 0.52, and weaken from 57% of the reserve instead of 45%. A push with the legs costs up to 70% less extra there.
 - **Across.** Nothing about length. Up to 45, 28 and 24 W for legs, back and arms all the time, and up to 45% less room in the timing. Waves take up to 25% more.
 - Rivals wait longer at the front against the wind, and finish earlier once back and arms are tired, better ones more (`readWind`).
 
@@ -224,11 +223,11 @@ Grid of ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are
 | Wind | Best | Time | Otherwise |
 |---|---|---|---|
 | None | on time, legs and back at start and end | 107.4 | everything all race 111.2 |
-| Against | catch +0.07, complete finish, legs all race | 126.3 | catch on time 130.7; release 0.19 early 130.7; everything all race 134.0 |
+| Against | catch +0.13 (rate 27), complete finish until tired, legs at start and end | 135.0 | catch on time 143.7; release 0.19 early 143.1; everything all race 151.6 |
 | Behind | on time, everything at start and end | 101.7 | catch 0.07 late 108.9; release 0.07 late 103.2; everything all race 106.1 |
 | Side | on time | 112.2 | catch 0.07 early 114.8, late 121.4 |
 
-Speed against the wind by release, with back and arms kept at one level: fresh 4.06 m/s at the end and 3.83 when 0.2 s early; at 45% of the reserve 3.26 and 3.65.
+Speed against the wind by release, with back and arms kept at one level: fresh 4.06 m/s at the end and 3.83 when 0.2 s early; at 45% of the reserve no real difference; at 20% 2.96 and 3.24. Rowing on time without a push, the legs are below 45% after about a third of 500 m against the wind; in calm water they never get there.
 
 The direction is set with a dial on the race screen (degrees: 0 from behind, 90 from the near bank, 180 against). Surprise is any direction.
 
