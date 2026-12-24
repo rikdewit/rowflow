@@ -15,7 +15,7 @@ Object.assign(View, {
         this.riders = new Map();
         this.ducks = [];
         for (let x = 25; x < goal + 30; x += 28 + 45 * Math.random()) {
-            const line = [-1, 1, 2, 4, 5, WIDE / LANE + 0.35][Math.floor(Math.random() * 6)];
+            const line = (this.lanes === 6 ? [-1, 1, 2, 4, 5, 6.35] : [-1, 1, 2.4])[Math.floor(Math.random() * (this.lanes === 6 ? 6 : 3))];
             const n = 2 + Math.floor(Math.random() * 4);
             for (let i = 0; i < n; i++) this.ducks.push({x: x + i * 1.1 + Math.random() * 0.4, y: line < 0 ? -1.1 : line * LANE + (i % 2) * 0.5 - 0.2, z: 0, drake: i % 2 === 0, fly: 0, turn: Math.random() * 6});
         }
@@ -57,7 +57,7 @@ Object.assign(View, {
             for (let k = 0; k < 10; k++) {
                 const r = chance(i + k * 2.4), x = i * 3 + r * 3 + dx;
                 const y = (((k + (r * 17) % 1) * LANE + dy) % high + high) % high - LANE;
-                if (y < EDGE || y > NEAR) continue;
+                if (y < this.edge || y > this.near) continue;
                 const len = (0.35 + 0.5 * r) * (1 + 0.8 * chop), top = chop > 0.6 && r > 1.25 - 0.45 * chop;
                 g.globalAlpha = top ? 0.8 : 0.18 + 0.2 * ((r * 7) % 1) + 0.25 * chop;
                 this.line([[x - cx * len, y - cy * len], [x + wx / speed * 0.25 * chop, y + wy / speed * 0.25 * chop], [x + cx * len, y + cy * len]],
@@ -169,13 +169,14 @@ Object.assign(View, {
         for (let i = 0; i < 5; i++) this.pennant(x0 + i * (x1 - x0) / 4, -14.8, 4.5, 3, COATS[i]);
     },
     // a yellow square with black figures; the words lean with the sign
-    sign(x, y, z, size, words) {
+    sign(x, y, z, size, words, fill = C.yellow, ink = '#111', long = 1) {
         const h = size / 2, g = this.g, [a, b] = this.at(x, y, z), [c, d] = this.at(x + 1, y, z);
-        this.poly([[x - h, y, z - h * 0.9], [x + h, y, z - h * 0.9], [x + h, y, z + h * 0.9], [x - h, y, z + h * 0.9]], C.yellow, C.ink);
+        const w = h * long;
+        this.poly([[x - w, y, z - h * 0.9], [x + w, y, z - h * 0.9], [x + w, y, z + h * 0.9], [x - w, y, z + h * 0.9]], fill, C.ink);
         g.save();
         g.transform((c - a) / this.scale, (d - b) / this.scale, 0, 0.9, a, b);
-        g.font = `700 ${size * (String(words).length > 1 ? 0.5 : 0.95) * this.scale}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#111';
+        g.font = `700 ${size * (long > 1 ? 0.95 : String(words).length > 1 ? 0.5 : 0.95) * this.scale}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink;
         g.fillText(words, 0, size * 0.05 * this.scale);
         g.restore();
     },
@@ -256,7 +257,7 @@ Object.assign(View, {
         for (const d of this.ducks) {
             if (!this.seen(d.x) || d.fly > 4) continue;
             if (!d.fly && boats.some(b => Math.abs((b.lane + 0.5) * LANE - d.y) < 5 && d.x - b.s.distance < 7 && d.x - b.s.distance > -14)) { d.fly = 0.01; this.splash(d.x, d.y, 4); }
-            if (d.fly) { d.fly += dt; d.x += 9 * dt; d.y += (d.y < WIDE / 2 ? -3 : 3) * dt; d.z += 2.6 * dt; }
+            if (d.fly) { d.fly += dt; d.x += 9 * dt; d.y += (d.y < this.middle ? -3 : 3) * dt; d.z += 2.6 * dt; }
             const bob = this.still || d.fly ? 0 : 0.04 * Math.sin(this.now * 2.5 + d.turn), z = d.z + bob, x = d.x + (d.fly || this.still ? 0 : 0.3 * Math.sin(this.now * 0.3 + d.turn));
             if (d.fly) this.flat(x, d.y, 0.3, C.deep, 0.5);
             this.line([[x - 0.32, d.y, z + 0.2], [x + 0.2, d.y, z + 0.16]], d.drake ? '#b9b4a8' : '#8a6a45', 0.34);
@@ -293,7 +294,7 @@ Object.assign(View, {
                 const at = launch.trail.get(x);
                 if (!at) { last = null; continue; }
                 const age = launch.time - at.time - behind, out = age * LAUNCH.spread, y = at.y + side * (0.8 + out);
-                const shown = age > 0 && y > EDGE && y < NEAR ? Math.min(0.9, 1.5 * at.power * strong * Math.exp(-age / LAUNCH.fade * 1.4)) : 0;
+                const shown = age > 0 && y > this.edge && y < this.near ? Math.min(0.9, 1.5 * at.power * strong * Math.exp(-age / LAUNCH.fade * 1.4)) : 0;
                 if (last && shown > 0.03) { this.g.globalAlpha = shown; stripe(last, [x, y], 0.13 + 0.22 * at.power); }
                 last = shown > 0.03 ? [x, y] : null;
             }
@@ -330,13 +331,13 @@ Object.assign(View, {
         this.line([[x - 0.25, y, top + 2.88], [x + 0.25, y, top + 2.88]], C.white, 0.22);
         // the arm: down with the flag rolled up, or waving above the head
         const shoulder = [x + 0.35, y, top + 2.2];
-        const swing = flag ? (still ? 0.25 : 0.35 + Math.sin(time * 7) * 0.65) : 0;
+        const swing = flag === 'up' ? 0.05 : flag ? (still ? 0.25 : 0.35 + Math.sin(time * 7) * 0.65) : 0;
         const along = flag ? [Math.sin(swing), Math.cos(swing)] : [0.35, -0.94];
         const at = d => [shoulder[0] + along[0] * d, y, shoulder[2] + along[1] * d];
-        const color = flag === 'red' ? C.red : C.white;
+        const color = flag !== 'white' ? C.red : C.white;
         if (flag) {
             // the cloth trails behind the swing
-            const trail = still ? 0.3 : -Math.cos(time * 7) * 0.5, side = still || Math.cos(time * 7) < 0 ? 1 : -1;
+            const trail = still || flag === 'up' ? 0.3 : -Math.cos(time * 7) * 0.5, side = still || flag === 'up' || Math.cos(time * 7) < 0 ? 1 : -1;
             const a = at(0.95), b = at(2.1);
             const cloth = p => [p[0] + side * 1.7, y, p[2] - 0.15 + trail * 0.4 * side];
             const middle = (p, dz) => [p[0] + side * 0.85, y, p[2] + dz];

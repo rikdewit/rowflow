@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A rowing career game with a boat shed: dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes seen from diagonally above, computer rivals, and a quick race mode.">
+<meta name="claude:search" content="A rowing career game with a boat shed: dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals and a quick race mode.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
 <link rel="stylesheet" href="shed.css">
@@ -13,7 +13,7 @@
 <div id="career"></div>
 <main>
   <div class="water">
-    <canvas id="course" aria-label="Rowing course with six lanes"></canvas>
+    <canvas id="course" aria-label="Rowing course"></canvas>
     <div id="strip" aria-hidden="true"></div>
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
 
@@ -24,7 +24,7 @@
 
     <section class="card home">
       <h1>Rowflow</h1>
-      <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan. You choose the distance, opponents, wind and crabs.</span></button>
+      <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
       <button type="button" class="mode" id="story"><b>Story mode</b><span id="story-now"></span></button>
       <button type="button" class="plain" data-help>How to row</button>
     </section>
@@ -115,6 +115,7 @@
 <script src="course.js"></script>
 <script src="view.js"></script>
 <script src="scenery.js"></script>
+<script src="henley.js"></script>
 <script src="game.js"></script>
 <script src="art.js"></script>
 <script src="shed.js"></script>

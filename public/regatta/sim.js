@@ -113,13 +113,21 @@ const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const glide = x => 0.5 * smooth(x) + 0.5 * clamp(x, 0, 1);
 const timingScore = (error, free) => Math.exp(-Math.pow(Math.max(0, Math.abs(error) - free) / 0.11, 2));
 
+// the table has a few distances; others lie on the line through the two nearest (Henley is 2112 m)
+function reserveFor(table, distance) {
+    if (table[distance]) return table[distance];
+    const known = Object.keys(table).map(Number).sort((a, b) => a - b);
+    const above = known.findIndex(d => d > distance), k = above < 0 ? known.length - 1 : Math.max(1, above), a = known[k - 1], b = known[k];
+    return table[a] + (table[b] - table[a]) * (distance - a) / (b - a);
+}
+
 class Sculler {
     // params: this rower's own numbers (see setup.js); start: how rested, 0-1
     constructor(distance, random = Math.random, params = P, start = 1) {
         this.p = params;
         this.random = random;
         this.goal = distance;
-        this.reserveMax = this.p.RESERVE[distance];
+        this.reserveMax = reserveFor(this.p.RESERVE, distance);
         this.reserve = {};        // J left per part of the body
         this.trend = {legs: 0, back: 0, arms: 0};   // W leaving the reserve over the last strokes, negative = recovering
         this.power = {};          // W per part, smoothed

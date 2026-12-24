@@ -3,7 +3,7 @@
 const {P, Sculler, Crew, PARTS, clamp} = Rowing, C = RegattaColors;
 const $ = id => document.getElementById(id);
 const FULL_STROKE = P.FORCE * P.LENGTH;   // J, a whole stroke at power 1
-const STEP = 1 / 120, PLAYER_LANE = 3;
+const STEP = 1 / 120;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, what to push on: z legs, x back, c arms]
@@ -16,7 +16,10 @@ const RIVALS = [
 ];
 const LEVELS = Course.LEVELS;
 
-const view = new RegattaView($('course'));
+const views = {bosbaan: new RegattaView($('course')), henley: new HenleyView($('course'))};
+let place = Course.COURSES.bosbaan, view = views.bosbaan, playerLane = 3;
+let traffic = [];                      // pleasure boats that cross
+let splits = [], callUntil = 0;        // intermediate times
 let distance = 500, state = 'home', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let weather = null;                    // wind and waves of this race
@@ -36,6 +39,14 @@ try {
     for (const k in Course.CHOICES) if (Object.hasOwn(Course.CHOICES[k][1], old[k])) chosen[k] = old[k];
     if (/^\d{1,3}$/.test(old.from) && old.from < 360) chosen.from = old.from;
 } catch (e) { /* no storage: the first answers */ }
+// where: story races are on the Bosbaan
+function arrive() {
+    const key = career ? 'bosbaan' : chosen.course;
+    place = Course.COURSES[key];
+    if (view !== views[key]) { view = views[key]; view.resize(); }
+    // at Henley the draw decides your side of the river
+    playerLane = place.lanes === 6 ? 3 : Math.floor(Math.random() * place.lanes);
+}
 // the test row is always the same, so that you can compare
 const today = () => career && career.test ? {...chosen, wind: 'calm', crabs: 'none'} : chosen;
 
@@ -51,23 +62,24 @@ function onWater(lane, params = P, start = 1) {
 // after a false start: a fresh body, the same crabs
 function again() {
     const old = player.s;
-    player.s = career ? careerSculler() : onWater(PLAYER_LANE);
+    player.s = career ? careerSculler() : onWater(playerLane);
     player.s.animals = old.animals;
     for (const a of old.animals) { a.hit = false; a.by = null; }
     neighbours();
 }
 
 function newRace() {
+    arrive();
     if (career) return careerBoats();
-    distance = Number(chosen.distance);
-    weather = new Course.Conditions(chosen.wind, chosen.from);
-    crabs = Course.crabs(chosen.crabs, distance);
+    distance = place.metres[chosen.distance] || Number(chosen.distance);
+    weather = new Course.Conditions(chosen.wind, chosen.from, Math.random, place.lanes);
+    crabs = Course.crabs(chosen.crabs, distance, Math.random, place.lanes);
     const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     boats = [];
-    for (let lane = 0; lane < 6; lane++) {
-        const s = onWater(lane, lane === PLAYER_LANE ? P : params);
-        if (lane === PLAYER_LANE) {
+    for (let lane = 0; lane < place.lanes; lane++) {
+        const s = onWater(lane, lane === playerLane ? P : params);
+        if (lane === playerLane) {
             player = {s, lane, name: 'You', prompt: CRAB_PROMPT, color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
                 hair: '#5a3a22', skin: C.skin[0]};
             boats.push(player);
@@ -84,16 +96,19 @@ function neighbours() {
 function fresh() {
     neighbours();
     view.populate(distance);
-    launch = new Course.Launch();
+    launch = new Course.Launch(place.lanes);
+    // a short race has room for one
+    traffic = place.openings.slice(0, distance < 1000 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
+    splits = []; callUntil = 0; delete document.body.dataset.split;
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
 }
-const careerSculler = () => onWater(PLAYER_LANE, career.params, career.start);
+const careerSculler = () => onWater(playerLane, career.params, career.start);
 function careerBoats() {
     distance = career.distance;
     weather = new Course.Conditions(today().wind, today().from);
     crabs = Course.crabs(today().crabs, distance);
-    player = {prompt: CRAB_PROMPT, ...career.look, s: careerSculler(), lane: PLAYER_LANE};
+    player = {prompt: CRAB_PROMPT, ...career.look, s: careerSculler(), lane: playerLane};
     boats = [player];
     const lanes = [0, 1, 2, 4, 5].sort(() => Math.random() - 0.5);
     for (const r of career.rivals(chosen.level)) {
@@ -107,7 +122,7 @@ function careerBoats() {
 function go(next, again = false) {
     state = next; stateTime = 0;
     document.body.dataset.state = next;
-    if (next === 'start') { if (!again) newRace(); startIn = 2.6 + Math.random() * 1.2; }  // the real start is unpredictable too
+    if (next === 'start') { if (!again) newRace(); startIn = (place.stations ? 3.6 : 2.6) + Math.random() * 1.2; }  // the real start is unpredictable too
     if (next === 'finish') settle();
 }
 
@@ -251,7 +266,8 @@ function showDial() {
 }
 function markChoices() {
     for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', chosen[b.dataset.choice] === b.value);
-    $('choose-distance').hidden = career !== null;         // story races have their own distance
+    $('choose-distance').hidden = $('choose-course').hidden = career !== null;         // story races have their own
+    for (const b of $('choose-distance').querySelectorAll('button')) b.textContent = (Course.COURSES[chosen.course].metres[b.value] || b.value) + ' m';
     $('choose-from').hidden = chosen.wind === 'calm';
     showDial();
     $('race-name').textContent = career ? career.name : 'Quick race';
@@ -331,7 +347,7 @@ function panel() {
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     windSign(s);
-    for (let lane = 0; lane < 6; lane++) $('dot' + lane).hidden = !boats.some(b => b.lane === lane);
+    for (let lane = 0; lane < 6; lane++) { $('dot' + lane).hidden = !boats.some(b => b.lane === lane); $('dot' + lane).className = lane === playerLane ? 'you' : ''; }
     for (const b of boats) {
         const dot = $('dot' + b.lane);
         dot.style.left = clamp(b.s.distance / distance, 0, 1) * 100 + '%';
@@ -350,7 +366,7 @@ function windSign(s) {
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
-    const words = s.wake > 0.15 ? 'Waves from the launch' : stirred ? 'Puddles of others' : '';
+    const words = s.wake > 0.15 ? player.swell ? 'Waves from a pleasure boat' : 'Waves from the launch' : stirred ? 'Puddles of others' : '';
     if (words) $('wind-words').textContent = words;
     $('wind').dataset.gust = words !== '' || now > weather.speed * 1.1;
 }
@@ -361,15 +377,19 @@ function showStandings() {
         $('standings').textContent = $('report').textContent = '';
         return;
     }
-    const order = ranking(), place = order.indexOf(player) + 1;
+    const order = ranking(), rank = order.indexOf(player) + 1;
     fillOrder($('order'), order);
     if (boats.length === 1) {
         $('title').textContent = 'Test row: ' + time(player.s.finishTime ?? clock);
         $('standings').textContent = '';
         return;
     }
-    $('title').textContent = place === 1 ? 'You won the race' :
-        `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][place]}`;
+    // a duel ends with a verdict in lengths, once both are in
+    if (boats.length === 2 && order[1].s.finishTime !== null) {
+        const gap = Course.verdict((order[1].s.finishTime - order[0].s.finishTime) * distance / order[1].s.finishTime);
+        $('title').textContent = (rank === 1 ? 'You win ' : order[0].name + ' wins ') + (gap === 'easily' ? gap : 'by ' + gap);
+    } else $('title').textContent = rank === 1 ? 'You won the race' :
+        boats.length === 2 ? `${order[0].name} wins` : `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][rank]}`;
     fillOrder($('standings'), order);
 }
 // places and times; whoever is not there yet is still rowing
@@ -390,9 +410,9 @@ function settle() {
     showStandings();
     $('note').textContent = '';
     if (career) {
-        const order = ranking(), place = order.indexOf(player) + 1;
+        const order = ranking(), rank = order.indexOf(player) + 1;
         // counted right away, so closing the page now doesn't lose the prize
-        $('note').textContent = career.onResult({out: out(), place, time: s.finishTime ?? clock, beat: order.slice(place).map(b => b.name)});
+        $('note').textContent = career.onResult({out: out(), place: rank, time: s.finishTime ?? clock, beat: order.slice(rank).map(b => b.name)});
         $('again').textContent = 'Back to the shed';
     }
     if (out()) return;
@@ -404,6 +424,7 @@ function settle() {
     const focused = strokes.flatMap(x => Object.values(x.timed).slice(0, 1));
     const letGo = strokes.map(x => x.offError).filter(x => x !== null);
     const rows = [
+        ...splits,
         ['Clean catches', Math.round(100 * strokes.filter(x => x.catchScore > 0.93).length / n) + '%, on average ' + ms(x => x.catchError)],
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
@@ -435,7 +456,9 @@ function update(dt) {
     if (state === 'start') {
         const t = stateTime;
         $('light').dataset.on = t >= startIn ? 'green' : 'red';
-        $('call').textContent = 'Attention';
+        // at Henley you first hear which side you drew
+        const early = place.stations && t < startIn - 1.6;
+        $('call').textContent = early ? `You: ${place.stations[playerLane]} side` : 'Attention';
         if (t >= startIn) {
             $('call').textContent = 'Go!';
             go('race');
@@ -444,7 +467,7 @@ function update(dt) {
     }
     if (state === 'recall') return recall(dt);
     if ((state !== 'race' && state !== 'finish' && state !== 'result') || out()) return;
-    if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
+    if (state === 'race' && stateTime > 1.2 && clock > callUntil) { $('call').textContent = ''; delete document.body.dataset.split; }
     left += Math.min(dt, 0.1);
     while (left >= STEP) {
         left -= STEP;
@@ -455,11 +478,30 @@ function update(dt) {
             if (b.crew) b.crew.step(STEP); else b.s.step(STEP);
         }
         launch.step(STEP, boats);
+        for (const t of traffic) t.step(STEP, boats);
+        for (const b of boats) {
+            const waves = Math.max(0, ...traffic.map(t => t.wake(b.s.distance - 7, (b.lane + 0.5) * Course.LANE)));
+            b.swell = waves > b.s.wake;
+            if (b.swell) b.s.wake = waves;
+        }
+        intermediate();
     }
     const finished = boats.filter(b => b.s.finishTime !== null).length;
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
     if (state === 'race' && (player.s.finishTime !== null || clock > distance)) go('finish');   // at 1 m/s you have given up
+}
+
+// an intermediate time, and how far you are in front or behind
+function intermediate() {
+    const mark = place.marks[splits.length];
+    if (!mark || state !== 'race' || player.s.distance < mark[1] * distance) return;
+    const lead = player.s.distance - Math.max(...boats.filter(b => b !== player).map(b => b.s.distance)), gap = Course.verdict(Math.abs(lead));
+    const words = Math.abs(lead) < 0.3 ? 'level' : (gap === 'easily' ? 'over 5 lengths' : gap) + (lead > 0 ? ' up' : ' down');
+    splits.push([mark[0], `${time(clock)}, ${words}`]);
+    $('call').textContent = `${mark[0]}: ${words}`;
+    document.body.dataset.split = true;     // smaller, without the light
+    callUntil = clock + 3.5;
 }
 
 function frame(now) {
@@ -471,8 +513,10 @@ function frame(now) {
 }
 function render(dt) {
     const now = last || 0;
-    const flag = state === 'recall' && stateTime > REACTION ? 'red' :
-        state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
+    // the Henley umpire holds the red flag up at 'Attention' and drops it at 'Go'
+    const flag = place.stations && state === 'start' && stateTime > startIn - 1.6 ? 'up' : state === 'recall' && stateTime > REACTION ? 'red' :
+        !place.stations && state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
+    view.traffic = traffic;
     view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, launch);
     panel();
 }
@@ -485,7 +529,7 @@ new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, press, lift, RIVALS, time, toHome, help,
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
     // story races. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
     prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
     race(config) { career = config; markChoices(); go('start'); }};

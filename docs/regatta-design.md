@@ -181,7 +181,8 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 | Question | Answers |
 |---|---|
-| Distance (quick race only) | 500, 1000, 2000 m |
+| Course (quick race only) | Bosbaan, Henley |
+| Distance (quick race only) | 500, 1000, 2000 m (Henley: 2112 m) |
 | Opponents | Easy, Normal, Hard, Extreme |
 | Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
 | Wind direction | A dial, any direction, or Surprise |
@@ -263,3 +264,24 @@ Free interpretation of the real place, seen from the text and photos below; posi
 - The green terrace and the wind (west-east course, south-west wind, trees). https://www.amsterdamsebos.nl/nieuws/renovatie-bosbaan-omgeving-ter/ and https://delta.tudelft.nl/en/article/wind-speelt-spelletje-met-bosbaan-clone
 - Every 500 m a cable with yellow lane numbers; yellow signs on the bank with the metres of the full 2000 m course, so a 500 m race starts at 1500.
 - Every boat has its own coach on the cycle road, in the colour of the boat. Yours has a megaphone. The view zooms out at the drawbridge and the finish.
+
+## Henley (`COURSES` and `Crossing` in `course.js`, drawing in `henley.js`)
+
+A second course, for quick races. Rowing works exactly the same; the place and the race are different. To add a course: an entry in `COURSES`, a view that extends `RegattaView`, and a line in `views` in `game.js`.
+
+**From the sources.** 1 mile 550 yards (2112 m), upstream, two boats, from Temple Island. The Barrier is at 2,089 feet, Fawley at 3,435 and the finish at 6,930; both have an intermediate time. The lanes are called Berkshire and Buckinghamshire. The umpire follows in a launch with guests, raises a red flag at "Attention" and drops it at "Go". The enclosures are on the Berkshire bank along the last part. On our screen Berkshire is the far bank, so that fits the map.
+
+**In the game**
+
+- One rival. The draw decides your side, and you hear it before "Attention". A false start still gets a waving red flag; there is no white flag here.
+- 500 and 1000 m row the same course, squeezed, so you always pass the island, Barrier, Fawley and the enclosures. The boards with miles only stand there on the full 2112 m.
+- At the Barrier and Fawley you see how far you are up or down, in lengths. The result is a verdict: feet, a canvas, lengths, or "easily" above 5 lengths.
+- **A pleasure boat crosses** through an opening in the booms just past halfway, and on 1000 and 2112 m a second one at 72%. It leaves when the first boat is 58 m away and is always out of the way in time: at least 21 m free in 160 simulated races. Its waves stay, and both boats row through them. At the real regatta crossing is only allowed when no race is in progress.
+- The launch passes later than on the Bosbaan (36 m gap) and stays 23 m behind the leader, because there is less room between the booms.
+- No stream: the summer stream would only make every time a little slower. Bends in the wind around the island are left out too.
+
+**What stands there**: the temple of 1771 on the island, booms with white posts, timing huts, Remenham Club, marquees and striped stands, bandstand, the stand with two decks at the finish, boat tents, Leander Club, St Mary's church and Henley Bridge. Along the booms lie moored boats. Spectators wear blazers in club colours, ties, boaters and summer dresses; there are 90 different ones, each drawn once and copied. Positions between the named points are approximate.
+
+`RESERVE` in `sim.js` only had 250, 500, 1000 and 2000 m. Other distances now lie on the line between them.
+
+Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.

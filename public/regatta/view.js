@@ -31,11 +31,20 @@ class View {
         this.canvas.height = Math.round(box.height * ratio);
         this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
         // six lanes and a strip of the far bank always fit in the height
-        this.scale = this.base = Math.max(8, this.h / (6 * LANE * Y[1] + 9.5));
+        this.scale = this.base = Math.max(8, this.h / this.tall());
+    }
+
+    // how many metres of screen fit in the height
+    tall() { return 6 * LANE * Y[1] + 9.5; }
+    // [how far away the camera goes, 0-1; how far down the middle of the course is]:
+    // further away near the finish and the drawbridge, to see what stands on the bank
+    shot(goal) {
+        const near = Math.max(smooth((this.camera - goal + 65) / 40), 0.6 * smooth(1.5 - Math.abs(this.camera - goal - this.BRIDGE + 6) / 28));
+        return [near, 2.6 + 3.2 * near];
     }
 
     at(x, y, z = 0) {
-        const dx = x - this.camera, dy = y - 3 * LANE;
+        const dx = x - this.camera, dy = y - this.middle;
         return [this.ox + (dx * X[0] + dy * Y[0]) * this.scale,
                 this.oy + (dx * X[1] + dy * Y[1] + z * Z) * this.scale];
     }
@@ -84,11 +93,10 @@ class View {
         const target = player.s.distance + clamp(others * 0.7, -8, 8) - back;
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
-        // further away near the finish and the drawbridge, to see what stands on the bank
-        const near = Math.max(smooth((this.camera - goal + 65) / 40), 0.6 * smooth(1.5 - Math.abs(this.camera - goal - this.BRIDGE + 6) / 28));
+        const [near, down] = this.shot(goal);
         this.scale = this.base * (1 - 0.2 * near);
         this.ox = this.w * (this.w < 700 ? 0.68 : 0.52);
-        this.oy = this.h * 0.5 + (2.6 + 3.2 * near) * this.scale;
+        this.oy = this.h * 0.5 + down * this.scale;
         this.from = this.camera - this.w / this.scale * 0.75 - 16;
         this.to = this.camera + this.w / this.scale * 0.75 + 16;
 
@@ -99,7 +107,7 @@ class View {
         this.lines(goal);
         if (launch) this.trail(launch);
         this.wash(dt);
-        for (let k = 0; k < 6; k++) this.buoys(k, goal);   // they float on top of the puddles
+        for (let k = 0; k < this.lanes; k++) this.buoys(k, goal);   // they float on top of the puddles
         this.animals(boats, player, dt);
         let followed = !launch;
         for (const boat of boats) {
@@ -107,7 +115,7 @@ class View {
             this.boat(boat, time, dt, still);
         }
         if (!followed) this.umpire(launch, flag);
-        this.buoys(6, goal);
+        this.buoys(this.lanes, goal);
         this.nearBank();
         this.cables(goal);
         this.spray(dt);
@@ -119,15 +127,15 @@ class View {
     lines(goal) {
         // start pontoons
         if (this.from < 5) {
-            for (let k = 0; k < 6; k++) {
+            for (let k = 0; k < this.lanes; k++) {
                 const y = (k + 0.5) * LANE;
                 this.poly([[-24, y - 0.9], [-12.8, y - 0.9], [-12.8, y + 0.9], [-24, y + 0.9]], C.wood);
             }
         }
         this.g.setLineDash([this.scale * 0.8, this.scale * 0.5]);
-        this.line([[goal, 0], [goal, 6 * LANE]], C.white, 0.18);
+        this.line([[goal, 0], [goal, this.lanes * LANE]], C.white, 0.18);
         this.g.setLineDash([]);
-        for (const y of [-0.8, 6 * LANE + 0.6]) {
+        for (const y of [-0.8, this.lanes * LANE + 0.6]) {
             this.line([[goal, y, 0], [goal, y, 2.4]], C.white, 0.14);
             this.poly([[goal, y, 2.4], [goal + 1.5, y, 2.1], [goal, y, 1.6]], C.red);
         }
@@ -407,6 +415,8 @@ class View {
 }
 
 View.LANE = LANE;
+// the shape of the water; other courses change these
+Object.assign(View.prototype, {lanes: 6, middle: 3 * LANE, edge: -2.2, near: 6 * LANE + 5.5, traffic: []});
 window.RegattaView = View;
 window.RegattaColors = C;
 })();

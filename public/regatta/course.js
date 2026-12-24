@@ -21,9 +21,19 @@ const WIND = {
 const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from);
 // per 500 m in every lane
 const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 3}};
+// Where you race. lanes; metres: what each distance really is there; marks: places with an intermediate time and
+// openings where pleasure boats cross, both as part of the course; stations: the names of the lanes.
+const COURSES = {
+    bosbaan: {name: 'Bosbaan', lanes: 6, metres: {}, marks: [], openings: []},
+    // Henley Royal Regatta: 1 mile 550 yards up the Thames, two boats, from Temple Island. The Barrier is at 2,089 feet, Fawley at
+    // 3,435 and the finish at 6,930. Shorter races row the same course, squeezed, so you always pass everything.
+    henley: {name: 'Henley', lanes: 2, metres: {2000: 2112}, marks: [['Barrier', 2089 / 6930], ['Fawley', 3435 / 6930]], openings: [0.53, 0.72],
+        stations: ['Berkshire', 'Buckinghamshire']}
+};
 const DISTANCES = {500: {name: '500 m'}, 1000: {name: '1000 m'}, 2000: {name: '2000 m'}};
 // every choice of the race screen: [question, answers, the answer at first]
 const CHOICES = {
+    course: ['Course', COURSES, 'bosbaan'],
     distance: ['Distance', DISTANCES, '500'], level: ['Opponents', LEVELS, 'normal'],
     wind: ['Wind', WIND, 'light'], crabs: ['Crabs in the water', CRABS, 'few']
 };
@@ -41,10 +51,11 @@ function parts(head, cross) {
     return [Math.abs(head) >= 0.5 && (head > 0 ? 'Head ' : 'Tail ') + Math.abs(head).toFixed(1), cross >= 0.5 && 'Side ' + cross.toFixed(1)].filter(Boolean).join(' · ');
 }
 
-const LANES = 6, GUST = 26;      // m, half the distance between two gusts
+const GUST = 26;      // m, half the distance between two gusts
 
 class Conditions {
-    constructor(wind, from, random = Math.random) {
+    constructor(wind, from, random = Math.random, lanes = 6) {
+        this.lanes = lanes;
         const [low, high] = WIND[wind].speed;
         this.speed = low + (high - low) * random();
         const angle = angleOf(from, random);
@@ -60,7 +71,7 @@ class Conditions {
     }
     // the trees keep the wind off the lanes beside the bank it comes from
     shelter(lane) {
-        const away = this.y < 0 ? LANES - 1 - lane : lane;
+        const away = this.y < 0 ? this.lanes - 1 - lane : lane;
         return 1 - 0.2 * Math.min(1, Math.abs(this.y) / 2) * Math.max(0, 1 - away / 3);
     }
     // m/s against you; negative is a tailwind
@@ -71,9 +82,9 @@ class Conditions {
 // where the crabs are: {x, line}; never in the first 90 m or right before the finish. They sit on the lines between the lanes,
 // line 0 above lane 0, so the oars on both sides can hit them. Every lane passes the same number: lines 1, 3 and 5 together
 // touch each lane once, and so do 0, 2, 4 and 6.
-function crabs(amount, distance, random = Math.random) {
+function crabs(amount, distance, random = Math.random, lanes = 6) {
     const n = Math.round(CRABS[amount].count * distance / 500), from = 90, room = (distance - 30 - from) / n;
-    return Array.from({length: n}, (_, i) => (random() < 0.5 ? [1, 3, 5] : [0, 2, 4, 6])
+    return Array.from({length: n}, (_, i) => (random() < 0.5 ? [1, 3, 5] : [0, 2, 4, 6]).filter(line => line <= lanes)
         .map(line => ({x: from + room * (i + 0.15 + 0.7 * random()), line}))).flat();
 }
 
@@ -83,7 +94,14 @@ const LANE = 7.7;                    // m, as drawn
 // gap: this far behind and it passes you. close: how it follows with somebody just behind it. back: and then it drops back again
 const LAUNCH = {start: -16, behind: 20, close: 13, gap: 18, back: 12, top: 9.5, pull: 2.6, aside: 3, spread: 4.5, fade: 16, wash: 9};
 class Launch {
-    constructor() { this.x = LAUNCH.start; this.y = 3 * LANE; this.speed = 0; this.time = 0; this.wash = 0; this.passing = []; this.trail = new Map(); }
+    constructor(lanes = 6) {
+        this.middle = lanes / 2;
+        // the lines it can take, best first. With two lanes it passes between a boat and the booms.
+        this.lines = lanes === 2 ? [1, 0.2, 1.8] : [3, 2, 4, 1, 5, 0, 6];
+        // there it has less room beside the boats, so it passes later and stays further back
+        this.room = lanes === 2 ? {close: 23, gap: 36, back: 28} : LAUNCH;
+        this.x = LAUNCH.start; this.y = this.middle * LANE; this.speed = 0; this.time = 0; this.wash = 0; this.passing = []; this.trail = new Map();
+    }
     // the boat it stays behind; boats are {s: Sculler, lane}
     follow(boats) {
         const order = boats.slice().sort((a, b) => a.s.distance - b.s.distance);
@@ -91,7 +109,7 @@ class Launch {
         while (i < order.length - 1) {
             const own = order[i].s, next = order[i + 1].s, passed = this.x > own.distance;
             if (next.finishTime !== null && own.finishTime === null) break;       // no race left up there
-            if (own.finishTime === null && next.distance - own.distance < (passed ? LAUNCH.back : LAUNCH.gap)) break;
+            if (own.finishTime === null && next.distance - own.distance < (passed ? this.room.back : this.room.gap)) break;
             i++;
         }
         this.passing = order.slice(0, i);
@@ -100,14 +118,14 @@ class Launch {
     step(dt, boats) {
         this.time += dt;
         const boat = this.follow(boats), goal = boat.s.goal;
-        const to = Math.min(boat.s.distance - (this.passing.length ? LAUNCH.close : LAUNCH.behind), goal - 8);
+        const to = Math.min(boat.s.distance - (this.passing.length ? this.room.close : LAUNCH.behind), goal - 8);
         const wanted = Math.max(0, Math.min(LAUNCH.top, boat.s.speed + (to - this.x) * 0.6));
         this.speed += Math.max(-LAUNCH.pull * 1.5, Math.min(LAUNCH.pull, (wanted - this.speed) / 0.4)) * dt;
         // on a line between two lanes, with a lane to spare beside the boats it passes
         const beside = boats.filter(b => b.s.distance > this.x - 30 && b.s.distance < this.x + (this.passing.includes(b) ? 21 : 12));
         const free = line => beside.every(b => Math.abs(line - b.lane - 0.5) > 1);
-        const line = [3, 2, 4, 1, 5, 0, 6].filter(free).sort((a, b) => Math.abs(a * LANE - this.y) - Math.abs(b * LANE - this.y))[0] ?? this.y / LANE;
-        const side = (beside.length ? line : 3) * LANE - this.y;
+        const line = this.lines.filter(free).sort((a, b) => Math.abs(a * LANE - this.y) - Math.abs(b * LANE - this.y))[0] ?? this.y / LANE;
+        const side = (beside.length ? line : this.middle) * LANE - this.y;
         const y = this.y + Math.max(-LAUNCH.aside * dt, Math.min(LAUNCH.aside * dt, side));
         // never across the lane of a boat that is near
         const off = (at, b) => Math.abs(at / LANE - b.lane - 0.5);
@@ -130,6 +148,49 @@ class Launch {
     }
 }
 
-const api = {LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+// A pleasure boat that crosses the course through an opening in the booms, right in front of the race. It is always gone before the
+// first boat gets there, but its waves are not. Then it goes down the channel on the far side.
+const CROSS = {from: 5.5, notice: 58, clear: 17, slow: 2.6, fast: 7, turn: 5, channel: -4.1, power: 0.75, spread: 3, fade: 9, cruise: 2.4};
+class Crossing {
+    constructor(x, lanes) {
+        this.at = this.x = x; this.width = lanes * LANE;
+        this.y = this.width + CROSS.from; this.heading = -Math.PI / 2; this.speed = 0; this.time = 0; this.trail = new Map();
+        this.bend = CROSS.channel + CROSS.turn;       // from here it turns downstream
+    }
+    get crossing() { return this.speed > 0 && this.y > -1; }
+    step(dt, boats) {
+        this.time += dt;
+        const first = boats.reduce((a, b) => b.s.distance > a.s.distance ? b : a).s, gap = this.at - first.distance;
+        if (!this.speed && gap > CROSS.notice) return;
+        const left = Math.max(0, this.y - this.bend) + CROSS.turn * 1.6, until = Math.max(0.5, (gap - CROSS.clear) / Math.max(first.speed, 1));
+        const wanted = this.y > this.bend || this.heading > -Math.PI * 0.95 ? Math.max(CROSS.slow, Math.min(CROSS.fast, left / until)) : CROSS.cruise;
+        this.speed += Math.max(-2 * dt, Math.min(2 * dt, wanted - this.speed));
+        if (this.y < this.bend) this.heading = Math.max(-Math.PI, this.heading - this.speed / CROSS.turn * dt);
+        this.x += Math.cos(this.heading) * this.speed * dt;
+        this.y += Math.sin(this.heading) * this.speed * dt;
+        if (this.y > -2) this.trail.set(Math.floor(this.y), this.time);
+    }
+    // 0-1: its waves at one place, rolling out up and down the course
+    wake(x, y) {
+        const at = this.trail.get(Math.floor(y));
+        if (at === undefined) return 0;
+        const away = Math.abs(x - this.at), here = this.time - at - away / CROSS.spread;
+        return here <= 0 ? 0 : CROSS.power * Math.min(1, here / 0.8) * Math.exp(-here / CROSS.fade) / (1 + away / 20);
+    }
+}
+
+// what the finish judge says about the gap, in m
+const BOAT = 8.2;
+function verdict(gap) {
+    const n = gap / BOAT;
+    if (gap < 0.3) return 'a few inches';
+    if (gap < 1.4) return Math.max(1, Math.round(gap / 0.3048)) === 1 ? '1 foot' : Math.round(gap / 0.3048) + ' feet';
+    if (n < 0.22) return 'a canvas';
+    if (n > 5) return 'easily';
+    const quarters = Math.max(1, Math.round(n * 4)), whole = Math.floor(quarters / 4), part = ['', '¼', '½', '¾'][quarters % 4];
+    return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
+}
+
+const api = {COURSES, CROSS, Crossing, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

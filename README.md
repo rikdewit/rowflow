@@ -1,6 +1,6 @@
 # rowflow
 
-The new six-lane, single-player version is at `/regatta/`. Its design is in `docs/regatta-design.md`.
+The new single-player version (six lanes on the Bosbaan, or a duel at Henley) is at `/regatta/`. Its design is in `docs/regatta-design.md`.
 
 features:
 
