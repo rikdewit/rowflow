@@ -171,3 +171,43 @@ Before, the arms worked alone for only the last 0.12 s of a stroke. Letting go a
 - Crab risk from empty arms starts below 20% (was 25%). Vos spends the first 17% of the race flat out (was 25%).
 
 Simulated, no timing errors, 500 m: full start, legs midway, everything for the last 15% 106.0 s; full stroke all race 107.3 s; no push 110.9 s. Over 2000 m 420.6, 429.5 and 433.0 s. These replace the times above.
+
+## The Bosbaan: scenery, wind, crabs and difficulty
+
+Push is now the only way to add power. The Z, X, C keys are gone, and the rivals push with the same button (`Crew` in `sim.js`).
+
+### Difficulty (`course.js`)
+
+One setting for quick races and the career, remembered in `rowflow-level`.
+
+| | Rivals | Wind | Crabs per 500 m | Your timing |
+|---|---|---|---|---|
+| Easy | skill 7, sloppy | 0.5-2 m/s | 1 | more room, extra warning at the start |
+| Normal | full strength, some errors | 1-4 m/s | 1 | normal |
+| Hard | few errors | 2-5.5 m/s | 2 | normal |
+| Extreme | hardly any errors | 3-7 m/s | 3 | less room, more risk of getting stuck |
+
+In the career the skill of the rivals changes by -2, 0, +3 and +7. The leniency counts for rivals too.
+Winner over 500 m, simulated: 120.5, 114.3, 113.0 and 109.3 s. A simulated player with 45 ms of timing noise wins 100, 100, 54 and 8% of the races (24 races each).
+
+### Wind and waves
+
+- The course runs west to east and the wind is mostly south-west, so more than half of the races have it from behind and from the near bank.
+- Extra air drag `AIR x ((v + w)|v + w| - v|v|)`. 500 m without wind 107.3 s; 4 m/s behind 105.4, against 117.6, sideways 108.6 s.
+- Gusts travel with the wind as dark patches and are felt where they are drawn. Trees take up to 20% off the wind in the lanes beside the bank it comes from.
+- Waves grow with the wind: up to 40% less room in timing, 5% more drag, 12% less lift, more risk of getting stuck.
+
+### Crabs
+
+Every lane has its own. A blade in the water within 0.8 m of a crab gets stuck. The ring turns red when the stroke at your present rhythm would hit it (`willHit`): in 120 simulated approaches 55 of 59 hits were announced, with 3 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
+
+### What stands there (`scenery.js`)
+
+Free interpretation of the real place, seen from the text and photos below; positions along the bank are approximate, except where noted.
+
+- Finish tower by Mecanoo, 2005: two rectangular volumes of different heights, glass to the water and zinc on the other sides, jury below and speaker above. https://arcam.nl/architectuur-gids/finishtoren/
+- White double drawbridge that carries the cycle road over a side ditch, 200 m before the finish.
+- The boathouse with standing room on its roof, a listed building. https://rijksmonumenten.nl/monument/506203/botenhuis-bosbaan-met-staan-tribune-op-het-dak/amstelveen/
+- The green terrace and the wind (west-east course, south-west wind, trees). https://www.amsterdamsebos.nl/nieuws/renovatie-bosbaan-omgeving-ter/ and https://delta.tudelft.nl/en/article/wind-speelt-spelletje-met-bosbaan-clone
+- Every 500 m a cable with yellow lane numbers; yellow signs on the bank with the metres of the full 2000 m course, so a 500 m race starts at 1500.
+- The umpire follows in a launch, coaches ride along on the cycle road. The view zooms out at the drawbridge and the finish.

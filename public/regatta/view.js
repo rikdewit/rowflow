@@ -31,7 +31,7 @@ class View {
         this.canvas.height = Math.round(box.height * ratio);
         this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
         // six lanes and a strip of the far bank always fit in the height
-        this.scale = Math.max(8, this.h / (6 * LANE * Y[1] + 6.5));
+        this.scale = this.base = Math.max(8, this.h / (6 * LANE * Y[1] + 9.5));
     }
 
     at(x, y, z = 0) {
@@ -39,6 +39,8 @@ class View {
         return [this.ox + (dx * X[0] + dy * Y[0]) * this.scale,
                 this.oy + (dx * X[1] + dy * Y[1] + z * Z) * this.scale];
     }
+    // degrees on the screen, clockwise from the right
+    direction(x, y) { return Math.atan2(x * X[1] + y * Y[1], x * X[0] + y * Y[0]) * 180 / Math.PI; }
     poly(points, fill, stroke) {
         const g = this.g;
         g.beginPath();
@@ -72,79 +74,40 @@ class View {
         g.fillText(words, a, b);
     }
 
-    draw(boats, player, goal, dt, time, still, flag = null) {
+    // weather: wind and waves (Conditions in course.js); raceTime: s, moves the gusts as the boats feel them
+    draw(boats, player, goal, dt, time, still, flag = null, weather = null, raceTime = 0) {
+        Object.assign(this, {dt, now: time, still, weather, raceTime});
         // follow the player loosely, so the surge of the hull stays visible, and lean towards the others
         const others = boats.reduce((sum, b) => sum + b.s.distance, 0) / boats.length - player.s.distance;
         const target = player.s.distance + clamp(others * 0.7, -8, 8);
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
+        // further away near the finish and the drawbridge, to see what stands on the bank
+        const near = Math.max(smooth((this.camera - goal + 65) / 40), 0.6 * smooth(1.5 - Math.abs(this.camera - goal - this.BRIDGE + 6) / 28));
+        this.scale = this.base * (1 - 0.2 * near);
         this.ox = this.w * (this.w < 700 ? 0.68 : 0.52);
-        this.oy = this.h * 0.5 + 1.7 * this.scale;
-        this.from = this.camera - this.w / this.scale * 0.75 - 12;
-        this.to = this.camera + this.w / this.scale * 0.75 + 12;
+        this.oy = this.h * 0.5 + (2.6 + 3.2 * near) * this.scale;
+        this.from = this.camera - this.w / this.scale * 0.75 - 16;
+        this.to = this.camera + this.w / this.scale * 0.75 + 16;
 
         this.g.fillStyle = C.water;
         this.g.fillRect(0, 0, this.w, this.h);
-        this.water(time, still);
+        this.waves(time);
         this.farBank(goal);
         this.lines(goal);
-        this.referee(flag, time, still);
         this.wash(dt);
         for (let k = 0; k < 6; k++) this.buoys(k, goal);   // they float on top of the puddles
-        for (const boat of boats) this.boat(boat, time, dt, still);
+        this.animals(boats, player, dt);
+        let followed = false;
+        for (const boat of boats) {
+            if (!followed && boat.lane >= 3) { followed = true; this.umpire(boats, player, goal, flag, dt); }
+            this.boat(boat, time, dt, still);
+        }
         this.buoys(6, goal);
+        this.nearBank();
+        this.cables(goal);
         this.spray(dt);
-    }
-
-    water(time, still) {
-        const drift = still ? 0 : time * 0.35;
-        for (let i = Math.floor(this.from / 3); i < this.to / 3; i++) {
-            for (let k = -1; k < 9; k++) {
-                const r = Math.abs(Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1;
-                const x = i * 3 + r * 3 + drift % 3, y = k * LANE + ((r * 17) % 1) * LANE;
-                this.g.globalAlpha = 0.18 + 0.2 * ((r * 7) % 1);
-                this.line([[x, y], [x + 0.7 + r * 1.3, y + 0.05]], C.ripple, 0.06);
-            }
-        }
-        this.g.globalAlpha = 1;
-    }
-
-    farBank(goal) {
-        const a = this.from - 20, b = this.to + 20, edge = -2.2;
-        this.poly([[a, edge], [b, edge], [b, edge - 40], [a, edge - 40]], C.bank);
-        this.line([[a, edge], [b, edge]], C.path, 0.35);
-        this.poly([[a, edge - 2], [b, edge - 2], [b, edge - 3.4], [a, edge - 3.4]], C.path);
-        for (let i = Math.floor(a / 7); i < b / 7; i++) {
-            const r = Math.abs(Math.sin(i * 91.7) * 9973) % 1, x = i * 7 + r * 4;
-            if (Math.abs(x - goal) < 26) continue;
-            const y = edge - 5.5 - r * 2.5;
-            this.line([[x, y, 0], [x, y, 1.4]], '#7a5a3a', 0.3);
-            this.dot(x, y, 2.4, 1.35 + r * 0.5, C.tree);
-            this.dot(x - 0.35, y, 2.9, 0.8 + r * 0.3, C.treeLight);
-        }
-        for (let m = 250; m < goal; m += 250) this.board(m, edge - 0.9, m + ' m');
-        this.stand(goal - 8, edge - 4.2);
-        this.board(goal, edge - 0.9, 'Finish');
-    }
-    board(x, y, words) {
-        if (x < this.from - 5 || x > this.to + 5) return;
-        this.line([[x, y, 0], [x, y, 1.6]], C.ink, 0.12);
-        this.poly([[x - 1.6, y, 1.4], [x + 1.6, y, 1.4], [x + 1.6, y, 2.9], [x - 1.6, y, 2.9]], C.white);
-        this.text(words, x, y, 1.85, C.ink, 1);
-    }
-    stand(x, y) {
-        if (x > this.to + 30 || x < this.from - 30) return;
-        const coats = [C.red, C.yellow, C.white, '#2b5fa8', '#f08a3c', '#7a3f8c'];
-        for (let row = 3; row >= 0; row--) {
-            const z = row * 0.7, yy = y - row * 1.1;
-            this.poly([[x - 14, yy, z], [x + 14, yy, z], [x + 14, yy, z - 0.7], [x - 14, yy, z - 0.7]], '#cfd8da');
-            for (let i = 0; i < 26; i++) {
-                const r = Math.abs(Math.sin(i * 37.1 + row * 11.3) * 977) % 1;
-                this.line([[x - 13 + i * 1.02, yy - 0.3, z + 0.2], [x - 13 + i * 1.02, yy - 0.3, z + 0.7]],
-                    coats[Math.floor(r * 6)], 0.5);
-                this.dot(x - 13 + i * 1.02, yy - 0.3, z + 1.15, 0.24, C.skin[Math.floor(r * 60) % 6]);
-            }
-        }
+        this.birds();
     }
 
     lines(goal) {
@@ -162,37 +125,6 @@ class View {
             this.line([[goal, y, 0], [goal, y, 2.4]], C.white, 0.14);
             this.poly([[goal, y, 2.4], [goal + 1.5, y, 2.1], [goal, y, 1.6]], C.red);
         }
-    }
-    // stands on a platform by the start line: red flag for a false start, white for a good one
-    referee(flag, time, still) {
-        const x = -3, y = -0.7, top = 0.45;
-        if (this.from > x + 4) return;
-        for (const [a, b] of [[-1, -0.8], [1, -0.8], [-1, 0.8], [1, 0.8]]) {
-            this.line([[x + a, y + b, 0], [x + a, y + b, top]], C.wood, 0.16);
-        }
-        this.poly([[x - 1.2, y - 1, top], [x + 1.2, y - 1, top], [x + 1.2, y + 1, top], [x - 1.2, y + 1, top]], '#a87848');
-        this.poly([[x - 1.2, y + 1, top], [x + 1.2, y + 1, top], [x + 1.2, y + 1, top - 0.3], [x - 1.2, y + 1, top - 0.3]], C.wood);
-        for (const side of [-0.18, 0.18]) this.line([[x + side, y, top + 0.1], [x + side, y, top + 1.2]], '#d8cfb8', 0.3);
-        this.line([[x, y, top + 1.35], [x, y, top + 2.1]], C.ink, 0.72);
-        this.line([[x - 0.35, y, top + 2.2], [x - 0.6, y, top + 1.4]], C.ink, 0.24);
-        this.dot(x, y, top + 2.65, 0.36, C.skin[3]);
-        this.line([[x - 0.25, y, top + 2.88], [x + 0.25, y, top + 2.88]], C.white, 0.22);
-        // the arm: down with the flag rolled up, or waving above the head
-        const shoulder = [x + 0.35, y, top + 2.2];
-        const swing = flag ? (still ? 0.25 : 0.35 + Math.sin(time * 7) * 0.65) : 0;
-        const along = flag ? [Math.sin(swing), Math.cos(swing)] : [0.35, -0.94];
-        const at = d => [shoulder[0] + along[0] * d, y, shoulder[2] + along[1] * d];
-        const color = flag === 'red' ? C.red : C.white;
-        if (flag) {
-            // the cloth trails behind the swing
-            const trail = still ? 0.3 : -Math.cos(time * 7) * 0.5, side = still || Math.cos(time * 7) < 0 ? 1 : -1;
-            const a = at(0.95), b = at(2.1);
-            const cloth = p => [p[0] + side * 1.7, y, p[2] - 0.15 + trail * 0.4 * side];
-            const middle = (p, dz) => [p[0] + side * 0.85, y, p[2] + dz];
-            this.poly([a, middle(a, 0.15), cloth(a), cloth(b), middle(b, 0.15), b], color, C.ink);
-        }
-        this.line([at(0.7), at(2.1)], flag ? C.wood : C.red, flag ? 0.1 : 0.2);
-        this.line([shoulder, at(0.85)], C.ink, 0.24);
     }
     // red in the first 100 m and the last 250 m, as on a real course
     buoys(k, goal) {
@@ -263,7 +195,8 @@ class View {
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
-        const up = 0.24 * s.rise;                // the hull comes out of the water
+        const bob = still ? 0 : 0.05 * s.chop * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
+        const up = bob + 0.24 * s.rise;                // the hull comes out of the water
         const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
 
@@ -387,7 +320,7 @@ class View {
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
         // the part of the body that is working lights up with the power it gives
-        const focused = part => s.held[part] && s.stroke.pressed[part] > 0.3;   // Z, X or C, held and started in time
+        const focused = part => s.held[part] && s.stroke.pressed[part] > 0.3;   // pushed, and in time
         const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
         const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
@@ -412,6 +345,7 @@ class View {
         this.dot(...p(head[0] - 0.08, 0, head[2] - 0.03), 0.16, flushed);
         arm(oars[1]);
         oar(oars[1]);
+        if (crab && crab.animal) { const o = oars.find(o => o.stuck), [x, y] = onWater(...o.blade); this.crabAt(x, y, 0.5, true); }
 
         if (!still && Math.random() < dt * 9 * smooth((tired - 0.3) / 0.6)) this.sweat(...p(...head));
 
@@ -437,6 +371,7 @@ class View {
     }
 }
 
+View.LANE = LANE;
 window.RegattaView = View;
 window.RegattaColors = C;
 })();

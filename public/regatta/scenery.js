@@ -1,0 +1,385 @@
+// Everything around the rowers: the Bosbaan with its banks, buildings and bridge, the umpire's launch,
+// coaches on bikes, animals, wind and waves. Adds to the View of view.js; nothing here changes the race.
+(function() {
+const View = RegattaView.prototype, C = RegattaColors, {LANE} = RegattaView, {clamp, smooth} = Rowing;
+const WIDE = 6 * LANE, EDGE = -2.2, ROAD = -4.9, NEAR = WIDE + 5.5;
+const COATS = [C.red, C.yellow, C.white, '#2b5fa8', '#f08a3c', '#7a3f8c'];
+const ZINC = '#c3ccd0', ZINC_DARK = '#9aa7ad', GLASS = '#9fd3e6', BRICK = '#a65a3c';
+// where things stand, in metres from the finish
+const BRIDGE = View.BRIDGE = -200, GREEN = [-112, -64], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
+const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
+
+Object.assign(View, {
+    // a new race: new animals, everybody back to their place
+    populate(goal) {
+        this.launch = null; this.riders = null;
+        this.ducks = [];
+        for (let x = 25; x < goal + 30; x += 28 + 45 * Math.random()) {
+            const line = [-1, 1, 2, 4, 5, WIDE / LANE + 0.35][Math.floor(Math.random() * 6)];
+            const n = 2 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < n; i++) this.ducks.push({x: x + i * 1.1 + Math.random() * 0.4, y: line < 0 ? -1.1 : line * LANE + (i % 2) * 0.5 - 0.2, z: 0, drake: i % 2 === 0, fly: 0, turn: Math.random() * 6});
+        }
+    },
+    seen(a, b = a) { return b > this.from && a < this.to; },
+    // a building: you see its front (to the water), its left side and its roof
+    box(x0, x1, y0, y1, z0, z1, front, side, top) {
+        this.poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], top);
+        this.poly([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], side);
+        this.poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], front);
+    },
+    person(x, y, z, seed, cheer = 0) {
+        const r = chance(seed), up = cheer * Math.max(0, Math.sin(this.now * 7 + r * 20)) * 0.3;
+        this.line([[x, y, z + 0.2 + up], [x, y, z + 0.75 + up]], COATS[Math.floor(r * 6)], 0.5);
+        this.dot(x, y, z + 1.2 + up, 0.25, C.skin[Math.floor(r * 60) % 6]);
+        if (cheer && r > 0.6) this.line([[x, y, z + 0.8 + up], [x + 0.35, y, z + 1.6 + up]], C.skin[Math.floor(r * 60) % 6], 0.14);
+    },
+    pennant(x, y, z, height, color) {
+        const w = this.weather, long = 0.8 + 0.25 * Math.min(4, w ? w.speed : 1), way = w && w.x < 0 ? -1 : 1;
+        this.line([[x, y, z], [x, y, z + height]], C.white, 0.12);
+        const wave = i => this.still ? 0 : 0.14 * i * Math.sin(this.now * 6 - i * 1.6 + x);
+        const top = [0, 1, 2].map(i => [x + way * long * i / 2, y, z + height + wave(i)]);
+        this.poly([...top, ...top.map(([a, b, c]) => [a, b, c - 0.7]).reverse()], color);
+    },
+
+    // ---- water, wind and waves ----
+    waves(time) {
+        const w = this.weather, speed = w ? w.speed : 0.6, wx = w ? w.x : 0.6, wy = w ? w.y : 0, chop = w ? w.chop : 0.1;
+        const t = this.still ? 0 : time, dx = wx * 0.35 * t, dy = wy * 0.35 * t, g = this.g;
+        // gusts: dark patches that travel with the wind
+        if (w && w.speed > 0.9) for (let x = Math.floor(this.from / 5) * 5; x < this.to; x += 5) {
+            const gust = w.gust(x, this.raceTime);
+            if (gust < 0.3) continue;
+            for (let k = 0; k < 7; k++) this.flat(x + chance(k + Math.round(x)) * 3, k * LANE + 2, 3.6, C.deep, 0.75 * (gust - 0.3) * Math.min(1, w.speed / 3));
+        }
+        // short crests, square to the wind; higher and with white tops when it blows harder
+        const cx = -wy / speed, cy = wx / speed, high = 10 * LANE;
+        for (let i = Math.floor((this.from - dx) / 3); i < (this.to - dx) / 3; i++) {
+            for (let k = 0; k < 10; k++) {
+                const r = chance(i + k * 2.4), x = i * 3 + r * 3 + dx;
+                const y = (((k + (r * 17) % 1) * LANE + dy) % high + high) % high - LANE;
+                if (y < EDGE || y > NEAR) continue;
+                const len = (0.35 + 0.5 * r) * (1 + 0.8 * chop), top = chop > 0.6 && r > 1.25 - 0.45 * chop;
+                g.globalAlpha = top ? 0.8 : 0.18 + 0.2 * ((r * 7) % 1) + 0.25 * chop;
+                this.line([[x - cx * len, y - cy * len], [x + wx / speed * 0.25 * chop, y + wy / speed * 0.25 * chop], [x + cx * len, y + cy * len]],
+                    top ? C.white : C.ripple, 0.06 + 0.06 * chop);
+            }
+        }
+        g.globalAlpha = 1;
+    },
+
+    // ---- the far bank ----
+    farBank(goal) {
+        const a = this.from - 20, b = this.to + 20;
+        this.poly([[a, EDGE], [b, EDGE], [b, EDGE - 60], [a, EDGE - 60]], C.bank);
+        const built = [[...GREEN], [...BOATHOUSE], [...TOWER], [...STAND]].map(([p, q]) => [goal + p - 3, goal + q + 3]);
+        const sway = this.still || !this.weather ? 0 : 0.03 * this.weather.speed;
+        // the wood of the Amsterdamse Bos, from the back to the front
+        for (let row = 5; row >= 0; row--) {
+            const base = EDGE - 7 - row * 3.6;
+            for (let i = Math.floor(a / 5); i < b / 5; i++) {
+                const r = chance(i * 3.1 + row * 17), x = i * 5 + r * 4 + row * 1.7, y = base - r * 2;
+                if (row < 4 && built.some(([p, q]) => x > p && x < q) || row === 0 && r < 0.35 || Math.abs(x - goal - BRIDGE) < 7) continue;
+                const s = sway * Math.sin(this.now * 1.7 + x), big = 1.15 + r * 0.7;
+                this.line([[x, y, 0], [x, y, 1.6]], '#7a5a3a', 0.3);
+                this.dot(x + s, y, 2.3 + big * 0.4, big, r > 0.5 ? C.tree : '#356b3c');
+                this.dot(x - 0.35 + s * 1.4, y, 2.9 + big * 0.5, big * 0.6, C.treeLight);
+            }
+        }
+        this.greenTerrace(goal + GREEN[0], goal + GREEN[1]);
+        this.boathouse(goal + BOATHOUSE[0], goal + BOATHOUSE[1]);
+        this.tower(goal);
+        this.stand(goal + STAND[0], goal + STAND[1]);
+        if (this.seen(-12, 4)) {       // the start hut
+            this.box(-3, 1, -11, -8, 0, 2.6, C.white, ZINC_DARK, ZINC);
+            this.poly([[-2.4, -8, 1.1], [0.4, -8, 1.1], [0.4, -8, 2.1], [-2.4, -8, 2.1]], GLASS);
+        }
+        // the cycle road and the grass verge
+        this.poly([[a, ROAD + 0.9], [b, ROAD + 0.9], [b, ROAD - 0.9], [a, ROAD - 0.9]], C.path);
+        this.line([[a, EDGE], [b, EDGE]], '#6b8f45', 0.35);
+        for (let i = Math.floor(a / 2.3); i < b / 2.3; i++) {    // reeds
+            const r = chance(i * 5.3), x = i * 2.3 + r;
+            if (r < 0.45 || x > goal - 60 || Math.abs(x - goal - BRIDGE) < 5) continue;
+            for (const d of [0, 0.25, 0.5]) this.line([[x + d, EDGE + 0.15, 0], [x + d + 0.1 + sway * Math.sin(this.now * 2 + x), EDGE + 0.15, 0.8 + r * 0.5]], '#a9b85a', 0.08);
+        }
+        this.drawbridge(goal, false);
+        this.coaches(goal);
+        this.drawbridge(goal, true);
+        // metres on the full course: a 500 m race starts at the 1500 m mark
+        for (let x = Math.ceil(Math.max(a, 0) / 250) * 250; x <= Math.min(b, goal); x += 250) {
+            const at = x - 2.6;      // beside the pole of the cable
+            for (const d of [-1, 1]) this.line([[at + d, EDGE - 0.6, 0], [at + d, EDGE - 0.6, 1]], C.ink, 0.16);
+            this.sign(at, EDGE - 0.6, 2.1, 2.9, 2000 - goal + x);
+        }
+    },
+    // grass steps with people on them
+    greenTerrace(x0, x1) {
+        if (!this.seen(x0, x1)) return;
+        for (let row = 3; row >= 0; row--) {
+            const y = -8 - row * 1.5, z = 0.5 + row * 0.6;
+            this.box(x0 + row, x1 - row, y - 1.5, y, 0, z, '#6f9c43', '#5d8738', C.grass);
+            for (let x = x0 + row + 1.5; x < x1 - row - 1; x += 1.3) if (chance(x + row * 7) > 0.5) this.person(x, y - 0.6, z - 0.2, Math.round(x * 3) + row, 0.4);
+        }
+    },
+    // the listed boathouse, with standing room on its roof
+    boathouse(x0, x1) {
+        if (!this.seen(x0, x1)) return;
+        this.box(x0, x1, -15, -8, 0, 2.7, BRICK, '#84452d', '#d9d2c2');
+        for (let x = x0 + 1.5; x < x1 - 3; x += 4.6) {
+            this.poly([[x, -8, 0], [x + 3.2, -8, 0], [x + 3.2, -8, 2], [x, -8, 2]], '#2f5d46');
+            this.line([[x + 1.6, -8, 0.05], [x + 1.6, -8, 1.95]], '#e9e2d0', 0.07);
+        }
+        for (let row = 2; row >= 0; row--) {
+            const y = -9.3 - row * 1.5, z = 2.7 + row * 0.55;
+            if (row) this.box(x0 + 1, x1 - 1, y - 0.8, y + 0.7, 2.7, z, '#cfc7b4', '#b3aa95', '#e4ddcc');
+            for (let x = x0 + 2; x < x1 - 1; x += 1.05) if (chance(x * 1.7 + row) > 0.25) this.person(x, y, z, Math.round(x * 5) + row * 3, 1);
+        }
+        this.line([[x0, -8.1, 3.5], [x1, -8.1, 3.5]], C.white, 0.1);
+        for (let x = x0; x <= x1; x += 3.8) this.line([[x, -8.1, 2.7], [x, -8.1, 3.5]], C.white, 0.08);
+        for (let i = 0; i < 4; i++) this.pennant(x0 + 2 + i * (x1 - x0 - 4) / 3, -14.5, 2.7, 3.4, [C.red, C.white, '#2b5fa8', C.yellow][i]);
+    },
+    // The finish tower by Mecanoo (2005): two rectangular volumes of different heights, glass to the water, zinc on the other sides.
+    // Below the jury on two floors, above them the speaker.
+    tower(goal) {
+        const [x0, x1] = TOWER.map(x => x + goal);
+        if (!this.seen(x0, x1 + 3)) return;
+        const windows = (a, b, y, z0, z1, n) => {
+            this.poly([[a, y, z0], [b, y, z0], [b, y, z1], [a, y, z1]], GLASS);
+            for (let i = 0; i <= n; i++) this.line([[a + (b - a) * i / n, y, z0], [a + (b - a) * i / n, y, z1]], ZINC_DARK, 0.09);
+        };
+        this.box(x0 + 2.4, x1, -13, -9, 4.4, 8, ZINC, ZINC_DARK, '#dbe2e5');       // the speaker
+        windows(x0 + 2.7, x1 - 0.3, -9, 5.5, 7.6, 3);
+        this.box(x0, x1, -13, -7.6, 0, 4.4, ZINC, ZINC_DARK, '#dbe2e5');           // the jury
+        windows(x0 + 0.3, x1 - 0.3, -7.6, 0.4, 2, 5);
+        windows(x0 + 0.3, x1 - 0.3, -7.6, 2.5, 4.1, 5);
+        for (const i of [1, 2, 4]) this.person(x0 + i * 1.3, -7.7, 2.3, i * 9);
+        this.person(x1 - 2, -9.1, 5.4, 77);
+        for (const d of [0.7, 1.5]) {           // loudspeakers
+            this.box(x0 + d, x0 + d + 0.5, -9, -8.4, 4.4, 5.2, C.ink, '#0b2028', '#33525c');
+        }
+        this.pennant(x1 - 0.4, -12.6, 8, 2.4, C.red);
+    },
+    // the big grandstand for the last metres
+    stand(x0, x1) {
+        if (!this.seen(x0, x1)) return;
+        for (let row = 5; row >= 0; row--) {
+            const y = -8 - row * 1.1, z = 0.6 + row * 0.7;
+            this.box(x0, x1, y - 1.1, y, 0, z, '#cfd8da', '#aab6ba', '#e3e9ea');
+            for (let x = x0 + 0.8; x < x1 - 0.4; x += 1.02) if (chance(x * 2.3 + row * 5) > 0.12) this.person(x, y - 0.5, z - 0.2, Math.round(x * 7) + row, 1);
+        }
+        for (let i = 0; i < 5; i++) this.pennant(x0 + i * (x1 - x0) / 4, -14.8, 4.5, 3, COATS[i]);
+    },
+    // a yellow square with black figures; the words lean with the sign
+    sign(x, y, z, size, words) {
+        const h = size / 2, g = this.g, [a, b] = this.at(x, y, z), [c, d] = this.at(x + 1, y, z);
+        this.poly([[x - h, y, z - h * 0.9], [x + h, y, z - h * 0.9], [x + h, y, z + h * 0.9], [x - h, y, z + h * 0.9]], C.yellow, C.ink);
+        g.save();
+        g.transform((c - a) / this.scale, (d - b) / this.scale, 0, 0.9, a, b);
+        g.font = `700 ${size * (String(words).length > 1 ? 0.5 : 0.95) * this.scale}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#111';
+        g.fillText(words, 0, size * 0.05 * this.scale);
+        g.restore();
+    },
+    // a cable over the water every 500 m, with a number above every lane
+    cables(goal) {
+        for (let x = goal % 500; x <= goal; x += 500) {
+            if (!this.seen(x - 10, x + 10)) continue;
+            const from = -3.3, to = NEAR + 0.8, high = y => 6.6 - 0.9 * Math.sin(Math.PI * (y - from) / (to - from));
+            for (const y of [from, to]) this.line([[x, y, 0], [x, y, 6.8]], '#e9eef0', 0.24);
+            this.line(Array.from({length: 13}, (_, i) => { const y = from + (to - from) * i / 12; return [x, y, high(y)]; }), C.ink, 0.07);
+            for (let lane = 0; lane < 6; lane++) {
+                const y = (lane + 0.5) * LANE, swing = this.still || !this.weather ? 0 : 0.03 * this.weather.speed * Math.sin(this.now * 2 + lane), z = high(y);
+                this.line([[x, y, z], [x + swing, y, z - 0.5]], C.ink, 0.07);
+                this.sign(x + swing, y, z - 1.2, 1.7, lane + 1);
+            }
+        }
+    },
+
+    // coaches ride along and shout; the first one has a megaphone
+    coaches(goal) {
+        const lead = clamp(this.camera - (this.w < 700 ? 2 : 6), -8, goal + 5);
+        this.riders = this.riders === null ? lead : this.riders + (lead - this.riders) * Math.min(1, this.dt * 1.2);
+        const moving = this.weather !== undefined && !this.still;
+        for (let i = 4; i >= 0; i--) {
+            const wander = moving ? Math.sin(this.now * 0.4 + i * 2) * 0.5 : 0;
+            const x = this.riders - i * 2.7 + wander, y = ROAD + (i % 2 ? 0.4 : -0.35), s = 1.25;
+            const high = this.deck(goal, x), p = (a, b) => [x + a * s, y, high + b * s], turn = x / 0.42 / s + i;
+            for (const wheel of [-0.55, 0.55]) {
+                const [cx, cy] = this.at(...p(wheel, 0.36)), g = this.g;
+                g.beginPath(); g.arc(cx, cy, 0.34 * s * this.scale, 0, 7); g.strokeStyle = C.ink; g.lineWidth = 0.08 * this.scale; g.stroke();
+            }
+            this.line([p(-0.55, 0.36), p(-0.25, 0.85), p(0.4, 0.85), p(0.55, 0.36)], COATS[(i + 2) % 6], 0.1);
+            this.line([p(-0.25, 0.85), p(0, 0.36), p(0.4, 0.85), p(0.45, 1.1)], COATS[(i + 2) % 6], 0.1);
+            for (const half of [0, Math.PI]) {
+                const fx = Math.cos(turn + half) * 0.17, fz = 0.36 - Math.sin(turn + half) * 0.17;
+                this.line([p(-0.28, 1), p(0.12 + fx * 0.6, 0.72 + (fz - 0.36) * 0.6), p(fx, fz)], C.ink, 0.17);
+            }
+            const coat = ['#e2412f', '#2b5fa8', '#f08a3c', '#14573a', '#ffffff'][i];
+            this.line([p(-0.28, 1.05), p(0, 1.6)], coat, 0.42);
+            this.line([p(0, 1.52), p(0.42, 1.15)], coat, 0.15);
+            this.dot(...p(0.08, 1.9), 0.27, C.skin[(i * 2 + 1) % 6]);
+            this.dot(...p(0.04, 1.98), 0.23, [C.white, C.ink, C.yellow, '#8a5a2c', C.red][i]);
+            if (i === 0) {
+                this.line([p(0, 1.55), p(0.35, 1.8)], coat, 0.15);
+                this.poly([p(0.3, 1.88), p(0.3, 1.74), p(0.8, 1.6), p(0.8, 2.02)], C.white, C.ink);
+                const shout = moving ? (this.now * 0.5) % 1 : 0.2;
+                if (shout < 0.35) for (const r of [1, 1.2]) this.line([p(r, 1.65), p(r + 0.08, 1.81), p(r, 1.97)], C.white, 0.08);
+            }
+        }
+    },
+
+    // ---- on the water ----
+    animals(boats, player, dt) {
+        for (const boat of boats) for (const a of boat.s.animals) {
+            if (a.hit || !this.seen(a.x)) continue;
+            const y = (boat.lane + 0.5) * LANE + a.side * 3.3, ahead = a.x - boat.s.distance;
+            const danger = boat === player && ahead < 26 && boat.s.willHit(a);
+            if (boat === player && ahead < 26 && boat.s.bladeAt - a.x < 3) {
+                const [cx, cy] = this.at(a.x, y), R = (danger ? 1.35 + (this.still ? 0 : 0.12 * Math.sin(this.now * 14)) : 1.15) * this.scale, g = this.g;
+                g.beginPath(); g.ellipse(cx, cy, R, R * 0.72, 0, 0, 7);
+                g.fillStyle = danger ? '#e2412f90' : '#ffffff30'; g.fill();
+                g.strokeStyle = danger ? C.white : '#ffffffb0'; g.lineWidth = Math.max(1.5, 0.1 * this.scale); g.stroke();
+                if (danger) this.text('!', a.x, y, 1.5, C.white, 1.9);
+            }
+            this.crabAt(a.x, y, 0, danger);
+        }
+        for (const d of this.ducks) {
+            if (!this.seen(d.x) || d.fly > 4) continue;
+            if (!d.fly && boats.some(b => Math.abs((b.lane + 0.5) * LANE - d.y) < 5 && d.x - b.s.distance < 7 && d.x - b.s.distance > -14)) { d.fly = 0.01; this.splash(d.x, d.y, 4); }
+            if (d.fly) { d.fly += dt; d.x += 9 * dt; d.y += (d.y < WIDE / 2 ? -3 : 3) * dt; d.z += 2.6 * dt; }
+            const bob = this.still || d.fly ? 0 : 0.04 * Math.sin(this.now * 2.5 + d.turn), z = d.z + bob, x = d.x + (d.fly || this.still ? 0 : 0.3 * Math.sin(this.now * 0.3 + d.turn));
+            if (d.fly) this.flat(x, d.y, 0.3, C.deep, 0.5);
+            this.line([[x - 0.32, d.y, z + 0.2], [x + 0.2, d.y, z + 0.16]], d.drake ? '#b9b4a8' : '#8a6a45', 0.34);
+            this.line([[x + 0.22, d.y, z + 0.2], [x + 0.3, d.y, z + 0.42]], d.drake ? C.white : '#8a6a45', 0.13);
+            this.dot(x + 0.32, d.y, z + 0.5, 0.15, d.drake ? '#1f7049' : '#6e5030');
+            this.line([[x + 0.42, d.y, z + 0.48], [x + 0.56, d.y, z + 0.46]], '#f0a020', 0.09);
+            if (d.fly) { const f = Math.sin(d.fly * 28) * 0.5; for (const side of [-1, 1]) this.line([[x, d.y, z + 0.25], [x - 0.15, d.y + side * 0.7, z + 0.25 + f]], '#6e5a48', 0.2); }
+        }
+    },
+    crabAt(x, y, z, angry) {
+        const t = this.still ? 0 : this.now, bob = 0.05 * Math.sin(t * 3 + x), snap = angry ? 0.12 * Math.abs(Math.sin(t * 12)) : 0.05;
+        const p = (a, b, c = 0) => [x + a, y + b, z + 0.12 + bob + c], shell = '#e8622c', dark = '#a83c17';
+        for (const side of [-1, 1]) {
+            for (const l of [-0.25, 0, 0.25]) this.line([p(side * 0.3, l), p(side * 0.62, l * 1.7 + 0.05 * Math.sin(t * 9 + l * 9)), p(side * 0.75, l * 2 + 0.12)], dark, 0.08);
+            const claw = p(side * 0.55, 0.38, 0.35);
+            this.line([p(side * 0.3, 0.25), p(side * 0.6, 0.35, 0.15), claw], dark, 0.12);
+            this.line([claw, [claw[0] - side * (0.05 + snap), claw[1], claw[2] + 0.3]], shell, 0.16);
+            this.line([claw, [claw[0] + side * (0.08 + snap), claw[1], claw[2] + 0.28]], shell, 0.16);
+        }
+        this.line([p(-0.22, 0), p(0.22, 0)], dark, 0.72);
+        this.line([p(-0.22, 0, 0.1), p(0.22, 0, 0.1)], shell, 0.62);
+        for (const side of [-1, 1]) { this.dot(...p(side * 0.16, 0.2, 0.4), 0.11, C.white); this.dot(...p(side * 0.16, 0.22, 0.4), 0.05, C.ink); }
+    },
+    // the umpire follows the race: red flag for a false start, white for a good one
+    umpire(boats, player, goal, flag, dt) {
+        const last = Math.min(...boats.map(b => b.s.distance)), left = this.camera - this.ox / this.scale / 0.94;
+        const target = Math.min(Math.max(last - 20, left + 6.5), goal - 6);
+        if (this.launch === null || this.launch === undefined) this.launch = target;
+        const before = this.launch;
+        this.launch += (target - this.launch) * Math.min(1, dt * 2.5);
+        const speed = dt ? (this.launch - before) / dt : 0, run = clamp(speed / 5, 0, 1), x = this.launch, y = 3 * LANE;
+        const bob = this.still ? 0 : 0.05 * Math.sin(this.now * 2.2) * (1 + 2 * (this.weather ? this.weather.chop : 0)), p = (a, b, c = 0) => [x + a, y + b, c + bob];
+        this.g.globalAlpha = 0.45 * run;
+        for (const side of [-1, 1]) this.line([p(3, side * 0.3), p(-3, side * 1.2), p(-10, side * 2.4)], C.foam, 0.22);
+        this.line([p(-3, 0), p(-9, 0)], C.foam, 0.7);
+        this.g.globalAlpha = 1;
+        const shape = [[3.6, 0], [2.6, 0.7], [1, 1], [-3, 1]], ring = z => [...shape.map(([a, b]) => p(a, b, z)), ...shape.map(([a, b]) => p(a, -b, z)).reverse()];
+        this.poly([...shape.map(([a, b]) => p(a, b, 0.9)), ...shape.map(([a, b]) => p(a * 0.96, b * 0.9, 0)).reverse()], '#c9d3d6');
+        this.poly([p(-3, -1, 0.9), p(-3, 1, 0.9), p(-2.9, 0.9, 0), p(-2.9, -0.9, 0)], '#aab6ba');
+        this.poly(ring(0.9), C.white);
+        this.poly([p(1.2, 0.75, 0.92), p(1.2, -0.75, 0.92), p(-2.7, -0.75, 0.92), p(-2.7, 0.75, 0.92)], '#7d6a4c');
+        this.line([p(3.2, 0.55, 0.62), p(1, 1, 0.6), p(-3, 1, 0.6)], '#e2412f', 0.14);
+        this.box(x - 3.5, x - 2.9, y - 0.3, y + 0.3, 0.3, 1.4, C.ink, '#0b2028', '#33525c');      // the engine
+        this.poly([p(1.2, -0.8, 0.9), p(1.2, 0.8, 0.9), p(0.8, 0.7, 1.9), p(0.8, -0.7, 1.9)], '#9fd3e6b0', C.white);
+        // the driver sits, the umpire stands in front
+        this.line([p(-1.6, 0, 1.2), p(-1.5, 0, 2)], '#2b5fa8', 0.62); this.dot(...p(-1.5, 0, 2.5), 0.32, C.skin[1]); this.dot(...p(-1.55, 0, 2.6), 0.28, C.white);
+        this.referee(x + 0.1, y, 0.9 + bob, flag);
+    },
+    referee(x, y, top, flag) {
+        const time = this.now, still = this.still;
+        for (const side of [-0.18, 0.18]) this.line([[x + side, y, top + 0.1], [x + side, y, top + 1.2]], '#d8cfb8', 0.3);
+        this.line([[x, y, top + 1.35], [x, y, top + 2.1]], C.ink, 0.72);
+        this.line([[x - 0.35, y, top + 2.2], [x - 0.6, y, top + 1.4]], C.ink, 0.24);
+        this.dot(x, y, top + 2.65, 0.36, C.skin[3]);
+        this.line([[x - 0.25, y, top + 2.88], [x + 0.25, y, top + 2.88]], C.white, 0.22);
+        // the arm: down with the flag rolled up, or waving above the head
+        const shoulder = [x + 0.35, y, top + 2.2];
+        const swing = flag ? (still ? 0.25 : 0.35 + Math.sin(time * 7) * 0.65) : 0;
+        const along = flag ? [Math.sin(swing), Math.cos(swing)] : [0.35, -0.94];
+        const at = d => [shoulder[0] + along[0] * d, y, shoulder[2] + along[1] * d];
+        const color = flag === 'red' ? C.red : C.white;
+        if (flag) {
+            // the cloth trails behind the swing
+            const trail = still ? 0.3 : -Math.cos(time * 7) * 0.5, side = still || Math.cos(time * 7) < 0 ? 1 : -1;
+            const a = at(0.95), b = at(2.1);
+            const cloth = p => [p[0] + side * 1.7, y, p[2] - 0.15 + trail * 0.4 * side];
+            const middle = (p, dz) => [p[0] + side * 0.85, y, p[2] + dz];
+            this.poly([a, middle(a, 0.15), cloth(a), cloth(b), middle(b, 0.15), b], color, C.ink);
+        }
+        this.line([at(0.7), at(2.1)], flag ? C.wood : C.red, flag ? 0.1 : 0.2);
+        this.line([shoulder, at(0.85)], C.ink, 0.24);
+    },
+
+    // ---- in front of and above the boats ----
+    nearBank() {
+        const a = this.from - 20, b = this.to + 20;
+        this.poly([[a, NEAR], [b, NEAR], [b, NEAR + 40], [a, NEAR + 40]], C.bank);
+        for (let i = Math.floor(a / 1.1); i < b / 1.1; i++) {
+            const r = chance(i * 7.7), x = i * 1.1 + r;
+            if (r > 0.35) this.line([[x, NEAR, 0], [x + 0.15, NEAR, 0.9 + r * 0.9]], r > 0.7 ? '#a9b85a' : '#5f8a3e', 0.1);
+        }
+    },
+    // The white double drawbridge that carries the cycle road over a side ditch, a couple of hundred metres
+    // before the finish. front: what stands between the riders and you.
+    deck(goal, x) { return 1.1 * smooth(1 - Math.abs(x - goal - BRIDGE) / 13); },
+    drawbridge(goal, front) {
+        const x0 = goal + BRIDGE, side = ROAD + (front ? 1.15 : -1.15), at = x => this.deck(goal, x);
+        if (!this.seen(x0 - 14, x0 + 14)) return;
+        const xs = Array.from({length: 13}, (_, i) => x0 - 12 + i * 2), white = '#fbfaf5', grey = '#cfd0c8';
+        if (!front) {
+            this.poly([[x0 - 4.6, EDGE, 0], [x0 + 4.6, EDGE, 0], [x0 + 4.6, EDGE - 60, 0], [x0 - 4.6, EDGE - 60, 0]], C.water);
+            for (const d of [-4.6, 4.6]) this.line([[x0 + d, EDGE, 0], [x0 + d, EDGE - 40, 0]], '#6b8f45', 0.3);
+            this.poly([...xs.map(x => [x, ROAD - 1.15, at(x)]), ...xs.map(x => [x, ROAD + 1.15, at(x)]).reverse()], '#b9ab8c');
+            this.line([[x0, ROAD - 1.1, at(x0)], [x0, ROAD + 1.1, at(x0)]], '#6b6350', 0.08);
+        } else {
+            for (const d of [-4, 4]) this.line([[x0 + d, side, -0.1], [x0 + d, side, at(x0 + d)]], '#4a463c', 0.5);
+            this.line(xs.slice(3, 10).map(x => [x, side, at(x) - 0.15]), '#4a463c', 0.3);
+        }
+        // the railing
+        for (const h of [0.55, 1]) this.line(xs.map(x => [x, side, at(x) + h]), white, 0.13);
+        for (const x of xs) this.line([[x, side, at(x)], [x, side, at(x) + 1]], white, 0.15);
+        // on each bank a gate with a balance on top, and the chains that lift the deck
+        for (const d of [-1, 1]) {
+            const x = x0 + d * 4, z = at(x), top = z + 4.4, tip = [x0 + d * 0.7, side, top + 0.75], tail = [x + d * 3.4, side, top - 0.45];
+            this.line([[x, side, z], [x, side, top]], white, 0.36);
+            this.line([[x + d * 3, side, at(x + d * 3) + 0.1], [x, side, z + 3]], grey, 0.07);
+            if (front) {
+                // the arch between the two posts
+                const arch = Array.from({length: 9}, (_, i) => { const a = Math.PI * i / 8; return [x, ROAD - 0.95 * Math.cos(a), z + 2.5 + 1.1 * Math.sin(a)]; });
+                this.poly([[x, ROAD - 1.15, z + 2.4], ...arch, [x, ROAD + 1.15, z + 2.4], [x, ROAD + 1.15, top], [x, ROAD - 1.15, top]], white);
+                this.poly([[tail[0], ROAD - 1.3, tail[2]], [tail[0], ROAD + 1.3, tail[2]], [tail[0] - d * 1.3, ROAD + 1.3, tail[2] + 0.22], [tail[0] - d * 1.3, ROAD - 1.3, tail[2] + 0.22]], grey, C.ink);
+            }
+            this.line([tail, tip], white, 0.3);
+            this.line([tip, [tip[0], side, at(tip[0])]], '#4a463c', 0.06);
+        }
+    },
+    birds() {
+        const t = this.still ? 3 : this.now;
+        const bird = (x, y, z, size, color, beat, neck) => {
+            const f = this.still ? 0.2 : Math.sin(beat) * 0.55;
+            this.flat(x, y, 0.3 * size, C.ink, 0.18);
+            const at = (a, b, c) => [x + a * size, y + b * size, z + c * size];
+            this.line([at(-0.35, 0, 0), at(0.25, 0, 0.04)], color, 0.26 * size);
+            if (neck) { this.line([at(0.25, 0, 0.04), at(0.75, 0, 0.1)], C.ink, 0.12 * size); this.dot(...at(0.8, 0, 0.11), 0.1 * size, C.ink); }
+            // wings bent at the elbow, swept back
+            for (const side of [-1, 1]) this.poly([at(0.22, 0, 0.05), at(0.3, side * 0.6, 0.12 + f * 0.7), at(-0.35, side * 1.45, f), at(-0.12, side * 0.55, 0.08 + f * 0.6), at(-0.22, 0, 0.05)], color);
+        };
+        // geese in a V now and then, and two gulls that hang around
+        const pass = (t * 7) % 210, gx = this.camera - 45 + pass - 20;
+        if (pass < 130) for (let i = 0; i < 7; i++) {
+            const side = i % 2 ? 1 : -1, k = Math.ceil(i / 2);
+            bird(gx - k * 1.9, 13 + side * k * 1.7 + pass * 0.05, 9, 1.15, '#5b4c40', t * 7 - k, true);
+        }
+        for (const i of [0, 1]) bird(this.camera + Math.sin(t * 0.23 + i * 2.5) * 17, 9 + 20 * i + Math.sin(t * 0.31 + i) * 6, 6 + Math.sin(t * 0.5 + i), 0.85, C.white, t * (4 + i));
+    }
+});
+})();

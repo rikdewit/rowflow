@@ -40,6 +40,7 @@ function hub(note = '') {
     show('hub', `${status()}<div class="room">${Art.shed(game)}</div>
         <div class="desk"><section class="race"><h2>${race.name}</h2><p>${race.distance} m against ${race.rivals.map(r => r[0]).join(', ')}. First prize ${race.pay[0]} coins.</p>
             <p>${note || (none ? 'Your week is full. Time to race.' : game.tired > 60 ? 'You are very tired. Rest before you race, or you start with empty arms and legs.' : 'Use your week well, then race.')}</p>
+            <div class="choice" role="group" aria-label="Difficulty">${Object.entries(Course.LEVELS).map(([k, l]) => `<button type="button" data-level="${k}" aria-pressed="${regatta.level === k}">${l.name}</button>`).join('')}</div>
             <button class="go" data-do="race">Go to the race</button>
             <div class="two"><button data-do="test">Test row</button><button data-do="boat">Your boat</button></div></section>
         <section class="acts"><h2>This week</h2>${act('erg', 'Erg', 'A bit of everything')}${act('gym', 'Weights', 'Legs, back or arms')}${act('cardio', 'Run', 'Stamina')}${act('job', 'Repair job', 'Earns coins')}${act('rest', 'Rest', 'Less tired')}</section>
@@ -49,9 +50,8 @@ function hub(note = '') {
 // the same explanation as in the quick race menu
 function help() {
     const from = document.querySelector('.card.menu');
-    show('help', `<section class="paper middle"><h1>How to row</h1><div class="choice" role="group" aria-label="Controls">${from.querySelector('[data-controls-choice]').parentNode.innerHTML}</div><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
+    show('help', `<section class="paper middle"><h1>How to row</h1><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
         <button class="go" data-do="hub">Back to the shed</button></section>`);
-    regatta.markChoices();
 }
 
 // ---- the mirror: what your rower looks like ----
@@ -268,7 +268,7 @@ function config(more) {
 function race() {
     const r = Career.RACES[game.race]; let ended = false, note = '';
     regatta.race(config({distance: r.distance,
-        rivals: r.rivals.map(([name, level, error]) => ({...people[name], name, error, params: Career.rivalParams(level), beam: BEAM.wide})),
+        rivals: r.rivals.map(([name, level, error]) => ({...people[name], name, error, params: Career.rivalParams(Math.max(0, level + Course.LEVELS[regatta.level].career)), beam: BEAM.wide})),
         onResult(result) {
             ended = true;
             const o = Career.finishRace(game, result); save();

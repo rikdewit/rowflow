@@ -26,7 +26,7 @@ const CATALOG = {
         name: 'Oars',
         spoon: {name: 'Wooden spoons', price: 0, good: 'Come out of the water clean', bad: 'Small blades slip sooner',
             set: p => { p.GRIP = p.GRIP.map(g => g * 0.95); p.HOLDS = p.HOLDS.map(h => h * 0.95); p.WASH *= 0.6; }},
-        macon: {name: 'Slim blades', price: 110, good: 'Kind to back and arms', bad: 'Less bite with Z, X and C',
+        macon: {name: 'Slim blades', price: 110, good: 'Kind to back and arms', bad: 'Pushing gives a bit less',
             set: p => { p.FOCUS_COST = scale(p.FOCUS_COST, 0.85); p.FOCUS = scale(p.FOCUS, 0.97); }},
         cleaver: {name: 'Big blades', price: 220, good: 'Grip the water, hard to tear loose', bad: 'Drag water if you let go badly',
             set: p => { p.GRIP = p.GRIP.map(g => g * 1.14); p.HOLDS = p.HOLDS.map(h => h * 1.1); p.WASH *= 1.4; }}
@@ -37,7 +37,7 @@ const GEARING = {
     light: {name: 'Light', good: 'Quick strokes, easy on the body', bad: 'Less boat per stroke at speed',
         set: p => { p.GEAR *= 1.03; p.FOCUS_COST = scale(p.FOCUS_COST, 0.9); }},
     middle: {name: 'Middle', good: 'Balanced', bad: 'No special strength', set: () => {}},
-    heavy: {name: 'Heavy', good: 'More boat per stroke', bad: 'Z, X and C tire you faster',
+    heavy: {name: 'Heavy', good: 'More boat per stroke', bad: 'Pushing tires you faster',
         set: p => { p.GEAR *= 0.97; p.FOCUS_COST = scale(p.FOCUS_COST, 1.08); }}
 };
 const scale = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * f]));
