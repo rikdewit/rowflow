@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A single sculls rowing race game played with only the space bar: hold to put the blades in the water, let go to take them out. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
+<meta name="claude:search" content="A single sculls rowing race game played with the space bar and a tap key: hold to put the blades in the water, tap for power, let go to take them out. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
 </head>
@@ -17,8 +17,9 @@
 
     <section class="card menu">
       <h1>Rowflow regatta</h1>
-      <p><b>Hold space</b> to put the blades in and drive. <b>Let go</b> when your hands reach your body. Catch again the moment you are fully forward.</p>
-      <p>Catch a little sooner each stroke to raise the rate, wait to lower it. Legs, back and arms tire separately.</p>
+      <p><b>Hold space</b> to catch and drive. <b>Let go</b> when the hands reach the body. Catch again the moment the rower is fully forward.</p>
+      <p>While holding, <b>tap any other key</b> for power: faster taps push harder, even taps are more efficient. The part that works lights up: legs, then back, then arms.</p>
+      <p>On a phone, hold one thumb and tap with the other.</p>
       <div class="choice" role="group" aria-label="Distance">
         <button data-distance="500">500 m</button><button data-distance="1000">1000 m</button><button data-distance="2000">2000 m</button>
       </div>
@@ -42,13 +43,10 @@
       <div><dt>Time</dt><dd id="time"></dd></div>
       <div><dt>Place</dt><dd id="place"></dd></div>
       <div><dt>Rate</dt><dd id="rate"></dd></div>
+      <div><dt>Power</dt><dd id="power"></dd></div>
       <div><dt>Per 500 m</dt><dd id="split"></dd></div>
       <div><dt>Drive : recovery</dt><dd id="ratio"></dd></div>
     </dl>
-    <div class="stroke">
-      <div id="gauge"><i id="hands"></i></div>
-      <div class="ends"><span>Catch: press</span><span>Release: let go</span></div>
-    </div>
     <div class="body">
       <label>Legs</label><div class="bar"><i id="legs"></i></div>
       <label>Back</label><div class="bar"><i id="back"></i></div>

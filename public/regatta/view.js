@@ -3,8 +3,8 @@
 (function() {
 const {clamp, smooth} = Rowing;
 
-const LANE = 7.2;            // narrower than the real 12.5-13.5 m, so all six boats fit
-const BOAT = 1.4;            // boats drawn larger than life
+const LANE = 7.7;            // narrower than the real 12.5-13.5 m, so all six boats fit
+const BOAT = 1.7;            // boats drawn larger than life
 const YAW = 20 * Math.PI / 180, PITCH = 40 * Math.PI / 180;
 const X = [Math.cos(YAW), -Math.sin(YAW) * Math.sin(PITCH)];
 const Y = [Math.sin(YAW), Math.cos(YAW) * Math.sin(PITCH)];
@@ -31,7 +31,7 @@ class View {
         this.canvas.height = Math.round(box.height * ratio);
         this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
         // six lanes and a strip of the far bank always fit in the height
-        this.scale = Math.max(8, this.h / (6 * LANE * Y[1] + 8));
+        this.scale = Math.max(8, this.h / (6 * LANE * Y[1] + 6.5));
     }
 
     at(x, y, z = 0) {
@@ -78,8 +78,8 @@ class View {
         const target = player.s.distance + clamp(others * 0.7, -8, 8);
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
-        this.ox = this.w * (this.w < 700 ? 0.5 : 0.52);
-        this.oy = this.h * 0.5 + 2.2 * this.scale;
+        this.ox = this.w * (this.w < 700 ? 0.68 : 0.52);
+        this.oy = this.h * 0.5 + 1.7 * this.scale;
         this.from = this.camera - this.w / this.scale * 0.75 - 12;
         this.to = this.camera + this.w / this.scale * 0.75 + 12;
 
@@ -151,7 +151,7 @@ class View {
         if (this.from < 5) {
             for (let k = 0; k < 6; k++) {
                 const y = (k + 0.5) * LANE;
-                this.poly([[-22, y - 0.8], [-10.5, y - 0.8], [-10.5, y + 0.8], [-22, y + 0.8]], C.wood);
+                this.poly([[-24, y - 0.9], [-12.8, y - 0.9], [-12.8, y + 0.9], [-24, y + 0.9]], C.wood);
             }
         }
         this.g.setLineDash([this.scale * 0.8, this.scale * 0.5]);
@@ -213,13 +213,16 @@ class View {
         const inWater = s.phase === 'drive';
         const sit = 0.42, rig = 0.82, gate = 0.42;
         const bladeZ = inWater ? -0.04 : s.phase === 'ready' ? 0.02 : 0.3;
+        // the shaft bends under load, so the blade trails the handle
+        const bent = angle + (inWater ? 0.22 * s.push : 0);
         const oars = [-1, 1].map(side => {
             const px = 0, py = side * rig, z = gate;
             return {side,
                 pin: [px, py, z],
                 hand: [px - 0.84 * Math.sin(angle), py - side * 0.84 * Math.cos(angle) + side * 0.12, z + (inWater ? 0.12 : 0.02)],
-                blade: [px + 1.95 * Math.sin(angle), py + side * 1.95 * Math.cos(angle), bladeZ],
-                neck: [px + 1.5 * Math.sin(angle), py + side * 1.5 * Math.cos(angle), bladeZ + 0.1]};
+                mid: [px + 0.8 * Math.sin(angle), py + side * 0.8 * Math.cos(angle), z + (bladeZ - z) * 0.45],
+                blade: [px + 1.95 * Math.sin(bent), py + side * 1.95 * Math.cos(bent), bladeZ],
+                neck: [px + 1.5 * Math.sin(bent), py + side * 1.5 * Math.cos(bent), bladeZ + 0.1]};
         });
 
         // things that happen at the catch and the release
@@ -256,7 +259,7 @@ class View {
 
         const oar = o => {
             this.line([p(0.25, o.side * 0.25, 0.25), p(...o.pin), p(-0.45, o.side * 0.25, 0.25)], '#d5dde0', 0.07);
-            this.line([p(...o.hand), p(...o.pin), p(...o.neck)], '#20262a', 0.09);
+            this.line([p(...o.hand), p(...o.pin), p(...o.mid), p(...o.neck)], '#20262a', 0.09);
             // feathered on the recovery, square in the water
             this.line([p(...o.neck), p(...o.blade)], b.blade, inWater ? 0.2 : 0.32);
         };
@@ -274,19 +277,22 @@ class View {
         const bend = Math.sqrt(Math.max(0, 0.69 * 0.69 - reach * reach / 4));
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
+        // the part of the body that is working lights up with the power it gives
+        const lit = (color, on) => inWater && on ? this.mix(color, '#fff36b', clamp(s.push, 0, 1) * 0.85) : color;
+        const legsOn = s.legs < 1, backOn = s.legs > 0.72 && s.back < 1, armsOn = s.back > 0.72 && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];
             const mid = [(sh[0] + o.hand[0]) / 2 + 0.24 * s.arms, (sh[1] + o.hand[1]) / 2 + o.side * 0.14 * s.arms,
                 (sh[2] + o.hand[2]) / 2 - 0.05];
-            this.line([p(...sh), p(...mid), p(...o.hand)], flushed, 0.14);
+            this.line([p(...sh), p(...mid), p(...o.hand)], lit(flushed, armsOn), 0.16);
         };
         arm(oars[0]);
         for (const side of [-1, 1]) {
             const w = v => p(v[0], side * 0.11, v[2]);
-            this.line([w(hip), w(knee)], b.suit, 0.2);
-            this.line([w(knee), w(foot)], flushed, 0.15);
+            this.line([w(hip), w(knee)], lit(b.suit, legsOn), 0.22);
+            this.line([w(knee), w(foot)], lit(flushed, legsOn), 0.17);
         }
-        this.line([p(...hip), p(...shoulder)], b.suit, 0.42);
+        this.line([p(...hip), p(...shoulder)], lit(b.suit, backOn), 0.44);
         this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], b.trim, 0.12);
         const head = [shoulder[0] + Math.sin(lean) * 0.2 - 0.03, 0, shoulder[2] + 0.25 - slump * 0.6];
         this.dot(...p(...head), 0.23, flushed);
@@ -301,12 +307,12 @@ class View {
         this.text(b.name, ...p(-4.6, 0.12), 'rgba(255,255,255,.92)', 0.95, 'right');
         if (b.call && (b.callAge += dt) < 0.9) {
             this.g.globalAlpha = 1 - smooth((b.callAge - 0.5) / 0.4);
-            this.text(b.call, ...p(0, 0, 2.1 + b.callAge * 0.5), C.white, 1.15);
+            this.text(b.call, ...p(0, 0, 2.3 + b.callAge * 0.4), C.white, 1.15);
             this.g.globalAlpha = 1;
         }
     }
     mix(a, b, t) {
-        const c = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+        const c = h => h[0] === '#' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).map(Number);
         const p = c(a), q = c(b);
         return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t))})`;
     }

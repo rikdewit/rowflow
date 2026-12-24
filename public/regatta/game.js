@@ -1,17 +1,18 @@
 // The race: input, computer crews, start, result and the panel under the course.
 {
-const {Sculler, Crew, PARTS, clamp} = Rowing, C = RegattaColors;
+const {P, Sculler, Crew, PARTS, clamp} = Rowing, C = RegattaColors;
 const $ = id => document.getElementById(id);
+const FULL_STROKE = P.FORCE * P.LENGTH;   // J, a whole stroke at power 1
 const STEP = 1 / 120, PLAYER_LANE = 3;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// plan: how each rower divides the race, as [part of the race, stroke rate]
+// plan: how each rower divides the race, as [part of the race, stroke rate, taps per second]
 const RIVALS = [
-    {name: 'Vos', plan: [[0, 42], [0.35, 34], [0.8, 36]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
-    {name: 'Lindqvist', plan: [[0, 34], [0.1, 32]], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
-    {name: 'Okafor', plan: [[0, 36], [0.12, 30], [0.65, 38]], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
-    {name: 'Moreau', plan: [[0, 38], [0.12, 33], [0.75, 37]], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
-    {name: 'Tanaka', plan: [[0, 40], [0.15, 32], [0.45, 35], [0.55, 32], [0.85, 39]], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
+    {name: 'Vos', plan: [[0, 42, 6], [0.35, 34, 4], [0.8, 36, 4]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
+    {name: 'Lindqvist', plan: [[0, 36, 5], [0.08, 33, 4.5]], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
+    {name: 'Okafor', plan: [[0, 38, 5], [0.1, 31, 4], [0.65, 37, 6]], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
+    {name: 'Moreau', plan: [[0, 40, 5.5], [0.1, 33, 4.5], [0.75, 36, 5.5]], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
+    {name: 'Tanaka', plan: [[0, 40, 5.5], [0.12, 32, 4.5], [0.45, 35, 6], [0.55, 32, 4], [0.85, 38, 6]], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
 ];
 const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032]};
 
@@ -57,6 +58,7 @@ function press() {
     if (!player.s.takeCatch()) return;
     const e = player.s.stroke.catchError;
     if (first) say('Go!');
+    else if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
     else say(player.s.stroke.catchScore > 0.93 ? 'Clean catch' : e < 0 ? 'Early catch' : 'Late catch');
 }
 function lift() {
@@ -67,17 +69,27 @@ function lift() {
     say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : s.releaseError > 0.28 ? 'Crab!' : 'Released late');
 }
 
+// any other key taps for power
+const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
+    if (isTap(e) && held && state === 'race') { e.preventDefault(); if (!e.repeat) player.s.tap(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (!e.repeat) press();
 });
 addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); lift(); } });
-// on a phone: hold and lift your thumb anywhere on the course
-$('course').addEventListener('pointerdown', e => { e.preventDefault(); press(); });
-addEventListener('pointerup', lift);
-addEventListener('pointercancel', lift);
+// on a phone: hold one thumb on the course, tap with the other
+let thumb = null;
+$('course').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (thumb !== null) return void player.s.tap();
+    thumb = e.pointerId;
+    press();
+});
+for (const type of ['pointerup', 'pointercancel']) {
+    addEventListener(type, e => { if (e.pointerId === thumb) { thumb = null; lift(); } });
+}
 addEventListener('blur', lift);
 $('course').addEventListener('contextmenu', e => e.preventDefault());
 
@@ -116,11 +128,7 @@ function panel() {
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
     }
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
-    // the gauge: left is the catch, right is the finish, like the hands of the rower
-    // on the way forward it moves at an even speed, so you can time the catch
-    const hands = s.phase === 'recovery' ? (stroke.start + stroke.length) * (1 - s.slide) : s.handle;
-    $('hands').style.left = (hands * 100) + '%';
-    $('gauge').dataset.phase = s.phase;
+    $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.push * 100) + '%';
     for (const b of boats) {
         const dot = $('dot' + b.lane);
         dot.style.left = clamp(b.s.distance / distance, 0, 1) * 100 + '%';
@@ -154,6 +162,8 @@ function showResult() {
         ['Clean catches', Math.round(100 * strokes.filter(x => x.catchScore > 0.93).length / n) + '%, on average ' + ms(x => x.catchError)],
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
+        ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
+        ['Tapping', mean(x => x.taps) < 0.5 ? 'none' : `${mean(x => x.taps).toFixed(1)} per stroke, ${Math.round(100 * mean(x => x.tapScore))}% even`],
         ['Stroke rate', `${Math.round(half[0])} first half, ${Math.round(half[1])} second half`],
         ['Left in legs, back, arms', PARTS.map(p => Math.round(100 * s.fresh(p)) + '%').join(', ')]
     ];

@@ -34,26 +34,17 @@ ol .you{background:var(--yellow);font-weight:700}
 #report{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 6px;border-top:2px solid var(--ink);padding-top:8px}
 dt{font-weight:500}dd{margin:0;font-weight:600}
 #report dd{text-align:right}
-.panel{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding:12px 20px;background:var(--ink);color:#fff}
+.panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;padding:9px 20px;background:var(--ink);color:#fff}
 .numbers{display:flex;justify-content:space-between;gap:12px;margin:0}
 .numbers dt{font-size:15px;opacity:.8;white-space:nowrap}
 .numbers dd{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
-#gauge{position:relative;height:22px;border-radius:11px;background:#ffffff30;margin:0 13px}
-#gauge::before,#gauge::after{content:"";position:absolute;top:-4px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:3px solid #fff}
-#gauge::before{left:0}#gauge::after{left:100%}
-#gauge[data-phase=recovery]::before,#gauge[data-phase=drive]::after{border-color:var(--yellow)}
-#hands{position:absolute;top:0;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff}
-#gauge[data-phase=drive] #hands{background:var(--yellow)}
-.ends{display:flex;justify-content:space-between;margin-top:8px;font-size:16px}
-.body{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:center;font-size:15px;line-height:1.2}
+.body{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 10px;align-items:center;font-size:15px;line-height:1.2}
 .bar{height:10px;background:#ffffff30;border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%;background:#7fd08a}
 .bar i[data-low=true]{background:var(--red)}
 .flow i{background:#8fdcec}
 @media(max-width:800px){
   .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px}
-  .stroke{order:-1;padding-top:4px}
-  .numbers dd{font-size:21px}.numbers dt{font-size:13px}
-  .body{grid-template-columns:auto 1fr auto 1fr}
+  .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:14px 16px;font-size:17px}h1{font-size:30px}h2{font-size:25px}
 }

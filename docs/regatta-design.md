@@ -1,7 +1,7 @@
-# Regatta: how real rowing became a one-button game
+# Regatta: how real rowing became a two-key game
 
 Play it at `/regatta/`. Hold space: blades in (catch and drive). Let go: blades out (release).
-Everything else follows from those two moments. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
+Tap any other key while holding: power. Everything else follows from that. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
 
 The research figures come from abstracts and search summaries of the papers below; the full papers
 have not been read. Numbers marked *tuned* were chosen for play, not taken from a source.
@@ -21,23 +21,40 @@ have not been read. Numbers marked *tuned* were chosen for play, not taken from 
 | Pacing | Fast-slow-slow-fast is usual; medal winners row more evenly | Even or slightly fast start wins; going all out from the start costs about 3 s over 500 m |
 | Course | Six lanes, buoys about every 10 m, a different colour in the first 100 m, red in the last 250 m | Same, with narrower lanes so that all boats fit |
 
+## Mechanics and the numbers to tweak
+
+All numbers are in `P` at the top of `sim.js`.
+
+- **Drive order.** Legs first; the back joins at 72% of the leg drive, the arms at 72% of the back swing.
+  `TRAVEL` is each part's share of the stroke length, `STRENGTH` its force.
+- **Power.** Each tap adds `TAP`, and power fades with `TAP_FADE`. Without tapping, `IDLE` force remains.
+  Above `HARD_FROM` the muscles get less economical (`HARD_COST`). Power goes to the part that is moving.
+- **Fatigue.** Each part has its own reserve (`RESERVE` x `WORK`). Work above `CRITICAL` x `WORK` drains it, work
+  below refills it at half speed. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
+- **Flow.** Average of the last strokes: catch and release timing, times 0.7 to 1 for how even the taps are.
+  It sets the grip of the blades between the two `GRIP` values.
+- **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
+- **Start.** The first stroke starts at half slide. In a boat lying still, crouched legs are nearly stuck (`CROUCH`)
+  and a blade far from square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and
+  full length wins. Nothing in the code rewards short strokes as such.
+
 ## Reading the other boats
+
+- The part of the body that is working lights up with its power, and the oars bend.
 
 - Skin gets redder, sweat flies and the back slumps as the reserves drain.
 - Puddles: the distance between them is the length of run per stroke; big and clear means a good stroke.
 - Splashes at the catch or release mean bad timing.
 - Oar angle and body show the stroke length and rate directly.
 
-The computer crews have the same body, the same rules and the same two actions. They only differ in timing
+The computer crews have the same body, the same rules and the same three actions. They only differ in timing
 error and race plan.
 
 ## Choices still open
 
-1. **Drive power.** Now every drive is full pressure. Option: the first moments of the hold set the pressure.
-2. **Start strokes.** Now only the first is short. Option: reward the real half, three-quarter, full sequence.
-3. **Conditions.** Head, tail and cross wind; waves that move the timing.
-4. **Balance and steering.** Option: uneven timing makes the boat roll and drift towards the buoys.
-5. **Rower types.** Strong legs, big engine or fast sprinter, with training between races.
+1. **Conditions.** Head, tail and cross wind; waves that move the timing.
+2. **Balance and steering.** Option: uneven timing makes the boat roll and drift towards the buoys.
+3. **Rower types.** Strong legs, big engine or fast sprinter, with training between races.
 
 ## Sources
 
