@@ -389,7 +389,7 @@ class View {
         // the part of the body that is working lights up with the power it gives
         const focused = part => s.held[part] && s.stroke.pressed[part] > 0.3;   // Z, X or C, held and started in time
         const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
-        const legsOn = s.legs < 1, backOn = s.legs > 0.72 && s.back < 1, armsOn = s.back > 0.72 && s.arms < 1;
+        const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];
             const mid = [(sh[0] + o.hand[0]) / 2 + 0.24 * s.arms, (sh[1] + o.hand[1]) / 2 + o.side * 0.14 * s.arms,

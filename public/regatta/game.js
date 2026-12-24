@@ -8,7 +8,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, focus: z legs, x back, c arms]
 const RIVALS = [
-    {name: 'Vos', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 39, 'zxc'], [0.25, 34, ''], [0.8, 36, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418', skin: '#c98a5e'},   // flies and tries to hold on
+    {name: 'Vos', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 39, 'zxc'], [0.17, 34, ''], [0.85, 36, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418', skin: '#c98a5e'},   // flies and tries to hold on
     {name: 'Lindqvist', plan: [[0, 36, 'c'], [0.08, 35, ''], [0.88, 36, 'c']], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a', skin: '#8a5a3c'},            // even all the way
     {name: 'Okafor', plan: [[0, 36, 'x'], [0.06, 34, ''], [0.8, 38, 'zxc']], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512', skin: '#e8b48c'},   // waits for the sprint
     {name: 'Moreau', plan: [[0, 36, 'xc'], [0.1, 34, 'z'], [0.87, 36, 'xc']], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a', skin: '#6e4530'},  // the textbook

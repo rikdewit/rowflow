@@ -13,10 +13,11 @@ const P = {
     LENGTH: 1.55,                 // m the handle travels in a full stroke
     FORCE: 640,                   // N on the handles when fresh, at power 1
     GRIP: [75, 175],              // how well the blades hold the water, without and with flow
-    TRAVEL: {legs: 0.40, back: 0.33, arms: 0.27},    // part of the handle travel
+    TRAVEL: {legs: 0.36, back: 0.30, arms: 0.34},    // part of the handle travel
     STRENGTH: {legs: 1.12, back: 0.90, arms: 0.78},
-    WORK: {legs: 0.45, back: 0.32, arms: 0.23},      // part of the work: TRAVEL x STRENGTH
-    JOIN: 0.72,                   // the back joins at this part of the leg drive, the arms at this part of the back swing
+    WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
+    JOIN: 0.72,                   // the back joins at this part of the leg drive
+    JOIN_ARMS: 0.55,              // the arms join at this part of the back swing
     ANGLE: [62, -42],             // degrees of the oar at the catch and at the finish
     LIFT_SPEED: 4.5,               // m/s where the blade works fully as a wing
     LIFT: 0.65,                   // how much of the lost angle that wing gives back
@@ -38,7 +39,7 @@ const P = {
     DIP: 1.5,                     // how much a drop in pressure costs the lift
     PRESSURE: 0.75,               // force of a normal stroke, as part of FORCE
     FOCUS: {legs: 0.50, back: 0.65, arms: 0.85},     // extra strength when you focus on that part
-    FOCUS_COST: {legs: 0.40, back: 0.70, arms: 0.70},  // extra energy for the same work; every press pays for the whole stroke
+    FOCUS_COST: {legs: 0.40, back: 0.50, arms: 0.50},  // extra energy for the same work; every press pays for the whole stroke
     LIFTED: {back: [0.55, 1.45], arms: [0.55, 1.45]},   // what focus gives: hull low in the water, hull fully lifted
     BITE: 0.8,                    // extra effect of back and arms in a slow boat at a high rate
     BITE_HOLD: 0.9,               // how much better the water holds then: back and arms pull with the oars nearly square
@@ -47,11 +48,11 @@ const P = {
     FOCUS_NEEDS: 0.7,             // part of the reserve it takes; below that the extra fades away
     FOCUS_EARLY: 0.25,            // how far before its turn a part can be pressed; earlier hardly helps
     TANK: {legs: 0.50, back: 0.29, arms: 0.21},      // each part's share of the reserve
-    SUPPLY: {legs: 371, back: 212, arms: 144},       // W every part gets back all the time; what it uses comes off that
+    SUPPLY: {legs: 295, back: 168, arms: 140},       // W every part gets back all the time; what it uses comes off that
     MOVE: {legs: 0.7, back: 0.2, arms: 0.1},        // who pays for moving the body up and down the slide
-    MOVE_COST: 250,               // W for that at rate 34; it grows with the cube of the rate
+    MOVE_COST: 200,               // W for that at rate 34; it grows with the cube of the rate
     SLIDE: {legs: 0.55, back: 0.20, arms: 0.02},     // m the rower's mass moves
-    RESERVE: {250: 5500, 500: 9000, 1000: 14000, 2000: 21000},  // J that can be spent above the supply
+    RESERVE: {250: 11000, 500: 18000, 1000: 28000, 2000: 42000},  // J that can be spent above the supply
     TIRED_FROM: 0.45,             // part of the reserve where strength starts to drop
     EMPTY: 0.52,                  // strength that is left with nothing in reserve
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
@@ -66,7 +67,7 @@ const P = {
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer
     CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
     CRAB_ARMS: 3,                 // extra risk when the arms are more tired than legs and back
-    CRAB_EMPTY: [0.4, 0.25],      // chance of a crab when focusing on empty arms, and the reserve where that risk is gone
+    CRAB_EMPTY: [0.4, 0.2],      // chance of a crab when focusing on empty arms, and the reserve where that risk is gone
     CRAB_SLOW: 3.2,               // s to get the oar back without help
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
@@ -166,7 +167,7 @@ class Sculler {
     focus(part) {
         if (this.phase === 'crab') { this.crab.freed += this.p.CRAB_TAP; return 1; }
         if (this.phase !== 'drive' || part in this.stroke.pressed || this[part] >= 1) return null;
-        const early = part === 'legs' ? 0 : part === 'back' ? this.p.JOIN - this.legs : this.p.JOIN - this.back + (1 - this.legs);
+        const early = part === 'legs' ? 0 : part === 'back' ? this.p.JOIN - this.legs : this.p.JOIN_ARMS - this.back;
         const score = Math.exp(-Math.pow(Math.max(0, early) / this.p.FOCUS_EARLY, 2));
         this.stroke.pressed[part] = score;
         // for the lift the press must not be late either
@@ -188,9 +189,11 @@ class Sculler {
         for (const part of PARTS) this.unfocus(part);
     }
     engage() {
-        const s = this.stroke, turn = {legs: true, back: this.legs > this.p.JOIN, arms: this.back > this.p.JOIN};
+        const s = this.stroke, turn = {legs: true, back: this.legs > this.p.JOIN, arms: this.back > this.p.JOIN_ARMS};
         for (const part of PARTS) {
             if (this.phase !== 'drive' || !turn[part] || this.held[part] || this[part] >= 1) continue;
+            // a push that starts late only helps the part that has just taken over
+            if (!(part in s.pressed) && (part === 'legs' && turn.back || part === 'back' && turn.arms)) continue;
             s.push = true;
             if (part in s.pressed) this.held[part] = true; else this.focus(part);
         }
@@ -340,7 +343,7 @@ class Sculler {
         const moving = [];
         if (this.legs < 1) moving.push('legs');
         if (this.legs > this.p.JOIN && this.back < 1) moving.push('back');
-        if (this.back > this.p.JOIN && this.arms < 1) moving.push('arms');
+        if (this.back > this.p.JOIN_ARMS && this.arms < 1) moving.push('arms');
 
         const travel = moving.reduce((sum, part) => sum + this.p.TRAVEL[part], 0);
         const lift = clamp(this.speed / this.p.LIFT_SPEED, 0, 1);
@@ -481,7 +484,7 @@ class Crew {
         // the hands open with the release, more or less
         this.letGoAt = this.releaseAt + this.noise() * 0.8;
         // waits for the blades with the legs, and feels when back and arms take over
-        this.pressAt = {legs: this.s.p.BURY + 0.02 + this.noise(), back: this.s.p.JOIN + 0.05 + this.noise() * 2, arms: this.s.p.JOIN + 0.08 + this.noise() * 3};
+        this.pressAt = {legs: this.s.p.BURY + 0.02 + this.noise(), back: this.s.p.JOIN + 0.05 + this.noise() * 2, arms: this.s.p.JOIN_ARMS + 0.08 + this.noise() * 3};
     }
     step(dt) {
         const s = this.s;

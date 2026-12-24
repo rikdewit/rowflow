@@ -159,3 +159,15 @@ Catch and release stay the same. One second button adds power to whatever part i
 - Best plan found over 500 m: everything or back and arms at the start, legs midway, everything for the last 15%: 106.6 s. Pushing the full stroke all race at rate 30: 108.3 s. Over 2000 m 422.5 against 425.3 s.
 - Skipping one part in the middle (legs and arms, no back) takes two pushes.
 - Rivals still use a press per part, with the same strength and nearly the same cost.
+
+### A longer arm stage and slower bars
+
+Before, the arms worked alone for only the last 0.12 s of a stroke. Letting go at 85% of the pull left them at 97 to 100% while the back fell to 20% in 20 s.
+
+- The arms now join halfway the back swing (`JOIN_ARMS` 0.55) and cover 34% of the handle travel (was 27%). They work from about 0.37 to 0.65 s after the catch.
+- Tanks are twice as big (`RESERVE`), with a smaller steady supply. Pushing the full stroke at rate 34, legs/back/arms go to 89/53/33% after 20 s and 74/20/17% after 45 s.
+- Recovery without pushing is equal for all three: about 0.8% per second at rate 32, 1.1% at 28, 0.4% at 36.
+- A push that starts late helps only the part that has just taken over, so arms only and back with arms are real choices.
+- Crab risk from empty arms starts below 20% (was 25%). Vos spends the first 17% of the race flat out (was 25%).
+
+Simulated, no timing errors, 500 m: full start, legs midway, everything for the last 15% 106.0 s; full stroke all race 107.3 s; no push 110.9 s. Over 2000 m 420.6, 429.5 and 433.0 s. These replace the times above.
