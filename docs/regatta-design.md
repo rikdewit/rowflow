@@ -311,6 +311,24 @@ later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
 
+## Effort
+
+Five levels (`EFFORT` in `sim.js`), changed at any moment with arrow up and down, or the two buttons at the bottom right. 3 is normal and every race starts there.
+Levels 1 to 5 multiply the power of legs, back and arms, pushed or not, by 0.7, 0.85, 1, 1.12 and 1.24. The energy goes up with the power, and at 4 and 5 every joule costs 5%
+and 12% more. Low effort isn't cheaper per joule: with a discount, level 1 while pushing every stroke was the fastest way over 2000 m.
+
+Simulated, perfect timing:
+
+| | 1 | 2 | 3 | 4 | 5 | 3, last quarter 5 |
+|---|---|---|---|---|---|---|
+| 500 m, no push | 129.5 | 119.2 | 111.8 | 107.3 | 103.8 | 109.8 |
+| 500 m, push every second stroke | 113.1 | 106.2 | 102.5 | 101.9 | 102.4 | 101.2 |
+| 500 m, push every stroke | 105.0 | 102.9 | 101.5 | 102.3 | 105.4 | 100.7 |
+| 2000 m, no push | 504.6 | 465.6 | 436.5 | 420.4 | 414.9 | 428.4 |
+| 2000 m, push every second stroke | 442.6 | 423.3 | 414.8 | 418.2 | 425.5 | 414.5 |
+
+Rivals use it too: 5 in their final sprint, 4 when they have strength to spare, 2 when their back and arms are nearly empty with a long way to go.
+
 ## Power ten
 
 Whoever passes a distance marker with more than 60% flow (`TEN`, the line in the Flow bar) earns a power ten: ten strokes in which a push costs no more
