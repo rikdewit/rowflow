@@ -200,6 +200,13 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 - Gusts travel with the wind as dark patches and are felt where they are drawn. Trees take up to 20% off the wind in the lanes beside the bank it comes from.
 - Waves grow with the wind: up to 40% less room in timing, 5% more drag, 12% less lift, more risk of getting stuck.
 
+### The umpire's launch (`Launch` in `course.js`)
+
+- It follows 24 m behind the bow of the last boat, on the line between lanes 3 and 4.
+- When the last boat is more than 42 m behind the boat before it, the launch overtakes, with a lane to spare, and follows the next one. It drops back again when the gap is under 27 m. It never leaves a boat behind for boats that have already finished.
+- It leaves a trail of waves that roll out at 4.5 m/s and die down in about 16 s. High speed makes high waves: following gives hardly any, overtaking a lot.
+- In those waves there is less room in your timing, less lift and more drag, for rivals too. Being overtaken costs a simulated rower 1.1 to 1.2 s, spread over 19 s.
+
 ### Crabs
 
 Every lane has its own. A blade in the water within 0.8 m of a crab gets stuck. The ring turns red when the stroke at your present rhythm would hit it (`willHit`): in 120 simulated approaches 55 of 59 hits were announced, with 3 false warnings. You avoid it with the catch only: earlier, or a moment later. Rivals look ahead too, and miss more when they are sloppy.
@@ -213,4 +220,4 @@ Free interpretation of the real place, seen from the text and photos below; posi
 - The boathouse with standing room on its roof, a listed building. https://rijksmonumenten.nl/monument/506203/botenhuis-bosbaan-met-staan-tribune-op-het-dak/amstelveen/
 - The green terrace and the wind (west-east course, south-west wind, trees). https://www.amsterdamsebos.nl/nieuws/renovatie-bosbaan-omgeving-ter/ and https://delta.tudelft.nl/en/article/wind-speelt-spelletje-met-bosbaan-clone
 - Every 500 m a cable with yellow lane numbers; yellow signs on the bank with the metres of the full 2000 m course, so a 500 m race starts at 1500.
-- The umpire follows in a launch, coaches ride along on the cycle road. The view zooms out at the drawbridge and the finish.
+- Every boat has its own coach on the cycle road, in the colour of the boat. Yours has a megaphone. The view zooms out at the drawbridge and the finish.

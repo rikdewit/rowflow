@@ -12,7 +12,7 @@ const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
 Object.assign(View, {
     // a new race: new animals, everybody back to their place
     populate(goal) {
-        this.launch = null; this.riders = null;
+        this.riders = new Map();
         this.ducks = [];
         for (let x = 25; x < goal + 30; x += 28 + 45 * Math.random()) {
             const line = [-1, 1, 2, 4, 5, WIDE / LANE + 0.35][Math.floor(Math.random() * 6)];
@@ -68,7 +68,7 @@ Object.assign(View, {
     },
 
     // ---- the far bank ----
-    farBank(goal) {
+    farBank(goal, boats, player) {
         const a = this.from - 20, b = this.to + 20;
         this.poly([[a, EDGE], [b, EDGE], [b, EDGE - 60], [a, EDGE - 60]], C.bank);
         const built = [[...GREEN], [...BOATHOUSE], [...TOWER], [...STAND]].map(([p, q]) => [goal + p - 3, goal + q + 3]);
@@ -102,7 +102,7 @@ Object.assign(View, {
             for (const d of [0, 0.25, 0.5]) this.line([[x + d, EDGE + 0.15, 0], [x + d + 0.1 + sway * Math.sin(this.now * 2 + x), EDGE + 0.15, 0.8 + r * 0.5]], '#a9b85a', 0.08);
         }
         this.drawbridge(goal, false);
-        this.coaches(goal);
+        this.coaches(goal, boats, player);
         this.drawbridge(goal, true);
         // metres on the full course: a 500 m race starts at the 1500 m mark
         for (let x = Math.ceil(Math.max(a, 0) / 250) * 250; x <= Math.min(b, goal); x += 250) {
@@ -194,14 +194,16 @@ Object.assign(View, {
         }
     },
 
-    // coaches ride along and shout; the first one has a megaphone
-    coaches(goal) {
-        const lead = clamp(this.camera - (this.w < 700 ? 2 : 6), -8, goal + 5);
-        this.riders = this.riders === null ? lead : this.riders + (lead - this.riders) * Math.min(1, this.dt * 1.2);
-        const moving = this.weather !== undefined && !this.still;
-        for (let i = 4; i >= 0; i--) {
-            const wander = moving ? Math.sin(this.now * 0.4 + i * 2) * 0.5 : 0;
-            const x = this.riders - i * 2.7 + wander, y = ROAD + (i % 2 ? 0.4 : -0.35), s = 1.25;
+    // every boat has its own coach, in the colour of the boat; yours has a megaphone
+    coaches(goal, boats, player) {
+        const moving = !this.still;
+        for (const boat of boats) {
+            // six bikes don't fit side by side, so each has its own distance to its boat
+            const i = boat.lane, mine = boat === player, wander = moving ? Math.sin(this.now * 0.4 + i * 2) * 0.4 : 0;
+            const target = Math.min(boat.s.distance - 1 + (2.5 - i) * 2.1 + wander, goal + 8 - i * 2.1), was = this.riders.get(boat.lane) ?? target;
+            const x = was + (target - was) * Math.min(1, this.dt * 4), y = ROAD + (i % 2 ? 0.4 : -0.35), s = 1.25;
+            this.riders.set(boat.lane, x);
+            if (!this.seen(x - 2, x + 2)) continue;
             const high = this.deck(goal, x), p = (a, b) => [x + a * s, y, high + b * s], turn = x / 0.42 / s + i;
             for (const wheel of [-0.55, 0.55]) {
                 const [cx, cy] = this.at(...p(wheel, 0.36)), g = this.g;
@@ -213,12 +215,12 @@ Object.assign(View, {
                 const fx = Math.cos(turn + half) * 0.17, fz = 0.36 - Math.sin(turn + half) * 0.17;
                 this.line([p(-0.28, 1), p(0.12 + fx * 0.6, 0.72 + (fz - 0.36) * 0.6), p(fx, fz)], C.ink, 0.17);
             }
-            const coat = ['#e2412f', '#2b5fa8', '#f08a3c', '#14573a', '#ffffff'][i];
+            const coat = boat.color;
             this.line([p(-0.28, 1.05), p(0, 1.6)], coat, 0.42);
             this.line([p(0, 1.52), p(0.42, 1.15)], coat, 0.15);
             this.dot(...p(0.08, 1.9), 0.27, C.skin[(i * 2 + 1) % 6]);
-            this.dot(...p(0.04, 1.98), 0.23, [C.white, C.ink, C.yellow, '#8a5a2c', C.red][i]);
-            if (i === 0) {
+            this.dot(...p(0.04, 1.98), 0.23, [C.white, C.ink, '#2b5fa8', C.white, '#8a5a2c', C.red][i]);
+            if (mine) {
                 this.line([p(0, 1.55), p(0.35, 1.8)], coat, 0.15);
                 this.poly([p(0.3, 1.88), p(0.3, 1.74), p(0.8, 1.6), p(0.8, 2.02)], C.white, C.ink);
                 const shout = moving ? (this.now * 0.5) % 1 : 0.2;
@@ -269,18 +271,34 @@ Object.assign(View, {
         this.line([p(-0.22, 0, 0.1), p(0.22, 0, 0.1)], shell, 0.62);
         for (const side of [-1, 1]) { this.dot(...p(side * 0.16, 0.2, 0.4), 0.11, C.white); this.dot(...p(side * 0.16, 0.22, 0.4), 0.05, C.ink); }
     },
+    // the waves the launch leaves behind roll out to both sides
+    trail(launch) {
+        const {LAUNCH} = Course, end = launch.x - 3, g = this.g;
+        const stripe = (a, b, width) => {         // square ends, or you see where two pieces meet
+            g.beginPath(); g.moveTo(...this.at(...a)); g.lineTo(...this.at(...b));
+            g.lineCap = 'butt'; g.lineWidth = width * this.scale; g.strokeStyle = C.foam; g.stroke();
+        };
+        for (const [behind, strong] of [[0, 1], [1.1, 0.6], [2.2, 0.35]]) for (const side of [-1, 1]) {
+            let last = null;
+            for (let x = Math.max(Math.floor(this.from), -14); x < end; x += 2) {
+                const at = launch.trail.get(x);
+                if (!at) { last = null; continue; }
+                const age = launch.time - at.time - behind, out = age * LAUNCH.spread, y = at.y + side * (0.8 + out);
+                const shown = age > 0 && y > EDGE && y < NEAR ? Math.min(0.9, 1.5 * at.power * strong * Math.exp(-age / LAUNCH.fade * 1.4)) : 0;
+                if (last && shown > 0.03) { this.g.globalAlpha = shown; stripe(last, [x, y], 0.13 + 0.22 * at.power); }
+                last = shown > 0.03 ? [x, y] : null;
+            }
+        }
+        this.g.globalAlpha = 1;
+    },
     // the umpire follows the race: red flag for a false start, white for a good one
-    umpire(boats, player, goal, flag, dt) {
-        const last = Math.min(...boats.map(b => b.s.distance)), left = this.camera - this.ox / this.scale / 0.94;
-        const target = Math.min(Math.max(last - 20, left + 6.5), goal - 6);
-        if (this.launch === null || this.launch === undefined) this.launch = target;
-        const before = this.launch;
-        this.launch += (target - this.launch) * Math.min(1, dt * 2.5);
-        const speed = dt ? (this.launch - before) / dt : 0, run = clamp(speed / 5, 0, 1), x = this.launch, y = 3 * LANE;
+    umpire(launch, flag) {
+        const x = launch.x, y = launch.y, run = clamp(launch.speed / 7, 0, 1);
+        if (!this.seen(x - 12, x + 5)) return;
         const bob = this.still ? 0 : 0.05 * Math.sin(this.now * 2.2) * (1 + 2 * (this.weather ? this.weather.chop : 0)), p = (a, b, c = 0) => [x + a, y + b, c + bob];
         this.g.globalAlpha = 0.45 * run;
-        for (const side of [-1, 1]) this.line([p(3, side * 0.3), p(-3, side * 1.2), p(-10, side * 2.4)], C.foam, 0.22);
-        this.line([p(-3, 0), p(-9, 0)], C.foam, 0.7);
+        for (const side of [-1, 1]) this.line([p(3, side * 0.3), p(-3, side * 1.2)], C.foam, 0.22);
+        this.line([p(-3, 0), p(-4 - 6 * run, 0)], C.foam, 0.7);
         this.g.globalAlpha = 1;
         const shape = [[3.6, 0], [2.6, 0.7], [1, 1], [-3, 1]], ring = z => [...shape.map(([a, b]) => p(a, b, z)), ...shape.map(([a, b]) => p(a, -b, z)).reverse()];
         this.poly([...shape.map(([a, b]) => p(a, b, 0.9)), ...shape.map(([a, b]) => p(a * 0.96, b * 0.9, 0)).reverse()], '#c9d3d6');

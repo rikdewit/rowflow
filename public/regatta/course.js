@@ -65,6 +65,52 @@ function crabs(amount, distance, random = Math.random) {
     return Array.from({length: n}, (_, i) => ({x: from + room * (i + 0.15 + 0.7 * random()), side: random() < 0.5 ? -1 : 1}));
 }
 
-const api = {LEVELS, WIND, FROM, CRABS, CHOICES, Conditions, crabs};
+// The umpire's launch. It follows the last boat. When that one falls too far behind the boat before it, the launch goes past,
+// and everybody it leaves behind gets its waves. It is part of the race: they make rowing harder (chop in sim.js).
+const LANE = 7.7;                    // m, as drawn
+const LAUNCH = {start: -16, behind: 24, gap: 42, back: 27, top: 9.5, pull: 2.6, aside: 3, spread: 4.5, fade: 16};
+class Launch {
+    constructor() { this.x = LAUNCH.start; this.y = 3 * LANE; this.speed = 0; this.time = 0; this.trail = new Map(); }
+    // the boat it stays behind; boats are {s: Sculler, lane}
+    follow(boats) {
+        const order = boats.slice().sort((a, b) => a.s.distance - b.s.distance);
+        let i = 0;
+        while (i < order.length - 1) {
+            const own = order[i].s, next = order[i + 1].s, passed = this.x > own.distance;
+            if (next.finishTime !== null && own.finishTime === null) break;       // no race left up there
+            if (own.finishTime === null && next.distance - own.distance < (passed ? LAUNCH.back : LAUNCH.gap)) break;
+            i++;
+        }
+        return order[i];
+    }
+    step(dt, boats) {
+        this.time += dt;
+        const boat = this.follow(boats), goal = boat.s.goal;
+        const to = Math.min(boat.s.distance - LAUNCH.behind, goal - 8);
+        const wanted = Math.max(0, Math.min(LAUNCH.top, boat.s.speed + (to - this.x) * 0.6));
+        this.speed += Math.max(-LAUNCH.pull * 1.5, Math.min(LAUNCH.pull, (wanted - this.speed) / 0.4)) * dt;
+        // on a line between two lanes, with a lane to spare beside the boats it passes
+        const beside = boats.filter(b => b.s.distance > this.x - 30 && b.s.distance < this.x + 21);
+        const free = line => beside.every(b => Math.abs(line - b.lane - 0.5) > 1);
+        const line = [3, 2, 4, 1, 5, 0, 6].filter(free).sort((a, b) => Math.abs(a * LANE - this.y) - Math.abs(b * LANE - this.y))[0] ?? this.y / LANE;
+        const side = (beside.length ? line : 3) * LANE - this.y;
+        this.y += Math.max(-LAUNCH.aside * dt, Math.min(LAUNCH.aside * dt, side));
+        // only passes when it is out of the way
+        const blocked = beside.find(b => b.s.distance > this.x && Math.abs(this.y / LANE - b.lane - 0.5) < 0.9);
+        if (blocked) this.speed = Math.min(this.speed, blocked.s.speed);
+        this.x += this.speed * dt;
+        this.trail.set(Math.floor(this.x), {time: this.time, y: this.y, power: Math.min(1, 1.3 * Math.pow(this.speed / LAUNCH.top, 2.5))});
+        for (const b of boats) b.s.wake = this.wake(b.s.distance - 7, (b.lane + 0.5) * LANE);
+    }
+    // 0-1: the waves at one place. They roll out to the sides and die down.
+    wake(x, y) {
+        const at = this.trail.get(Math.floor(x));
+        if (!at) return 0;
+        const age = this.time - at.time, away = Math.abs(y - at.y), here = age - away / LAUNCH.spread;
+        return here <= 0 ? 0 : at.power * Math.min(1, here / 0.8) * Math.exp(-here / LAUNCH.fade) / (1 + away / 30);
+    }
+}
+
+const api = {LANE, LAUNCH, Launch, LEVELS, WIND, FROM, CRABS, CHOICES, Conditions, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

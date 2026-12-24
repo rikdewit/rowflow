@@ -20,6 +20,7 @@ const view = new RegattaView($('course'));
 let distance = 500, state = 'home', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let weather = null;                    // wind and waves of this race
+let launch = new Course.Launch();
 let career = null;                     // a race from story mode: see prepare() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
@@ -74,6 +75,7 @@ function newRace() {
 }
 function fresh() {
     view.populate(distance);
+    launch = new Course.Launch();
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
 }
@@ -306,7 +308,8 @@ function windSign(s) {
     const now = weather.speed * (0.8 + 0.7 * weather.gust(s.distance, s.time));
     $('wind-words').textContent = windWords(-weather.x, weather.speed ? weather.speed : 0).replace(/[\d.]+ m/, now.toFixed(1) + ' m');
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
-    $('wind').dataset.gust = now > weather.speed * 1.1;
+    if (s.wake > 0.15) $('wind-words').textContent = 'Waves from the launch';
+    $('wind').dataset.gust = s.wake > 0.15 || now > weather.speed * 1.1;
 }
 
 function showStandings() {
@@ -404,6 +407,7 @@ function update(dt) {
             if (b.s.finishTime !== null && b.s.phase === 'recovery') { b.s.waiting = 0; b.s.slide = Math.min(b.s.slide, 0.5); }
             if (b.crew) b.crew.step(STEP); else b.s.step(STEP);
         }
+        launch.step(STEP, boats);
     }
     const finished = boats.filter(b => b.s.finishTime !== null).length;
     if (state === 'result' && finished !== shown) showStandings();
@@ -423,7 +427,7 @@ function render(dt) {
     const now = last || 0;
     const flag = state === 'recall' && stateTime > REACTION ? 'red' :
         state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
-    view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time);
+    view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, launch);
     panel();
 }
 
@@ -435,7 +439,7 @@ new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, press, lift, RIVALS, time, toHome, help,
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, press, lift, RIVALS, time, toHome, help,
     // story races. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
     prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
     race(config) { career = config; markChoices(); go('start'); }};

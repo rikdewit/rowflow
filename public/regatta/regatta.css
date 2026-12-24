@@ -80,7 +80,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #wind{position:absolute;top:36px;left:16px;display:none;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:4px;background:#fff;color:var(--ink);font-weight:600;line-height:1.2;pointer-events:none;font-variant-numeric:tabular-nums}
 #wind[data-gust=true]{background:var(--yellow)}
 #wind svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-[data-state=start] #wind,[data-state=recall] #wind,[data-state=race] #wind{display:flex}
+[data-state=start] #wind,[data-state=race] #wind{display:flex}
 @media(max-width:800px){#wind{top:88px;left:12px;font-size:15px}.start{padding-left:0!important;justify-content:flex-start;margin-left:14px}[data-state=recall] .start{padding:0 90px 0 0}}
 /* main menu and race screen: nothing to read off yet, so no numbers under the water */
 :is([data-state=home],[data-state=menu],[data-state=help]) :is(.panel,#strip){display:none}

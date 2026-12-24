@@ -72,7 +72,7 @@ const P = {
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
     AIR: 0.3,                     // N per (m/s)^2 of the wind on boat and rower
-    WAVES: {drag: 0.05, timing: 0.4, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, less room in your timing, less lift, more risk
+    WAVES: {drag: 0.05, wake: 0.25, timing: 0.4, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of the launch, less room in your timing, less lift, more risk
     BLADE: [-6.97, 3.3],          // m: from the bow ball to the oarlocks, and how far the blade reaches from there. As drawn
     PINCH: 0.8,                   // m around a crab where a blade in the water hits it
     ADAPT: 0.6,                   // how fast the slide follows your rhythm
@@ -121,6 +121,7 @@ class Sculler {
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
         this.water = null;        // wind and waves of the day (Conditions in course.js)
         this.lane = 0;
+        this.wake = 0;            // waves of the umpire's launch, 0-1
         this.wind = 0;            // m/s against you right now
         this.animals = [];        // crabs in this lane: {x, side, hit}
         this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
@@ -308,7 +309,7 @@ class Sculler {
         const total = this.p.ROWER + this.p.BOAT;
         this.hull = this.speed - this.p.ROWER / total * (this.massPosition() - before) / dt;
         const air = this.hull + this.wind;
-        const drag = this.p.DRAG * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop) * this.hull * Math.abs(this.hull) +
+        const drag = this.p.DRAG * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop + this.p.WAVES.wake * this.wake) * this.hull * Math.abs(this.hull) +
             this.p.AIR * (air * Math.abs(air) - this.hull * Math.abs(this.hull));    // DRAG counts still air already
         this.speed = Math.max(0, this.speed + (blade - drag) / total * dt);
         this.distance += this.hull * dt;
@@ -321,7 +322,7 @@ class Sculler {
         return this.legs * this.p.SLIDE.legs + this.back * this.p.SLIDE.back + this.arms * this.p.SLIDE.arms;
     }
 
-    get chop() { return this.water ? this.water.chop : 0; }
+    get chop() { return Math.min(1.6, (this.water ? this.water.chop : 0) + this.wake); }
     get calm() { return 1 - this.p.WAVES.timing * this.chop; }     // waves leave less room in your timing
     // where the blades are along the course
     get bladeAt() {

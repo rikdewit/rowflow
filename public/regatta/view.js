@@ -75,11 +75,13 @@ class View {
     }
 
     // weather: wind and waves (Conditions in course.js); raceTime: s, moves the gusts as the boats feel them
-    draw(boats, player, goal, dt, time, still, flag = null, weather = null, raceTime = 0) {
+    draw(boats, player, goal, dt, time, still, flag = null, weather = null, raceTime = 0, launch = null) {
         Object.assign(this, {dt, now: time, still, weather, raceTime});
         // follow the player loosely, so the surge of the hull stays visible, and lean towards the others
         const others = boats.reduce((sum, b) => sum + b.s.distance, 0) / boats.length - player.s.distance;
-        const target = player.s.distance + clamp(others * 0.7, -8, 8);
+        // on a phone a bit further back at the start, to see the umpire's flag
+        const back = this.w < 700 ? 6 * (1 - smooth((player.s.distance - 6) / 25)) : 0;
+        const target = player.s.distance + clamp(others * 0.7, -8, 8) - back;
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
         // further away near the finish and the drawbridge, to see what stands on the bank
@@ -93,16 +95,18 @@ class View {
         this.g.fillStyle = C.water;
         this.g.fillRect(0, 0, this.w, this.h);
         this.waves(time);
-        this.farBank(goal);
+        this.farBank(goal, boats, player);
         this.lines(goal);
+        if (launch) this.trail(launch);
         this.wash(dt);
         for (let k = 0; k < 6; k++) this.buoys(k, goal);   // they float on top of the puddles
         this.animals(boats, player, dt);
-        let followed = false;
+        let followed = !launch;
         for (const boat of boats) {
-            if (!followed && boat.lane >= 3) { followed = true; this.umpire(boats, player, goal, flag, dt); }
+            if (!followed && (boat.lane + 0.5) * LANE > launch.y) { followed = true; this.umpire(launch, flag); }
             this.boat(boat, time, dt, still);
         }
+        if (!followed) this.umpire(launch, flag);
         this.buoys(6, goal);
         this.nearBank();
         this.cables(goal);
@@ -197,7 +201,7 @@ class View {
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
-        const bob = still ? 0 : 0.05 * s.chop * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
+        const bob = still ? 0 : (0.05 * s.chop + 0.1 * s.wake) * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
         const up = bob + 0.24 * s.rise;                // the hull comes out of the water
         const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
