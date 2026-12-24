@@ -12,27 +12,28 @@ const BLAZERS = [[NAVY, null, C.red], [NAVY, null, C.yellow], ['#e58aa6', null, 
     ['#1f5b43', C.yellow, C.yellow], [CREAM, '#a8283a', '#a8283a'], ['#5d3a78', C.white, C.yellow], ['#8b8f96', null, '#e58aa6'], ['#2f62ad', null, C.white], [C.white, '#e58aa6', NAVY]];
 const DRESSES = ['#f2b8c6', '#f6e27a', '#ffffff', '#9fd0c4', '#e7705c', '#b9c6ee', '#d9a6d6'];
 const BUNTING = [C.red, C.white, NAVY, C.yellow, TEAL];
-const ISLAND = [2, 112], TEMPLE = 88;       // m from the start
+const TEMPLE = 24;      // m from the upstream end of the island
 const FULL = COURSES.henley.metres[2000] * Course.SCALE;
 
 class HenleyView extends RegattaView {
     tall() { return this.w < 700 ? 35 : 31; }
     // back a bit for the island and for the enclosures
     shot(goal) {
-        const island = smooth(1.7 - Math.abs(this.camera - TEMPLE + 8) / 32), end = smooth((this.camera - goal + 75) / 40);
+        const island = smooth(1.7 - Math.abs(this.camera - this.island + TEMPLE + 8) / 32), end = smooth((this.camera - goal + 75) / 40);
         return [Math.max(0.55 * island, 0.75 * end), 2.2 - 3.4 * island + 2.6 * end];
     }
     populate(goal) {
+        this.island = Math.min(112, Math.max(66, 0.32 * goal));     // where it ends: shorter in a short race
         super.populate(goal);
         this.ducks = this.ducks.filter(() => Math.random() < 0.6);
         // swans keep to the sides, and pleasure boats go up and down outside the booms
         this.swans = [];
         for (let x = 20; x < goal + 40; x += 60 + 70 * Math.random()) {
-            const y = Math.random() < 0.5 ? -4.5 : NEAR - 1.2, n = 1 + Math.floor(Math.random() * 3);
+            const y = Math.random() < 0.5 ? -4.5 : WIDE + 8.2, n = 1 + Math.floor(Math.random() * 3);
             for (let i = 0; i < n; i++) this.swans.push([x + i * 1.9, y + (i % 2) * 0.7, Math.random() * 6]);
         }
         this.cruising = [];
-        for (let x = ISLAND[1] + 40; x < goal + 60; x += 45 + 50 * Math.random()) this.cruising.push({x, v: (Math.random() < 0.6 ? 1 : -0.8) * (1.2 + Math.random()), type: Math.floor(Math.random() * 3)});
+        for (let x = this.island + 40; x < goal + 60; x += 45 + 50 * Math.random()) this.cruising.push({x, v: (Math.random() < 0.6 ? 1 : -0.8) * (1.2 + Math.random()), type: Math.floor(Math.random() * 3)});
         this.openings = COURSES.henley.openings.map(o => o * goal);
     }
     // ---- people in club colours ----
@@ -188,14 +189,14 @@ class HenleyView extends RegattaView {
 
     // ---- the Berkshire bank ----
     zones(goal) {
-        const enclosure = goal - Math.min(430, 0.34 * goal);
+        const enclosure = goal - Math.min(430, Math.max(92, 0.34 * goal));
         const club = Math.min(0.63 * goal - 16, enclosure - 35);
         return {club: [club, club + 30], enclosure, stewards: goal - 62};
     }
     farBank(goal) {
         const a = this.from - 20, b = this.to + 20, z = this.zones(goal), marks = COURSES.henley.marks.map(m => m[1] * goal);
         this.poly([[a, EDGE], [b, EDGE], [b, EDGE - 60], [a, EDGE - 60]], C.bank);
-        const built = [[...z.club], [z.enclosure - 4, goal + 48], ...marks.map(x => [x - 5, x + 5])];
+        const built = [...goal < 300 ? [] : [z.club], [z.enclosure - 4, goal + 48], ...marks.map(x => [x - 5, x + 5])];
         for (let row = 4; row >= 0; row--) for (let i = Math.floor(a / 6); i < b / 6; i++) {
             const r = chance(i * 3.1 + row * 17), x = i * 6 + r * 4 + row * 1.7, y = EDGE - 6.5 - row * 3.8 - r * 2;
             if (row < 3 && built.some(([p, q]) => x > p - 2 && x < q + 2) || row < 2 && r < 0.45 || Math.abs(x - goal - 74) < 6) continue;
@@ -227,6 +228,7 @@ class HenleyView extends RegattaView {
             for (let k = 0; k < 3; k++) this.pagoda(x + k * 5.4, EDGE - 3.6, 4.6, 2.4);
         }
         // Remenham Club: a lawn behind a hedge, a clubhouse and members in their caps
+        if (goal < 300) return;       // no room for it
         const [c, d] = z.club;
         if (!this.seen(c, d)) return;
         this.poly([[c, EDGE - 2.6], [d, EDGE - 2.6], [d, EDGE - 9], [c, EDGE - 9]], LAWN);
@@ -427,12 +429,12 @@ class HenleyView extends RegattaView {
         // boats moored along the booms, all the way up
         for (let i = Math.floor(a / 12.5); i < b / 12.5; i++) {
             const r = chance(i * 6.1), x = i * 12.5 + r * 2;
-            if (x < ISLAND[1] + 14 || x > goal + 12 || r < 0.22 || this.openings.some(o => Math.abs(x - o) < OPEN + 6)) continue;
+            if (x < this.island + 14 || x > goal + 12 || r < 0.22 || this.openings.some(o => Math.abs(x - o) < OPEN + 6)) continue;
             this.craft(x, WIDE + 4.6, r > 0.6 ? 0 : Math.PI, Math.floor(r * 30) % 3, i);
         }
         for (const t of this.traffic) if (t.y >= WIDE + 1) this.craft(t.x, t.y, t.heading, 0, 1, t.speed);
-        for (const c of this.cruising) { if (!this.still) c.x += c.v * this.dt; if (c.x > ISLAND[1] + 12 && c.x < goal + 62) this.craft(c.x, WIDE + 9.6, c.v > 0 ? 0 : Math.PI, c.type, c.type + 4, Math.abs(c.v) * 1.3); }
-        for (const [x, y, turn] of this.swans) if (y > 0 && x > ISLAND[1] + 6 && this.seen(x)) this.swan(x, y, turn);
+        for (const c of this.cruising) { if (!this.still) c.x += c.v * this.dt; if (c.x > this.island + 12 && c.x < goal + 62) this.craft(c.x, WIDE + 11.3, c.v > 0 ? 0 : Math.PI, c.type, c.type + 4, Math.abs(c.v) * 1.3); }
+        for (const [x, y, turn] of this.swans) if (y > 0 && x > this.island + 6 && this.seen(x)) this.swan(x, y, turn);
         this.poly([[a, NEAR], [b, NEAR], [b, NEAR + 40], [a, NEAR + 40]], C.bank);
         this.line([[a, NEAR], [b, NEAR]], '#6b8f45', 0.4);
         for (let i = Math.floor(a / 1.3); i < b / 1.3; i++) {
@@ -445,29 +447,29 @@ class HenleyView extends RegattaView {
     }
     // Temple Island: trees behind, the yellow folly of 1771 with its white rotunda at the upstream end, and a lawn in front of it
     temple() {
-        const [x0, x1] = ISLAND, y = WIDE + 7.6;
+        const x0 = 2, x1 = this.island, at = x1 - TEMPLE, y = WIDE + 7.6;
         if (!this.seen(x0 - 4, x1 + 4)) return;
-        const shore = [[x0, y], [x0 + 6, y - 3], [x0 + 30, y - 3.8], [TEMPLE, y - 3.6], [x1 - 8, y - 2.4], [x1, y], [x1 - 8, y + 2.6], [TEMPLE, y + 4], [x0 + 20, y + 4], [x0 + 4, y + 2.6]];
+        const shore = [[x0, y], [x0 + 6, y - 3], [x0 + 30, y - 3.8], [at, y - 3.6], [x1 - 8, y - 2.4], [x1, y], [x1 - 8, y + 2.6], [at, y + 4], [x0 + 20, y + 4], [x0 + 4, y + 2.6]];
         this.poly(shore.map(([a, b]) => [a, b + 0.3, -0.1]), '#7a8a72');
         this.poly(shore.map(([a, b]) => [a, b, 0.25]), LAWN);
         for (let i = 0; i < 30; i++) {
             const x = x0 + 5 + i * 2.5, r = chance(i * 5.7);
-            if (x < TEMPLE - 9) this.leaf(x + r, y - 1 + (i % 3) * 1.6, 1.15 + 0.5 * r, i);
+            if (x < at - 9) this.leaf(x + r, y - 1 + (i % 3) * 1.6, 1.15 + 0.5 * r, i);
         }
-        for (const d of [-1, 1]) for (const [a, r] of [[-5.6, 1.1], [4.4, 0.9]]) this.dot(TEMPLE + a, y + d * 2.9, 0.8, r, '#41763d');
+        for (const d of [-1, 1]) for (const [a, r] of [[-5.6, 1.1], [4.4, 0.9]]) this.dot(at + a, y + d * 2.9, 0.8, r, '#41763d');
         // the house
-        this.box(TEMPLE - 4.6, TEMPLE - 2.4, y - 1.6, y + 1.6, 0.2, 2.3, STONE, WALL, '#6b5a50');
-        this.box(TEMPLE - 2.4, TEMPLE + 2.6, y - 2.2, y + 2.2, 0.2, 3.2, STONE, WALL, '#efe3bf');
-        this.line([[TEMPLE - 2.5, y + 2.25, 3.2], [TEMPLE + 2.7, y + 2.25, 3.2]], '#fbf4dc', 0.25);
-        for (const d of [-1.7, -0.3, 1.1]) this.poly([[TEMPLE + d, y + 2.25, 0.7], [TEMPLE + d + 0.9, y + 2.25, 0.7], [TEMPLE + d + 0.9, y + 2.25, 2.5], [TEMPLE + d, y + 2.25, 2.5]], '#4b6672', C.white);
-        this.rotunda(TEMPLE + 0.2, y, 3.3, 1.6, 2.5, [LEAD, '#8793a0', '#96a1ac'], C.white);
+        this.box(at - 4.6, at - 2.4, y - 1.6, y + 1.6, 0.2, 2.3, STONE, WALL, '#6b5a50');
+        this.box(at - 2.4, at + 2.6, y - 2.2, y + 2.2, 0.2, 3.2, STONE, WALL, '#efe3bf');
+        this.line([[at - 2.5, y + 2.25, 3.2], [at + 2.7, y + 2.25, 3.2]], '#fbf4dc', 0.25);
+        for (const d of [-1.7, -0.3, 1.1]) this.poly([[at + d, y + 2.25, 0.7], [at + d + 0.9, y + 2.25, 0.7], [at + d + 0.9, y + 2.25, 2.5], [at + d, y + 2.25, 2.5]], '#4b6672', C.white);
+        this.rotunda(at + 0.2, y, 3.3, 1.6, 2.5, [LEAD, '#8793a0', '#96a1ac'], C.white);
         // red flowers along the path, and a party on the lawn
-        this.poly([[TEMPLE + 3, y - 0.5, 0.27], [x1 - 9, y - 0.5, 0.27], [x1 - 9, y + 0.5, 0.27], [TEMPLE + 3, y + 0.5, 0.27]], C.path);
-        for (let x = TEMPLE + 4; x < x1 - 9; x += 0.9) for (const d of [-0.9, 0.9]) this.dot(x, y + d, 0.45, 0.24, '#c23a3a');
-        this.pagoda(TEMPLE + 7, y + 3.1, 4, 2.3);
-        for (let i = 0; i < 14; i++) this.guest(TEMPLE + 4 + chance(i * 3) * 14, y - 2.2 + chance(i * 8) * 0.8, 0.2, i * 11, 0.5);
-        this.line([[TEMPLE + 3, y - 2.7, 0.9], [x1 - 7, y - 2.2, 0.9]], C.white, 0.09);
-        for (let x = TEMPLE + 3; x < x1 - 7; x += 1.5) this.line([[x, y - 2.65, 0.2], [x, y - 2.65, 0.95]], C.white, 0.09);
+        this.poly([[at + 3, y - 0.5, 0.27], [x1 - 9, y - 0.5, 0.27], [x1 - 9, y + 0.5, 0.27], [at + 3, y + 0.5, 0.27]], C.path);
+        for (let x = at + 4; x < x1 - 9; x += 0.9) for (const d of [-0.9, 0.9]) this.dot(x, y + d, 0.45, 0.24, '#c23a3a');
+        this.pagoda(at + 7, y + 3.1, 4, 2.3);
+        for (let i = 0; i < 14; i++) this.guest(at + 4 + chance(i * 3) * 14, y - 2.2 + chance(i * 8) * 0.8, 0.2, i * 11, 0.5);
+        this.line([[at + 3, y - 2.7, 0.9], [x1 - 7, y - 2.2, 0.9]], C.white, 0.09);
+        for (let x = at + 3; x < x1 - 7; x += 1.5) this.line([[x, y - 2.65, 0.2], [x, y - 2.65, 0.95]], C.white, 0.09);
     }
     // after the finish: gabled houses along the water and St Mary's church
     town(goal) {

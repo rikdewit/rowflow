@@ -186,7 +186,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 | Opponents | Easy, Normal, Hard, Extreme |
 | Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
 | Wind direction | A dial, any direction, or Surprise |
-| Crabs in the water | None, A few (every lane passes 1 per 500 m), Many (3) |
+| Crabs in the water | None, A few (every lane passes 1 per 500 m), Many (2) |
 
 - **Opponents only changes the skill of the rivals**: their timing errors and, on Easy, their strength. In story mode it adds -2, 0, +3 or +7 to their skill. Your own rowing, the timing margins and the false start rule are the same everywhere.
 - Waves follow from the wind and do leave less room in your timing; choose Calm to row without them.
@@ -195,7 +195,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 ### Length of the course (`SCALE` in `course.js`)
 
-A real 2000 m took 7.5 minutes, which is too long. A metre on a sign is now two thirds of a metre of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. Everything about the rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 1:19 (was 2:00), 1000 m in 2:29, 2000 m in 5:01. A simulated player with 45 ms of timing noise ends on average 1.0, 1.2, 4.3 and 5.9 on Easy to Extreme over 500 m. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
+A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 4.2 and 5.6 on Easy to Extreme over 500 m, and 1.0, 1.0, 4.0 and 6.0 over 2000 m. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
 
 ### Speed
 
@@ -278,9 +278,9 @@ A second course, for quick races. Rowing works exactly the same; the place and t
 **In the game**
 
 - One rival. The draw decides your side, and you hear it before "Attention". A false start still gets a waving red flag; there is no white flag here.
-- 500 and 1000 m row the same course, squeezed, so you always pass the island, Barrier, Fawley and the enclosures. The boards with miles only stand there on the full 2112 m.
+- 500 and 1000 m row the same course, squeezed, so you always pass the island (shorter over 500 m), Barrier, Fawley and the enclosures. Remenham Club only fits from 1000 m. The boards with miles only stand there on the full 2112 m.
 - At the Barrier and Fawley you see how far you are up or down, in lengths. The result is a verdict: feet, a canvas, lengths, or "easily" above 5 lengths.
-- **A pleasure boat crosses** through an opening in the booms just past halfway, and on 1000 and 2112 m a second one at 72%. It leaves when the first boat is 58 m away and is always out of the way in time: at least 21 m free in 160 simulated races. Its waves stay, and both boats row through them. At the real regatta crossing is only allowed when no race is in progress.
+- **A pleasure boat crosses** through an opening in the booms just past halfway, and on the full course a second one at 72%. It leaves when the first boat is 58 m away and is always out of the way in time: at least 21 m free in 160 simulated races. Its waves stay, and both boats row through them. At the real regatta crossing is only allowed when no race is in progress.
 - The launch passes later than on the Bosbaan (36 m gap) and stays 23 m behind the leader, because there is less room between the booms.
 - No stream: the summer stream would only make every time a little slower. Bends in the wind around the island are left out too.
 
