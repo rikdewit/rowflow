@@ -182,6 +182,14 @@ class Crossing {
     }
 }
 
+// Where you can earn a power ten, in m: the signs you see. Every 250 m, and at Henley the Barrier, Fawley and on the full course the mile boards.
+const MILES = [0.25, 0.5, 0.75, 1, 1.125];
+function markers(place, distance) {
+    if (!place.marks.length) return Array.from({length: Math.ceil(distance / (250 * SCALE) - 0.01) - 1}, (_, i) => (i + 1) * 250 * SCALE);
+    const full = Math.abs(distance - place.metres[2000] * SCALE) < 1;
+    return [...place.marks.map(m => m[1] * distance), ...full ? MILES.map(m => m * 1609.344 * SCALE) : []].sort((a, b) => a - b);
+}
+
 // what the finish judge says about the gap, in m
 const BOAT = 8.2;
 function verdict(gap) {
@@ -194,6 +202,6 @@ function verdict(gap) {
     return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
 }
 
-const api = {SCALE, COURSES, CROSS, Crossing, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

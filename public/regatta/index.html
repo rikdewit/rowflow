@@ -19,7 +19,7 @@
 
     <button id="menu" type="button">Menu <kbd>Esc</kbd></button>
 
-    <button id="item" type="button" hidden><svg id="item-icon" viewBox="0 0 48 48" aria-hidden="true"></svg><span id="item-name"></span><kbd class="mouse">Enter</kbd></button>
+    <button id="ten" type="button" data-is="off"><b id="ten-left">10</b><span>Power ten</span><kbd class="mouse">Enter</kbd></button>
 
     <div class="zones" aria-hidden="true"><span>Catch</span><span>Push</span></div>
     <div id="wind"><svg id="wind-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-10 0H8M2-6 9 0 2 6"/></svg><span><span id="wind-words"></span><b id="wind-tip"></b></span></div>
@@ -27,7 +27,6 @@
     <section class="card home">
       <h1>Rowflow</h1>
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
-      <button type="button" class="mode" id="wild"><b>Wild race</b><span>Pick up items, ride the waves of others and watch out for the seagull.</span></button>
       <button type="button" class="mode" id="story"><b>Story mode</b><span id="story-now"></span></button>
       <button type="button" class="plain" data-help>How to row</button>
     </section>
@@ -74,14 +73,9 @@
       <p><b>Get in front.</b> Beside and behind other boats your blades land in their puddles. Stirred water holds less, so you go a little slower. Level or in front, your water is clean.</p>
       <p><b>Stay with the others.</b> The umpire’s launch follows the last boat. Fall more than about 18 metres (one boat length of open water) behind the boat before you, and it overtakes you. Its waves make your timing harder for a while.</p>
       <p><b>Get into the flow.</b> Clean strokes fill the Flow bar to 80%. Push hard with good timing and it fills faster, up to the top. In full flow (yellow) your blades hold the water better and every stroke costs less energy. A catch or release that is off takes flow away: a little when you are close, a lot when you miss it by far. A crab costs you nearly all of it.</p>
+      <p><b>Power ten.</b> Pass a distance marker with more than 60% flow (the line in the Flow bar) and you earn a power ten: ten strokes in which a push costs no extra energy. There is a marker every 250 m; at Henley they are the Barrier, Fawley and the mile boards. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the button between your thumbs</span> before the next marker, and push hard on every stroke. The others can do it too: you see their strokes counting down above the boat.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate: striped bars are recovering. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
       <p><b>Stroke rate:</b> catch a little early to raise it, wait to lower it.</p>
-      <h3>Wild race</h3>
-      <p><b>? boxes:</b> put your blades in the water right at one to pick up an item. The white rings show where your next catches land; a green ring means you will hit the box. Catch a little earlier or later to get there. Use the item with <kbd class="mouse">Enter</kbd><span class="touch">the button between your thumbs</span>. The further back you are, the stronger the items.</p>
-      <p><b>Items:</b> a tailwind for you alone, an energy drink, a power ten (ten strokes in which a push costs nothing extra), a crab to throw at a rival, a big wake that rocks the boats around you, and a seagull that flies to the leader and blinds them. The others use them on you too. A thrown crab lands where you would catch at your rhythm, so change it.</p>
-      <p><b>Slipstream:</b> stay close behind a boat in the next lane for three seconds and its waves throw you past.</p>
-      <p><b>The crowd:</b> along the stands it cheers for whoever is fastest there, and that fills your flow.</p>
-      <p><b>Ducks:</b> a family swims across. A red ring means your blades land on them: that costs you flow.</p>
       <button id="understood" class="go" type="button">Got it</button>
     </section>
 
@@ -123,11 +117,9 @@
 <script src="setup.js"></script>
 <script src="career.js"></script>
 <script src="course.js"></script>
-<script src="wild.js"></script>
 <script src="view.js"></script>
 <script src="scenery.js"></script>
 <script src="henley.js"></script>
-<script src="wildview.js"></script>
 <script src="game.js"></script>
 <script src="art.js"></script>
 <script src="shed.js"></script>

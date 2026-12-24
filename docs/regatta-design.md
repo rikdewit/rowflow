@@ -301,21 +301,14 @@ later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
 
-## Wild race
+## Power ten
 
-Its own mode in the main menu, so Quick race and story mode stay realistic. Same rowing, same choices, both courses. Rules in `wild.js` (`RULES`, also runs
-in node), drawing in `wildview.js`. Rivals pick up and use items by the same rules.
+Whoever passes a distance marker with more than 60% flow (`TEN`, the line in the Flow bar) earns a power ten: ten strokes in which a push costs no more
+than a normal stroke. It stays ready until the next marker, and you never hold two. Enter or the button starts it. Markers (`markers` in `course.js`) are the signs
+you see: every 250 m, and at Henley the Barrier, Fawley and on the full course the mile boards. So 1, 3 and 7 on the Bosbaan over 500, 1000 and 2000 m, and none
+in the 250 m sprint of story mode. Rivals earn it the same way and use it right away; the strokes count down above every boat.
 
-- **? boxes.** Two per lane, every 38 m of water. You get an item when your blades go in within 1 m of one. Without aiming that is about half of the rows.
-  White rings show your next three catches at this rhythm. You hold one item; Enter or the button uses it. The chance of each item goes from the front
-  of the field to the back (`CHANCE`): waves and drinks in front, tailwind, power ten and the seagull at the back.
-- **Tailwind** (+5 m, simulated), **energy drink** (35% of every reserve), **power ten** (ten strokes in which a push costs nothing extra, about +4 m).
-- **Crab.** Goes to the boat just ahead, or the one behind when you lead. It lands where that boat would catch at its rhythm, so a change of rhythm dodges it.
-- **Big wake.** Five strokes send out rings; whoever they reach rocks, about 4 m lost in the next lane.
-- **Seagull.** Flies to the leader. You: white over the screen for 5.5 s. A rival: 0.1 s more timing noise. At most one every 17 s.
-- **Slipstream.** 2 to 15 m behind a boat in the next lane: 13% less drag and no trouble from its puddles. After 3 s you are thrown past: 32% less for 3 s.
-- **Crowd.** Along the stands the fastest boat of that moment gets flow.
-- **Ducks.** A family swims across every 110 m or so. Blades on them: 60% of your flow is left and the start of the stroke misses water.
+Simulated, perfect timing, pushing every second stroke: 500 m 51.1 s without and 49.3 s with, 1000 m 99.4 and 93.5 s, 2000 m 198.9 and 184.4 s. The levels
+keep their order.
 
-Simulated, normal level: gap between first and last 4.4 s in a plain 500 m and 3.5 s here; 6.3 and 1.8 s at Henley over 1000 m. A good rower still wins most
-(place 1.3 and 1.8). Ideas left out for now: current strips, an umbrella against attacks.
+There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.

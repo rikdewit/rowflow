@@ -171,8 +171,6 @@ Object.assign(View, {
         }
         for (let i = 0; i < 5; i++) this.pennant(x0 + i * (x1 - x0) / 4, -14.8, 4.5, 3, COATS[i]);
     },
-    // where the crowd is that shouts in a Wild race, in m
-    stands(goal) { return [[goal + GREEN[0], goal + GREEN[1]], [goal + BOATHOUSE[0], goal]]; },
     // a yellow square with black figures; the words lean with the sign
     sign(x, y, z, size, words, fill = C.yellow, ink = '#111', long = 1) {
         const h = size / 2, g = this.g, [a, b] = this.at(x, y, z), [c, d] = this.at(x + 1, y, z);
