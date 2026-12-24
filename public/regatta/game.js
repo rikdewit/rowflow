@@ -321,6 +321,10 @@ $('course').addEventListener('pointerdown', e => {
     thumb = e.pointerId;
     press();
 });
+// Safari on an iPhone selects text and shows its magnifier on a double tap, unless the touch itself is stopped
+for (const type of ['touchstart', 'touchend']) document.querySelector('main').addEventListener(type, e => {
+    if (e.cancelable && (e.target.closest('#ten') || !e.target.closest('button, a, input, .card, .order'))) e.preventDefault();
+}, {passive: false});
 for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, e => { pushUp(e.pointerId); if (e.pointerId === thumb) { thumb = null; lift(); } });
 }
