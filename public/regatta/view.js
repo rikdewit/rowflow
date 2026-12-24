@@ -206,13 +206,17 @@ class View {
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
-        const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, z * BOAT];
+        const up = 0.24 * s.rise;                // the hull comes out of the water
+        const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
+        const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
 
         // the oars sweep from 62 degrees at the catch to -42 at the finish
         const angle = (62 - 104 * s.handle) * Math.PI / 180;
         const inWater = s.phase === 'drive';
         const sit = 0.42, rig = 0.82, gate = 0.42;
-        const bladeZ = inWater ? -0.04 : s.phase === 'ready' ? 0.02 : 0.3;
+        // the blades need a moment to sink in; only then is there something to push against
+        const depth = inWater ? s.stroke.depth : 0;
+        const bladeZ = inWater ? 0.26 - 0.3 * depth - up : s.phase === 'ready' ? 0.02 : 0.3;
         // the shaft bends under load, so the blade trails the handle
         const bent = angle + (inWater ? 0.22 * s.push : 0);
         const oars = [-1, 1].map(side => {
@@ -228,7 +232,7 @@ class View {
         // things that happen at the catch and the release
         if (b.lastPhase !== s.phase) {
             for (const o of oars) {
-                const [x, y] = p(...o.blade);
+                const [x, y] = onWater(o.blade[0], o.blade[1]);
                 if (s.phase === 'drive') this.splash(x, y, Math.round(3 + 22 * (1 - s.stroke.catchScore)));
                 if (s.phase === 'recovery' && b.lastPhase === 'drive') {
                     const last = s.strokes[s.strokes.length - 1];
@@ -243,10 +247,10 @@ class View {
         const run = clamp(s.speed / 5, 0, 1);
         for (const side of [-1, 1]) {
             this.g.globalAlpha = 0.3 * run;
-            this.line([p(3.2, side * 0.1), p(-4.2, side * 0.55), p(-9.5, side * 1.05)], C.foam, 0.1);
+            this.line([onWater(3.2 - 1.6 * s.rise, side * 0.1), onWater(-4.2, side * 0.55), onWater(-9.5, side * 1.05)], C.foam, 0.1);
         }
         this.g.globalAlpha = 0.25;
-        this.poly([p(4, 0.25), p(1.5, 0.6), p(-2.5, 0.6), p(-4, 0.25)], C.ink);
+        this.poly([onWater(4, 0.25), onWater(1.5, 0.6 + up), onWater(-2.5, 0.6 + up), onWater(-4, 0.25)], C.ink);
         this.g.globalAlpha = 1;
 
         // hull
@@ -261,7 +265,9 @@ class View {
             this.line([p(0.25, o.side * 0.25, 0.25), p(...o.pin), p(-0.45, o.side * 0.25, 0.25)], '#d5dde0', 0.07);
             this.line([p(...o.hand), p(...o.pin), p(...o.mid), p(...o.neck)], '#20262a', 0.09);
             // feathered on the recovery, square in the water
+            this.g.globalAlpha = depth === 1 ? 0.45 : 1;       // under water
             this.line([p(...o.neck), p(...o.blade)], b.blade, inWater ? 0.2 : 0.32);
+            this.g.globalAlpha = 1;
         };
         oar(oars[0]);
 

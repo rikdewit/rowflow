@@ -29,10 +29,19 @@ All numbers are in `P` at the top of `sim.js`.
   `TRAVEL` is each part's share of the stroke length, `STRENGTH` its force.
 - **Power.** Each tap adds `TAP`, and power fades with `TAP_FADE`. Without tapping, `IDLE` force remains.
   Above `HARD_FROM` the muscles get less economical (`HARD_COST`). Power goes to the part that is moving.
-- **Fatigue.** Each part has its own reserve (`RESERVE` x `WORK`). Work above `CRITICAL` x `WORK` drains it, work
+- **Fatigue.** Each part has its own reserve (`RESERVE` x `ENGINE`). Work above `CRITICAL` x `ENGINE` drains it, work
   below refills it at half speed. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
 - **Flow.** Average of the last strokes: catch and release timing, times 0.7 to 1 for how even the taps are.
   It sets the grip of the blades between the two `GRIP` values.
+- **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
+  without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
+  The first tap is the leg drive and gives the most (`FIRST_TAP`).
+- **Pressure to the end.** In the second half of the stroke, power below `HOLD` lets the water overtake the blade,
+  which brakes the boat (`TRAIL`).
+- **Lift.** A long stroke with pressure that does not dip raises the hull (`RISE_UP`, `DIP`) and it settles again
+  during the recovery (`RISE_DOWN`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
+  researched; this is tuned.
+- **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The first stroke starts at half slide. In a boat lying still, crouched legs are nearly stuck (`CROUCH`)
   and a blade far from square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and
@@ -55,6 +64,15 @@ error and race plan.
 1. **Conditions.** Head, tail and cross wind; waves that move the timing.
 2. **Balance and steering.** Option: uneven timing makes the boat roll and drift towards the buoys.
 3. **Rower types.** Strong legs, big engine or fast sprinter, with training between races.
+
+## Later: setting up the boat
+
+- **Rigger height:** how deep the blades go. Too deep costs drag and a slow release, too shallow slips.
+- **Gearing:** inboard and outboard oar length. Heavy gearing moves the boat further per stroke but loads the legs and
+  hurts the start; light gearing asks for a higher rate.
+- **Blade size:** a larger blade slips less and carries more force, but drags more in the water and catches more wind.
+
+In the model these map to `GEAR`, `GRIP`, `BURY`, the release drag and `ANGLE`.
 
 ## Sources
 

@@ -61,19 +61,24 @@ function press() {
     else if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
     else say(player.s.stroke.catchScore > 0.93 ? 'Clean catch' : e < 0 ? 'Early catch' : 'Late catch');
 }
+function push() {
+    const s = player.s;
+    if (state === 'race' && s.tap() && s.stroke.taps === 1 && s.stroke.depth < 0.6) say('Pushed too early');
+}
 function lift() {
     held = false;
     if (state !== 'race' && state !== 'result') return;
     if (!player.s.release()) return;
     const s = player.s.strokes[player.s.strokes.length - 1];
     say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : s.releaseError > 0.28 ? 'Crab!' : 'Released late');
+    if (s.releaseScore > 0.93 && s.trail > 0.03) say('Eased off early');
 }
 
 // any other key taps for power
 const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
     if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
-    if (isTap(e) && held && state === 'race') { e.preventDefault(); if (!e.repeat) player.s.tap(); return; }
+    if (isTap(e) && held && state === 'race') { e.preventDefault(); if (!e.repeat) push(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -84,7 +89,7 @@ addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); l
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (thumb !== null) return void player.s.tap();
+    if (thumb !== null) return push();
     thumb = e.pointerId;
     press();
 });
@@ -130,6 +135,7 @@ function panel() {
         $(part).style.width = (fresh * 100).toFixed(1) + '%';
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
     }
+    $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.push * 100) + '%';
     for (const b of boats) {
@@ -164,6 +170,9 @@ function showResult() {
     const rows = [
         ['Clean catches', Math.round(100 * strokes.filter(x => x.catchScore > 0.93).length / n) + '%, on average ' + ms(x => x.catchError)],
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
+        ['First push', strokes.some(x => x.firstTap !== null) ? Math.round(1000 * strokes.reduce((a, x) => a + (x.firstTap ?? 0), 0) / (strokes.filter(x => x.firstTap !== null).length)) + ' ms after the catch, blades are in at ' + Math.round(P.BURY * 1000) : 'none'],
+        ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
+        ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
         ['Tapping', mean(x => x.taps) < 0.5 ? 'none' : `${mean(x => x.taps).toFixed(1)} per stroke, ${Math.round(100 * mean(x => x.tapScore))}% even`],
