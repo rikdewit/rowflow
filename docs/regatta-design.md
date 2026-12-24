@@ -359,7 +359,7 @@ so the publishable key in the file opens nothing else. It works on the game's ow
 
 - **Room.** The first phone is the host: it keeps the list, the settings and the clock. When it is silent for 8 s the next one takes over. Other phones measure how far their clock is off with six short messages.
 - **Start.** The host sends a seed, the lanes and the moment of the green light. The seed gives everybody the same wind, crabs and computer rowers. Too early costs you 2 s; there is no recall for everybody.
-- **Colours.** Boat, blades, outfit, hair and skin follow from your place on the list of the room, so they are the same on every phone and in every race, and the list shows them. Your own name on the water is yellow.
+- **Colours.** The same on every phone: your look goes along with your name. If you never chose one you get the first colours nobody has. Two friends may choose the same colours; computer rowers never have a friend's. Your own name on the water is yellow.
 - **Boats.** Your own boat is always rowed on your own phone, so a slow line never hurts your timing. Phones send strokes (`Log`) and every phone rows the other boats itself (`Echo`), a moment late, but steered to where the
   boat must be now: on average 0.5 m off, also with half a second of delay. Finish times are those of the rower's own phone.
 - **Computer boats** are rowed by the first person on the start list, and by the next one when that phone leaves.
@@ -368,3 +368,12 @@ so the publishable key in the file opens nothing else. It works on the game's ow
   Two full rooms at the same time can be too much. Supabase pauses free projects that are not used for a while; then the project has to be restored in its dashboard.
 - **Not protected against cheating**: phones are believed.
 - Not exactly the same everywhere: the launch and its waves follow the boats as each phone sees them.
+
+## Your rower and boat
+
+`look.js`, with the drawings of `art.js`. In the main menu and in a room: skin, hair, suit and stripe; colour and material of the boat, colour and shape of the blades. Only looks, nothing gets faster.
+A look is one character for each choice (`rowflow-look`), so new answers go at the end of a row.
+
+## The numbers at the bottom
+
+They lie on the water without a background. The page is fixed to the visible part of the screen and stays clear of the notch and the bar at the bottom (`env(safe-area-inset-…)`); `view.foot` keeps the boats above the numbers.

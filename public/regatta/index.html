@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -35,6 +35,7 @@
       <h1>Rowflow</h1>
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
       <button type="button" class="mode" id="friends"><b>Race friends</b><span>Up to six phones in one race. Make a room and share the code.</span></button>
+      <button type="button" class="mode" id="to-look"><b>Your rower and boat</b><span>Hair, suit, boat and blades.</span></button>
       <p id="friends-where" hidden>Race friends at the game’s own address: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
       <div class="hands touch" role="group" aria-label="Blades with your"><b>Blades with your</b><div class="choice"><button type="button" data-hands="left">Left thumb</button><button type="button" data-hands="right">Right thumb</button></div></div>
       <button type="button" class="plain" data-help>How to row</button>
@@ -45,6 +46,12 @@
         <p id="own-address">First open the game at its own address in Safari: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
         <p>Tap the Share button of your browser, then <b>Add to Home Screen</b>. Start Rowflow from its new icon and the bars are gone.</p>
       </div>
+    </section>
+
+    <section class="card look">
+      <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="rower">Rower</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
+      <div id="look-choices"></div>
+      <button type="button" class="go" data-back>Done</button>
     </section>
 
     <section class="card friends">
@@ -66,7 +73,7 @@
       <div id="host-only"><div class="choice" role="group" aria-label="Empty lanes"><button type="button" data-fill="yes">Fill with computers</button><button type="button" data-fill="no">Only friends</button></div>
         <button type="button" id="room-set">Change the race</button>
         <button type="button" class="go" id="room-start">Start the race</button></div>
-      <button type="button" class="plain" data-back>Leave the room</button>
+      <div class="links"><button type="button" class="plain" data-back>Leave the room</button><button type="button" class="plain" id="room-look">Your rower and boat</button></div>
     </section>
 
     <section class="card menu">
@@ -165,6 +172,8 @@
 <script src="henley.js"></script>
 <script src="sound.js"></script>
 <script src="friends.js"></script>
+<script src="art.js"></script>
+<script src="look.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

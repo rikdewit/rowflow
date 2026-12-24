@@ -21,6 +21,7 @@ class View {
         this.camera = null;
         this.particles = [];
         this.puddles = [];
+        this.foot = 0;           // px at the bottom with numbers on them
     }
 
     resize() {
@@ -31,7 +32,7 @@ class View {
         this.canvas.height = Math.round(box.height * ratio);
         this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
         // six lanes and a strip of the far bank always fit in the height
-        this.scale = this.base = Math.max(8, this.h / this.tall());
+        this.scale = this.base = Math.max(8, (this.h - this.foot) / this.tall());
     }
 
     // how many metres of screen fit in the height
@@ -96,7 +97,7 @@ class View {
         const [near, down] = this.shot(goal);
         this.scale = this.base * (1 - 0.2 * near);
         this.ox = this.w * (this.w < 700 ? 0.68 : 0.52);
-        this.oy = this.h * 0.5 + down * this.scale;
+        this.oy = (this.h - this.foot) * 0.5 + down * this.scale;
         this.from = this.camera - this.w / this.scale * 0.75 - 16;
         this.to = this.camera + this.w / this.scale * 0.75 + 16;
 
@@ -343,6 +344,9 @@ class View {
         const near = half.map(([x, w]) => p(x, w, 0.24)), far = half.map(([x, w]) => p(x, -w, 0.24)).reverse();
         this.poly([...near, ...half.map(([x, w]) => p(x, w * 0.8, 0)).reverse()], b.shade);
         this.poly([...near, ...far], b.color);
+        if (b.material === 'cedar') for (const k of [-0.5, 0, 0.5]) this.line(half.map(([x, w]) => p(x * 0.97, w * k, 0.245)), b.shade, 0.035);
+        // carbon: bare at both ends
+        if (b.material === 'carbon') for (const e of [1, -1]) this.poly([p(4.1 * e, 0, 0.245), p(2.6 * e, 0.17, 0.245), p(1.9 * e, 0.21, 0.245), p(1.9 * e, -0.21, 0.245), p(2.6 * e, -0.17, 0.245)], '#2b3338');
         this.poly([p(1.35, 0.17, 0.25), p(1.35, -0.17, 0.25), p(-1.25, -0.17, 0.25), p(-1.25, 0.17, 0.25)], C.ink);
         this.dot(...p(4.1, 0, 0.24), 0.11, C.white);
 
@@ -351,7 +355,7 @@ class View {
             this.line([p(...o.hand), p(...o.pin), p(...o.mid), p(...o.neck)], '#20262a', 0.09);
             // feathered on the recovery, square in the water
             this.g.globalAlpha = depth === 1 ? 0.45 : 1;       // under water
-            this.line([p(...o.neck), p(...o.blade)], b.blade, inWater ? 0.2 : 0.32);
+            this.line([p(...o.neck), p(...o.blade)], b.blade, (inWater ? 0.2 : 0.32) * ({macon: 0.88, spoon: 0.68}[b.oars] || 1));
             this.g.globalAlpha = 1;
         };
         oar(oars[0]);

@@ -2,9 +2,10 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--ink);color:var(--ink);font:500 18px/1.4 "Barlow Condensed","Arial Narrow",sans-serif}
-main{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:460px}
-.water{position:relative;flex:1;min-height:0;background:var(--water)}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+/* fixed: exactly the part of the screen you can see, also with browser bars. The water goes on under a notch, the rest stays clear of it */
+main{--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);position:fixed;inset:0;overflow:hidden;background:var(--water)}
+.water{position:absolute;inset:var(--t) var(--r) 0 var(--l)}
+canvas{position:absolute;top:calc(-1*var(--t));left:calc(-1*var(--l));width:calc(100% + var(--l) + var(--r));height:calc(100% + var(--t));display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #strip{position:absolute;top:14px;left:16px;right:16px;height:8px;border-radius:4px;background:#ffffff80;pointer-events:none}
 #strip i{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid var(--ink)}
 #strip .you{width:20px;height:20px;margin:-10px;z-index:1}
@@ -18,7 +19,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #light[data-on=green]{background:#36c26a}
 #call:empty,.start:has(#call:empty){display:none}
 .card{position:absolute;left:50%;top:calc(50% + 14px);transform:translate(-50%,-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - 50px);overflow:auto;padding:20px 24px;background:var(--paper);border-radius:6px;display:none}
-[data-state=home] .home,[data-state=help] .help,[data-state=menu] .menu,[data-state=friends] .friends,[data-state=room] .room,[data-state=result] .result{display:block}
+[data-state=home] .home,[data-state=help] .help,[data-state=look] .look,[data-state=menu] .menu,[data-state=friends] .friends,[data-state=room] .room,[data-state=result] .result{display:block}
 h1,h2{margin:0 0 8px;font-size:36px;line-height:1.05;font-weight:700}
 h2{font-size:30px}
 p{margin:0 0 10px}
@@ -54,12 +55,12 @@ ol .you{background:var(--yellow);font-weight:700}
 #report{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 6px;border-top:2px solid var(--ink);padding-top:8px}
 dt{font-weight:500}dd{margin:0;font-weight:600}
 #report dd{text-align:right}
-.panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;padding:9px 20px;background:var(--ink);color:#fff}
+.panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;position:absolute;inset:auto 0 0;padding:9px calc(20px + var(--r)) calc(18px + var(--b)) calc(20px + var(--l));color:#fff;text-shadow:0 0 3px var(--ink),0 1px 3px var(--ink),0 0 8px var(--ink);font-weight:600;pointer-events:none}
 .numbers{display:flex;justify-content:space-between;gap:12px;margin:0}
-.numbers dt{font-size:15px;opacity:.8;white-space:nowrap}
+.numbers dt{font-size:15px;font-weight:600;white-space:nowrap}
 .numbers dd{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .body{display:grid;grid-template-columns:auto 1fr auto 1fr auto 1fr;gap:3px 10px;align-items:center;font-size:15px;line-height:1.2}
-.bar{position:relative;height:13px;background:#ffffff30;border-radius:3px;overflow:hidden}
+.bar{position:relative;height:13px;background:#12303ab0;box-shadow:0 0 0 1px #12303a;border-radius:3px;overflow:hidden}
 /* what this stroke adds or takes */
 .bar u{position:absolute;top:0;bottom:0;background:var(--yellow);box-shadow:0 0 0 1px var(--ink)}
 .body span[data-change]::after{content:"";display:inline-block;width:0;height:0;margin-left:5px;border:4px solid transparent;vertical-align:middle}
@@ -74,13 +75,13 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #flow[data-is=full]{background:#fff}
 @media(max-width:800px){
   .start{padding-left:90px!important}#call{font-size:32px}
-  .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px}
+  .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px calc(20px + var(--b))}
   .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:12px 14px;font-size:16px}#menu kbd{display:none}h1{font-size:30px}h2{font-size:25px}
 }
 /* two thumbs: blades on the right and push on the left, or the other way round */
-.zones{position:absolute;inset:auto 0 0;height:34%;display:none;pointer-events:none;font-size:22px;font-weight:700;color:#fff}
-.zones span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;text-shadow:0 1px 4px var(--ink)}
+.zones{position:absolute;inset:auto 0 0;height:calc(var(--foot,0px) + 28%);display:none;pointer-events:none;font-size:22px;font-weight:700;color:#fff}
+.zones span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(var(--foot,0px) + 6px);text-shadow:0 1px 4px var(--ink)}
 .zones .push{border-right:2px dashed #ffffff70}
 [data-hands=left] .zones{flex-direction:row-reverse}[data-hands=left] .zones .push{border-right:0;border-left:2px dashed #ffffff70}
 .pushing .zones .push{background:linear-gradient(#ffd21f00,#ffd21f90)}
@@ -91,7 +92,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 [data-state=start] #wind,[data-state=race] #wind{display:flex}
 @media(max-width:800px){#wind{top:88px;left:12px;font-size:15px}.start{padding-left:0!important;justify-content:flex-start;margin-left:14px}[data-state=recall] .start{padding:0 90px 0 0}}
 /* main menu and race screen: nothing to read off yet, so no numbers under the water */
-:is([data-state=home],[data-state=menu],[data-state=help],[data-state=friends],[data-state=room]) :is(.panel,#strip){display:none}
+:is([data-state=home],[data-state=menu],[data-state=help],[data-state=look],[data-state=friends],[data-state=room]) :is(.panel,#strip){display:none}
 .home h1{font-size:52px}
 .mode{display:block;width:100%;text-align:left;padding:12px 16px;margin-bottom:8px;line-height:1.25}
 .mode b{display:block;font-size:26px}.mode span{font-weight:500}
@@ -104,9 +105,8 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
   .home h1{font-size:32px}.home .plain{margin-top:0}.menu h1{font-size:22px;margin:0;line-height:1}.links .plain{margin:0;min-height:38px}.menu .go{min-height:46px;margin-top:2px}
   #choices{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:0 18px}#choices h2{font-size:16px;margin:0}#choices .choice{margin-bottom:5px}
 }
-@media(max-height:500px){main{min-height:0}}
 @media(max-height:500px) and (min-width:560px){
-  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px 14px}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l))}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
   #wind{top:28px}#menu{top:28px}.order{top:28px;font-size:16px;line-height:1.15}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
 }
 #wind-tip{display:block;font-size:.85em;font-weight:600;line-height:1.1}#wind-tip:empty{display:none}
@@ -142,7 +142,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #ten[data-is=on]{background:#12303acc;border-color:var(--yellow);color:var(--yellow)}#ten[data-is=on] kbd{display:none}
 @keyframes got{from{scale:1.5}}
 /* on a phone between your thumbs */
-@media(pointer:coarse){#ten{top:auto;bottom:8px;right:auto;left:50%;transform:translateX(-50%);width:92px;font-size:16px}}
+@media(pointer:coarse){#ten{top:auto;bottom:calc(var(--foot,0px) + 8px);right:auto;left:50%;transform:translateX(-50%);width:92px;font-size:16px}}
 @media(max-height:500px){#ten{padding:3px}#ten b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){#ten{animation:none!important}}
 /* the flow a power ten needs */
@@ -179,3 +179,14 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #friends-where{margin:0 0 8px;line-height:1.3}#friends-where a{color:inherit;overflow-wrap:anywhere}
 @media(max-height:560px) and (min-width:640px){.home .mode{padding:6px 14px;margin-bottom:6px}.home .mode b{font-size:22px}#people{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:4px 0}}
 #people i{display:inline-block;width:26px;height:12px;margin-right:9px;border:2px solid var(--ink);border-radius:50%}
+[data-state=result] .panel{visibility:hidden}
+/* your rower and boat */
+#look-top{position:sticky;top:-20px;z-index:1;background:var(--paper);padding:8px 0 2px;margin:-8px 0 6px}
+#look-picture{height:min(250px,28vh);display:flex;justify-content:center;background:var(--water);border-radius:4px;margin-bottom:8px;overflow:hidden}
+#look-picture svg{height:100%;width:100%}#look-picture[data-shows=rower] svg{height:190%}#look-picture[data-shows=boat]{height:min(170px,20vh)}
+.look fieldset{border:0;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:7px}.look legend{font-weight:700;padding:0;margin-bottom:4px;line-height:1.2}
+.look fieldset button{padding:0 11px}.look .swatch{width:44px;padding:0}
+.look fieldset [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}.look fieldset [aria-pressed=true]:not(.swatch){background:var(--ink);color:#fff;outline:0}
+.look .go{position:sticky;bottom:0;box-shadow:0 22px 0 #fff,0 -7px 0 #fff}
+@media(max-width:800px){#look-top{top:-12px}.look fieldset{gap:5px}.look .swatch{width:43px}.look fieldset button:not(.swatch){padding:0 9px}}
+@media(max-height:560px) and (min-width:640px){[data-state=look] .look{display:grid;grid-template-columns:240px 1fr;gap:0 18px}#look-top{top:0;margin:0;padding:0;align-self:start}#look-picture,#look-picture[data-shows]{height:calc(100vh - 150px)}.look .go{grid-column:2}}

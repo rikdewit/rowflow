@@ -15,6 +15,19 @@ const RIVALS = [
     {name: 'Tanaka', plan: [[0, 37, 'xc'], [0.08, 35, ''], [0.45, 36, 'xc'], [0.53, 34, ''], [0.9, 37, 'zxc']], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f', skin: '#d9a077'} // attacks halfway
 ];
 const LEVELS = Course.LEVELS;
+const SIXTH = {color: '#8f63c9', shade: '#633f94', blade: '#ffffff', suit: '#4a2d73', trim: '#ffffff', hair: '#2a1d16', skin: '#c98a5e'};
+const LOOKS = [SIXTH, ...RIVALS.map(({name, plan, openingFocus, ...look}) => look)];
+// The looks of the people in a room, from their codes (look.js) in the order of its list; no code: the first colours nobody has.
+// The same list gives the same colours on every phone.
+function paint(codes) {
+    const own = codes.map(Look.read), free = LOOKS.filter(l => !own.some(o => o && o.color === l.color));
+    return own.map(o => o || free.shift());
+}
+// computer rowers keep their own colours, unless somebody in the race has them already
+function dress(rivals, taken) {
+    const free = LOOKS.filter(l => ![...taken, ...rivals].some(o => o.color === l.color));
+    return rivals.map(r => taken.some(o => o.color === r.color) ? {...r, ...(free.shift() || {})} : r);
+}
 
 const views = {bosbaan: new RegattaView($('course')), henley: new HenleyView($('course'))};
 let place = Course.COURSES.bosbaan, view = views.bosbaan, playerLane = 3;
@@ -78,24 +91,21 @@ function newRace() {
     crabs = Course.crabs(chosen.crabs, distance, Math.random, place.lanes);
     const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const me = Look.mine, rivals = dress(RIVALS, [me]);
     boats = [];
     for (let lane = 0; lane < place.lanes; lane++) {
         const s = onWater(lane, lane === playerLane ? P : params);
         if (lane === playerLane) {
-            player = {s, lane, name: 'You', prompt: CRAB_PROMPT, color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
-                hair: '#5a3a22', skin: C.skin[0]};
+            player = {...me, s, lane, name: 'You', prompt: CRAB_PROMPT};
             boats.push(player);
         } else {
             const i = order.pop(), error = errors[0] + (errors[1] - errors[0]) * Math.random();
-            boats.push({...RIVALS[i], s, lane, crew: new Crew(s, {error, plan: RIVALS[i].plan, openingFocus: RIVALS[i].openingFocus})});
+            boats.push({...rivals[i], s, lane, crew: new Crew(s, {error, plan: RIVALS[i].plan, openingFocus: RIVALS[i].openingFocus})});
         }
     }
     fresh();
 }
 // the same race on every phone: the dice give everybody the same wind, crabs, lanes and computer rowers
-// everybody has the same colours on every phone: your place on the list of the room decides
-const SIXTH = {name: '', plan: RIVALS[1].plan, color: '#8f63c9', shade: '#633f94', blade: '#ffffff', suit: '#4a2d73', trim: '#ffffff', hair: '#2a1d16', skin: '#c98a5e'};
-const LOOKS = [SIXTH, ...RIVALS];
 function friendBoats() {
     const roll = Friends.dice(online.seed), set = online.set, pick = k => Object.hasOwn(Course.CHOICES[k][1], set[k]) ? set[k] : Course.CHOICES[k][2];
     const from = set.from === 'any' || /^\d{1,3}$/.test(set.from) ? set.from : 'any';
@@ -105,13 +115,13 @@ function friendBoats() {
     weather = new Course.Conditions(pick('wind'), from, roll, place.lanes);
     crabs = Course.crabs(pick('crabs'), distance, roll, place.lanes);
     const {error: errors, skill} = LEVELS[pick('level')], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
-    const others = LOOKS.slice(online.order.length);
+    const looks = paint(online.looks), others = dress(RIVALS.slice(0, place.lanes - online.people), looks);
     playerLane = online.seats.indexOf(Friends.me);
     boats = [];
     for (let lane = 0; lane < place.lanes; lane++) {
         const id = online.seats[lane];
         if (!id) continue;
-        const s = onWater(lane), look = LOOKS[online.order.indexOf(id)];
+        const s = onWater(lane), look = looks[online.order.indexOf(id)];
         if (id === Friends.me) {
             player = {...look, s, lane, name: 'You', prompt: CRAB_PROMPT, log: new Friends.Log(s)};
             boats.push(player);
@@ -140,6 +150,7 @@ function takeOver() {
 Friends.init({
     at: () => online && (state === 'start' || state === 'race') ? 'race' : 'room',
     settings: () => ({...chosen, fill}),
+    look: () => Look.code,
     changed: () => showRoom(),
     start(race) { online = race; held = false; go('start'); },
     row(m) { const b = boats.find(x => x.lane === m.l); if (online && b && b !== player && !b.log) b.crew.hear(m); }
@@ -181,7 +192,7 @@ function go(next, again = false) {
 }
 
 function press() {
-    if (held || ['shed', 'home', 'help', 'friends', 'room'].includes(state)) return;
+    if (held || ['shed', 'home', 'look', 'help', 'friends', 'room'].includes(state)) return;
     held = true;
     if (state === 'menu') return row();
     if (state === 'result') { if (stateTime > 1.5) next(); return; }
@@ -396,6 +407,7 @@ $('understood').addEventListener('click', back);
 document.addEventListener('click', e => { if (e.target.closest('[data-help]')) help(); });
 function back() {
     if (state === 'help') { state = before; document.body.dataset.state = before; }
+    else if (state === 'look') { if (Friends.code) toRoom(); else toHome(); }
     else if (state === 'friends') toHome();
     else if (state === 'room') { Friends.leave(); toFriends(); }
     else if (Friends.code) toRoom();
@@ -406,6 +418,9 @@ function back() {
 function toHome() {
     go('home');
 }
+function toLook() { go('look'); document.querySelector('.card.look').scrollTop = 0; }
+$('to-look').addEventListener('click', toLook); $('room-look').addEventListener('click', toLook);
+Look.onChange(() => { if (Friends.code) Friends.changedSettings(); else newRace(); });
 function next() { if (online) toRoom(); else if (career) leave(); else go('start'); }
 function toMenu() { markChoices(); newRace(); $('call').textContent = ''; go('menu'); }
 $('full').addEventListener('click', () => go('result'));
@@ -473,11 +488,12 @@ function showRoom() {
         busy.length ? busy.map(m => m.name).join(', ') + (busy.length > 1 ? ' are' : ' is') + ' still rowing.' :
         isHost ? many ? `${course.name} only has room for ${course.lanes}. Choose another course.` : 'Start when everybody is here.' : `${first ? first.name : 'The host'} starts the race.`;
     $('people').textContent = '';
+    const looks = paint(members.map(m => m.look));
     for (const m of members) {
         const li = document.createElement('li'), who = document.createElement('span'), what = document.createElement('span');
         who.textContent = m.name + (m.id === Friends.me ? ' (you)' : ''); what.textContent = m.at === 'race' && m.id !== Friends.me ? 'rowing' : m.id === host ? 'starts the race' : 'ready';
         if (m.id === Friends.me) li.className = 'you';
-        const boat = document.createElement('i'); boat.style.background = LOOKS[members.indexOf(m)].color; who.prepend(boat);
+        const boat = document.createElement('i'); boat.style.background = looks[members.indexOf(m)].color; who.prepend(boat);
         li.append(who, what); $('people').append(li);
     }
     $('room-race').textContent = !set ? '' : [name('course', set.course), (course.metres[set.distance] || Number(set.distance) || 500) + ' m', 'wind: ' + name('wind', set.wind).toLowerCase(), 'crabs: ' + name('crabs', set.crabs).toLowerCase(),
@@ -733,7 +749,15 @@ for (let lane = 0; lane < 6; lane++) {
     const dot = document.createElement('i'); dot.id = 'dot' + lane; $('strip').append(dot);
 }
 // a new size empties the canvas, so draw right away
-new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render(0); }).observe($('course'));
+{
+    const bottom = document.querySelector('.panel'), seen = new ResizeObserver(() => {
+        // the numbers lie over the water: the boats stay above them
+        document.body.style.setProperty('--foot', bottom.offsetHeight + 'px');
+        for (const k in views) views[k].foot = bottom.offsetHeight;
+        view.resize(); if (state !== 'shed' && view.w) render(0);
+    });
+    seen.observe($('course')); seen.observe(bottom);
+}
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
 function invited() { const m = /^#room-([A-Z0-9]{5})$/i.exec(location.hash); if (m && ownPlace && !Friends.code) toFriends(m[1].toUpperCase()); }

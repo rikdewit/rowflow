@@ -151,6 +151,7 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const wall = () => Date.now() / 1000;
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 12);
 const cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LONG);
+const cleanLook = l => typeof l === 'string' && /^[a-z0-9]{1,16}$/.test(l) ? l : null;     // look.js reads it
 const isId = x => typeof x === 'string' && /^[a-z0-9]{8}$/.test(x);
 
 const me = Array.from({length: 8}, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -171,7 +172,7 @@ function join(wanted) {
     leave();
     code = cleanCode(wanted) || Array.from({length: LONG}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
     host = wanted ? null : me; term = wanted ? 0 : 1; offset = 0; full = false; joinedAt = 0; number = 0; pings = [];
-    members = [{id: me, name: name()}];
+    members = [{id: me, name: name(), look: hooks.look()}];
     line = new Line(code, hear, () => { if (line && line.open) { if (!joinedAt) joinedAt = wall(); hello(true); } changed(); });
     timer = setInterval(tick, 500);
     changed();
@@ -193,9 +194,9 @@ function hello(soon) {
     if (!line || !line.open || (!soon && wall() - lastHello < (hooks.at() === 'race' ? 2 * GONE / 5 : HELLO))) return;
     lastHello = wall();
     const mine = members.find(m => m.id === me);
-    if (mine) mine.at = hooks.at();
+    if (mine) { mine.at = hooks.at(); mine.look = hooks.look(); }
     if (isHost()) say({m: 'room', term, members, set: hooks.settings(), at: hooks.at()});
-    else say({m: 'hi', name: name(), at: hooks.at()});
+    else say({m: 'hi', name: name(), look: hooks.look(), at: hooks.at()});
 }
 function tick() {
     if (!line || !line.open) return;
@@ -223,9 +224,9 @@ function hear(m) {
     const them = members.find(x => x.id === m.from);
     if (them && typeof m.at === 'string') them.at = m.at === 'race' ? 'race' : 'room';
     if (m.m === 'hi' && isHost()) {
-        const n = cleanName(m.name) || 'Rower';
-        if (them) { if (them.name !== n) { them.name = n; hello(true); } }
-        else if (members.length < MOST) { members.push({id: m.from, name: n, at: 'room'}); hello(true); }
+        const n = cleanName(m.name) || 'Rower', look = cleanLook(m.look);
+        if (them) { if (them.name !== n || them.look !== look) { them.name = n; them.look = look; hello(true); } }
+        else if (members.length < MOST) { members.push({id: m.from, name: n, look, at: 'room'}); hello(true); }
         else say({m: 'full', to: m.from});
         changed();
     } else if (m.m === 'full' && m.to === me && host === null) { full = true; changed(); }
@@ -235,7 +236,7 @@ function hear(m) {
         if (host !== null && host !== m.from && (m.term < term || (m.term === term && m.from > host))) return;
         if (host !== m.from) { pings = []; }
         host = m.from; term = m.term; full = false;
-        members = m.members.filter(x => x && isId(x.id)).slice(0, MOST).map(x => ({id: x.id, name: cleanName(x.name) || 'Rower', at: x.at === 'race' ? 'race' : 'room'}));
+        members = m.members.filter(x => x && isId(x.id)).slice(0, MOST).map(x => ({id: x.id, name: cleanName(x.name) || 'Rower', look: cleanLook(x.look), at: x.at === 'race' ? 'race' : 'room'}));
         for (const x of members) if (!seen.has(x.id)) seen.set(x.id, wall());
         settings = m.set && typeof m.set === 'object' ? m.set : null;
         if (!members.some(x => x.id === me)) hello(true);
@@ -269,7 +270,7 @@ function start(set, lanes) {
     if (!isHost() || members.length > lanes) return;
     const seed = Math.floor(Math.random() * 1e9), roll = dice(seed), seats = Array(lanes).fill(null);
     for (const m of members) { const free = seats.flatMap((x, i) => x ? [] : [i]); seats[free[Math.floor(roll() * free.length)]] = m.id; }
-    const go = {m: 'go', seed, set, seats, order: members.map(m => m.id), names: Object.fromEntries(members.map(m => [m.id, m.name])), green: now() + LEAD + Math.random() * 1.4};
+    const go = {m: 'go', seed, set, seats, order: members.map(m => m.id), names: Object.fromEntries(members.map(m => [m.id, m.name])), looks: Object.fromEntries(members.map(m => [m.id, m.look])), green: now() + LEAD + Math.random() * 1.4};
     say(go); setTimeout(() => say(go), 700); setTimeout(() => say(go), 1500);      // once more for a phone that just lost its line
     begin(go);
 }
@@ -277,12 +278,13 @@ function begin(go) {
     if (current && current.seed === go.seed || go.seed === number) return;
     if (!Number.isFinite(go.seed) || !Number.isFinite(go.green) || !Array.isArray(go.seats) || !go.seats.includes(me) || go.seats.length > MOST) return;
     number = go.seed; lastRow = 0; outs = new Set();
-    const names = go.names || {};
+    const names = go.names || {}, looks = go.looks || {};
     current = {seed: go.seed, set: go.set || {}, green: go.green, seats: go.seats.map(x => isId(x) ? x : null), names: Object.fromEntries(go.seats.filter(isId).map(id => [id, cleanName(names[id]) || 'Rower']))};
     current.people = current.seats.filter(Boolean).length;
-    // everybody's place on the list decides their colours
+    // who chose no colours gets them from the place on the list
     const ids = current.seats.filter(Boolean), listed = Array.isArray(go.order) ? go.order.filter(id => ids.includes(id)) : [];
     current.order = [...new Set([...listed, ...ids])];
+    current.looks = current.order.map(id => cleanLook(looks[id]));
     hooks.start(current);
 }
 // the first one on the start list who is still here rows the computer boats
