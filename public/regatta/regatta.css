@@ -35,6 +35,7 @@ details{margin:0 0 10px}summary{cursor:pointer;font-weight:700;padding:6px 0}
 .choice button[aria-pressed=true]{background:var(--ink);color:#fff}
 .go{width:100%;margin-top:6px;background:var(--yellow);font-size:22px;min-height:52px}
 .plain{width:100%;margin-top:6px;border-color:transparent;text-decoration:underline}
+#tips{margin:0;min-height:30px;padding-top:2px;padding-bottom:2px}
 ol{margin:0 0 10px;padding:0;list-style:none;counter-reset:n}
 ol li{display:flex;gap:10px;padding:3px 8px;counter-increment:n}
 ol li::before{content:counter(n);width:1em;font-weight:700}

@@ -51,6 +51,12 @@ const P = {
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
     CATCH_MISS: 0.45,             // part of the stroke lost with a catch 0.25 s off
     RELEASE_FREE: 0.07,           // s the blades may stay in after the stroke is done
+    CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
+    CRAB_RISK: 22,                // how fast that risk grows with every moment longer
+    CRAB_TIRED: 2.5,              // extra risk when empty: 2.5 makes it 3.5 times as likely
+    CRAB_SLOW: 3.2,               // s to get the oar back without tapping
+    CRAB_TAP: 0.09,               // part of that done by one tap
+    CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
     ADAPT: 0.6,                   // how fast the slide follows your rhythm
     PACE: [0.62, 2.2]             // s, fastest and slowest recovery
 };
@@ -61,7 +67,8 @@ const glide = x => 0.5 * smooth(x) + 0.5 * clamp(x, 0, 1);
 const timingScore = (error, free) => Math.exp(-Math.pow(Math.max(0, Math.abs(error) - free) / 0.11, 2));
 
 class Sculler {
-    constructor(distance) {
+    constructor(distance, random = Math.random) {
+        this.random = random;
         this.goal = distance;
         this.reserveMax = P.RESERVE[distance];
         this.reserve = {};        // J left per part of the body
@@ -91,6 +98,8 @@ class Sculler {
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
         this.lastTap = null;
         this.tapGap = null;       // s between the last two taps
+        this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
+        this.crabs = 0;
         this.strokes = [];        // report per stroke
     }
 
@@ -103,7 +112,7 @@ class Sculler {
 
     // blades in
     takeCatch() {
-        if (this.phase === 'drive') return false;
+        if (this.phase === 'drive' || this.phase === 'crab') return false;
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
             taps: 0, even: [], work: {legs: 0, back: 0, arms: 0}, useful: 0,
@@ -128,6 +137,7 @@ class Sculler {
 
     // one tap of the power key. The tempo of the taps sets the power, an even tempo keeps the force smooth.
     tap() {
+        if (this.phase === 'crab') { this.crab.freed += P.CRAB_TAP; return true; }
         if (this.phase !== 'drive') return false;
         this.push = Math.min(P.MAX_POWER, this.push + (this.stroke.taps ? P.TAP : P.FIRST_TAP));
         this.stroke.taps++;
@@ -170,6 +180,31 @@ class Sculler {
         return true;
     }
 
+    // the water grabs one blade and throws the handle past the rower
+    catchCrab() {
+        this.release();
+        this.phase = 'crab';
+        this.crab = {side: this.random() < 0.5 ? -1 : 1, freed: 0, age: 0};
+        this.crabs++;
+        this.flow *= 0.3;
+        this.rise = 0;
+        this.push = 0;
+    }
+
+    // returns the brake; the oar has to come back over before the rower can go forward again
+    freeOar(dt) {
+        const c = this.crab;
+        c.age += dt;
+        c.freed += dt / P.CRAB_SLOW;
+        if (c.freed >= 1) {
+            this.crab = null;
+            this.phase = 'recovery';
+            this.phaseTime = 0;
+            return 0;
+        }
+        return -P.CRAB_BRAKE * (1 - c.freed) * this.speed;
+    }
+
     step(dt) {
         this.time += dt;
         this.phaseTime += dt;
@@ -181,6 +216,7 @@ class Sculler {
         this.load += (this.push - this.load) * dt / 0.12;
         if (this.phase === 'drive') blade = this.drive(dt, work);
         else this.rise *= Math.exp(-dt / P.RISE_DOWN);
+        if (this.phase === 'crab') blade = this.freeOar(dt);
         if (this.phase === 'recovery') this.recover(dt);
 
         // the hull is pushed back when the rower moves to the bow, and runs on during the recovery
@@ -205,6 +241,8 @@ class Sculler {
         if (this.handle > 0.999) {
             // the stroke is over but the blades are still in: they brake, and soon you catch a crab
             s.dragged += dt;
+            const risk = P.CRAB_RISK * (1 + P.CRAB_TIRED * (1 - this.freshness)) * Math.max(0, s.dragged - P.CRAB_FROM);
+            if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
             return -(4 + 90 * clamp((s.dragged - P.RELEASE_FREE) / 0.25, 0, 1)) * this.speed;
         }
         // at the start the blades are already buried, and nothing moves until the first push
@@ -342,6 +380,8 @@ class Crew {
         if (s.phase === 'ready') {
             s.takeCatch();
             this.tapAt = 0.18 + Math.abs(this.noise());   // reaction to the green light
+        } else if (s.phase === 'crab') {
+            if ((this.freeing = (this.freeing || 0) + dt) > 0.16) { this.freeing = 0; s.tap(); }
         } else if (s.phase === 'recovery') {
             const error = s.waiting > 0 ? s.waiting : -(1 - s.slide) * s.recoveryLength();
             if (error >= this.catchAt) s.takeCatch();
@@ -354,6 +394,8 @@ class Crew {
             if (error >= this.releaseAt) { s.release(); this.next(); }
         }
         s.step(dt);
+        if (s.phase === 'crab' && !this.stuck) this.next();
+        this.stuck = s.phase === 'crab';
     }
 }
 

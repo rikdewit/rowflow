@@ -1,7 +1,7 @@
 // Draws the course, the boats and the rowers on a canvas, from diagonally above without perspective.
 // World: x along the course, y across the lanes (towards the viewer), z up. All in metres.
 (function() {
-const {clamp, smooth} = Rowing;
+const {P, PARTS, clamp, smooth} = Rowing;
 
 const LANE = 7.7;            // narrower than the real 12.5-13.5 m, so all six boats fit
 const BOAT = 1.7;            // boats drawn larger than life
@@ -10,7 +10,7 @@ const X = [Math.cos(YAW), -Math.sin(YAW) * Math.sin(PITCH)];
 const Y = [Math.sin(YAW), Math.cos(YAW) * Math.sin(PITCH)];
 const Z = -Math.cos(PITCH);
 
-const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7', bank: '#7fae4f',
+const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7', puddle: '#0b4051', bank: '#7fae4f',
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
@@ -90,6 +90,7 @@ class View {
         this.lines(goal);
         this.referee(flag, time, still);
         this.wash(dt);
+        for (let k = 0; k < 6; k++) this.buoys(k, goal);   // they float on top of the puddles
         for (const boat of boats) this.boat(boat, time, dt, still);
         this.buoys(6, goal);
         this.spray(dt);
@@ -147,7 +148,6 @@ class View {
     }
 
     lines(goal) {
-        for (let k = 0; k < 6; k++) this.buoys(k, goal);
         // start pontoons
         if (this.from < 5) {
             for (let k = 0; k < 6; k++) {
@@ -208,15 +208,40 @@ class View {
         }
     }
 
+    // What a stroke leaves behind. Dark and big: a full blade of still water was moved, no air in it.
+    // White: air was pulled down behind the blade. Small: little water was moved.
     wash(dt) {
-        this.puddles = this.puddles.filter(p => (p.age += dt) < 7 && p.x > this.from);
+        const g = this.g;
+        this.puddles = this.puddles.filter(p => (p.age += dt) < p.life && p.x > this.from);
         for (const p of this.puddles) {
-            const fade = 1 - p.age / 7;
-            this.flat(p.x, p.y, p.r * (1 + p.age * 0.22), C.foam, 0.42 * fade * p.power);
-            this.flat(p.x, p.y, p.r * (0.55 + p.age * 0.2), C.water, 0.8 * fade);
+            const fade = 1 - p.age / p.life;
+            if (p.streak) {
+                g.globalAlpha = 0.85 * fade;
+                this.line([[p.x, p.y], [p.x2, p.y2]], C.foam, 0.16);
+                g.globalAlpha = 1;
+                continue;
+            }
+            const r = p.r * (1 + p.age * 0.13), [a, b] = this.at(p.x, p.y), R = r * this.scale;
+            this.flat(p.x, p.y, r, this.mix(C.puddle, C.foam, p.air), (0.3 + 0.6 * Math.max(p.clean, p.air)) * fade);
+            // the swirl turns slowly in the middle
+            g.globalAlpha = (0.35 + 0.35 * p.air) * fade;
+            g.strokeStyle = p.air > 0.4 ? C.white : C.ripple;
+            g.lineWidth = Math.max(1, 0.07 * this.scale);
+            for (const [size, turn] of [[0.95, 0], [0.55, 2]]) {
+                g.beginPath();
+                g.ellipse(a, b, R * size, R * size * 0.72, 0, turn + p.age * 1.5, turn + p.age * 1.5 + 3.6);
+                g.stroke();
+            }
+            g.globalAlpha = 1;
         }
     }
-    puddle(x, y, power) { this.puddles.push({x, y, r: 0.35 + 0.3 * power, power, age: 0}); }
+    puddle(x, y, stroke) {
+        const share = PARTS.reduce((sum, part) => sum + stroke.work[part], 0) / (P.FORCE * P.LENGTH);
+        const air = clamp(stroke.torn * 2, 0, 1);
+        const clean = stroke.catchScore * stroke.pushScore * stroke.releaseScore;
+        this.puddles.push({x, y, r: 0.3 + 1.15 * clamp(share * (0.45 + 0.55 * clean), 0, 1) + 0.5 * air, air, clean, age: 0, life: 8});
+    }
+    streak(x, y, x2, y2) { this.puddles.push({streak: true, x, y, x2, y2, age: 0, life: 2.2}); }
     splash(x, y, amount) {
         for (let i = 0; i < amount; i++) {
             this.particles.push({x, y, z: 0.1, vx: (Math.random() - 0.3) * 3.5, vy: (Math.random() - 0.5) * 2.5,
@@ -244,15 +269,30 @@ class View {
 
         // the oars sweep from 62 degrees at the catch to -42 at the finish
         const angle = (62 - 104 * s.handle) * Math.PI / 180;
-        const inWater = s.phase !== 'recovery';   // at the start the blades wait in the water
+        const crab = s.crab;
+        // how far the stuck oar has swung past the rower
+        const swung = crab ? Math.min(1, crab.age / 0.18) * (1 - smooth(crab.freed)) : 0;
+        const inWater = s.phase === 'drive' || s.phase === 'ready';   // at the start the blades wait in the water
         const sit = 0.42, rig = 0.82, gate = 0.42;
         // the blades need a moment to sink in; only then is there something to push against
-        const depth = s.phase === 'ready' ? 1 : inWater ? s.stroke.depth : 0;
+        // pushed before the blades were in: they skim over the surface first
+        const skims = s.phase === 'drive' && s.stroke.lost > 0.03 && s.phaseTime < 0.08 + s.stroke.lost * 1.3;
+        const depth = skims ? 0.8 : s.phase === 'ready' ? 1 : inWater ? s.stroke.depth : 0;
         const bladeZ = inWater ? 0.26 - 0.3 * depth - up : 0.3;
         // the shaft bends under load, so the blade trails the handle
         const bent = angle + (inWater ? 0.22 * s.push : 0);
         const oars = [-1, 1].map(side => {
             const px = 0, py = side * rig, z = gate;
+            if (crab && crab.side === side) {
+                // blade pinned along the hull, handle over the rower's head to the bow
+                const a = angle - swung * 0.95, up2 = 0.75 * swung, wet = crab.freed < 0.6 ? -0.02 - up : 0.25;
+                return {side, stuck: true,
+                    pin: [px, py, z],
+                    hand: [px - 0.84 * Math.sin(a), py - side * 0.84 * Math.cos(a) + side * 0.12, z + 0.1 + up2],
+                    mid: [px + 0.8 * Math.sin(a), py + side * 0.8 * Math.cos(a), z + (wet - z) * 0.45],
+                    blade: [px + 1.95 * Math.sin(a), py + side * 1.95 * Math.cos(a), wet],
+                    neck: [px + 1.5 * Math.sin(a), py + side * 1.5 * Math.cos(a), wet + 0.1]};
+            }
             return {side,
                 pin: [px, py, z],
                 hand: [px - 0.84 * Math.sin(angle), py - side * 0.84 * Math.cos(angle) + side * 0.12, z + (inWater ? 0.12 : 0.02)],
@@ -265,16 +305,28 @@ class View {
         if (b.lastPhase !== s.phase) {
             for (const o of oars) {
                 const [x, y] = onWater(o.blade[0], o.blade[1]);
-                if (s.phase === 'drive') this.splash(x, y, Math.round(3 + 22 * (1 - s.stroke.catchScore)));
-                if (s.phase === 'recovery' && b.lastPhase === 'drive') {
-                    const last = s.strokes[s.strokes.length - 1];
-                    this.puddle(x, y, clamp(last.length * last.quality, 0.15, 1));
-                    this.splash(x, y, Math.round(2 + 20 * (1 - last.releaseScore)));
-                }
+                // blades that go in before the rower is forward hit the water and throw it up
+                const hasty = s.phase === 'drive' && s.stroke.catchError < 0 ? 1 - s.stroke.catchScore : 0;
+                if (s.phase === 'drive') this.splash(x, y, Math.round(2 + 34 * hasty));
+                if (b.lastPhase === 'drive' && s.phase !== 'ready') this.puddle(x, y, s.strokes[s.strokes.length - 1]);
+                if (s.phase === 'crab' && s.crab.side === o.side) this.splash(x, y, 40);
             }
             b.lastPhase = s.phase;
         }
 
+        if (skims) {
+            oars.forEach((o, i) => {
+                const [x, y] = onWater(o.blade[0], o.blade[1]);
+                if (b.skim) this.streak(b.skim[i][0], b.skim[i][1], x, y);
+                if (Math.random() < dt * 45) this.splash(x, y, 2);
+                (b.nextSkim = b.nextSkim || [])[i] = [x, y];
+            });
+            b.skim = b.nextSkim.slice();
+        } else b.skim = null;
+        if (crab && crab.freed < 0.6 && Math.random() < dt * 25) {
+            const o = oars.find(o => o.stuck);
+            this.splash(...onWater(o.blade[0], o.blade[1]).slice(0, 2), 3);
+        }
         // blades that tear through the water throw up foam
         if (s.phase === 'drive' && s.stroke.tearing) {
             for (const o of oars) {
@@ -316,7 +368,7 @@ class View {
         const breath = still ? 0 : Math.sin(time * (3 + 5 * tired)) * 0.02 * (1 + 3 * tired);
         const slump = 0.1 * smooth((tired - 0.4) / 0.6);
         const hip = [-0.32 + 0.62 * s.legs, 0, sit];
-        const lean = -0.42 + 0.85 * s.back;      // radians, to the stern at the catch
+        const lean = -0.42 + 0.85 * s.back + 0.35 * swung;      // radians, to the stern at the catch
         const tall = 0.62 - slump + breath;
         const shoulder = [hip[0] + Math.sin(lean) * tall, 0, hip[2] + Math.cos(lean) * tall];
         const foot = [-1.02, 0, 0.36];
@@ -352,7 +404,14 @@ class View {
 
         // name on the water behind the boat, gap to the player in boat lengths
         this.text(b.name, ...p(-4.6, 0.12), 'rgba(255,255,255,.92)', 0.95, 'right');
-        if (b.call && (b.callAge += dt) < 0.9) {
+        // the one message that always shows: it asks you to do something
+        if (crab && b.prompt) {
+            const beat = still ? 1 : 1 + 0.08 * Math.sin(time * 22);
+            this.text(b.prompt, ...p(0, 0, 2.75), C.white, 1.5 * beat);
+            this.line([p(-1.3, 0, 2.35), p(1.3, 0, 2.35)], C.ink, 0.36);
+            this.line([p(-1.3, 0, 2.35), p(-1.3 + 2.6 * clamp(crab.freed, 0, 1), 0, 2.35)], C.yellow, 0.24);
+        }
+        if (b.call && !crab && (b.callAge += dt) < 0.9) {
             this.g.globalAlpha = 1 - smooth((b.callAge - 0.5) / 0.4);
             this.text(b.call, ...p(0, 0, 2.3 + b.callAge * 0.4), C.white, 1.15);
             this.g.globalAlpha = 1;

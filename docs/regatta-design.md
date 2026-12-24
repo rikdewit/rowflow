@@ -49,6 +49,25 @@ All numbers are in `P` at the top of `sim.js`.
   square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and full length wins.
   Nothing in the code rewards short strokes as such.
 
+- **Crab.** From `CRAB_FROM` seconds after the end of the stroke the water can grab a blade. The risk grows with every
+  moment longer (`CRAB_RISK`) and with fatigue (`CRAB_TIRED`). The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
+  back: `CRAB_SLOW` seconds on its own, and each tap does `CRAB_TAP` of the work.
+
+## Reading the water
+
+The words about each stroke are off by default (menu: Stroke tips). The water shows the same thing:
+
+| You see | It means |
+| --- | --- |
+| Big dark puddles | A full, clean stroke |
+| Small, faint puddles | Little water was moved: short, weak or badly timed |
+| Big white puddles | Pushed too hard, air was pulled down behind the blade |
+| Splashes when the blades go in | Caught too early |
+| A white streak, then a small puddle | Pushed before the blades were in |
+| One oar behind the rower | A crab |
+
+Open: what a slightly late release should look like.
+
 ## Reading the other boats
 
 - The part of the body that is working lights up with its power, and the oars bend.

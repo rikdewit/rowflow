@@ -28,7 +28,7 @@ function newRace() {
     for (let lane = 0; lane < 6; lane++) {
         const s = new Sculler(distance);
         if (lane === PLAYER_LANE) {
-            player = {s, lane, name: 'You', color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
+            player = {s, lane, name: 'You', prompt: 'Crab! Tap fast', color: C.yellow, shade: '#c99a00', blade: C.yellow, suit: '#12303a', trim: C.yellow,
                 hair: '#5a3a22', skin: C.skin[0]};
             boats.push(player);
         } else {
@@ -47,7 +47,10 @@ function go(next, again = false) {
     if (next === 'result') showResult();
 }
 
-function say(words) { if (state === 'recall') return; player.call = words; player.callAge = 0; }
+// words about each stroke; off by default, because the water already shows it
+let tips = false;
+try { tips = localStorage.getItem('rowflow-tips') === 'on'; } catch (e) { /* no storage: stays off */ }
+function say(words) { if (state === 'recall' || !tips) return; player.call = words; player.callAge = 0; }
 
 function press() {
     if (held) return;
@@ -95,6 +98,7 @@ function push() {
     const s = player.s;
     if (state === 'start') return falseStart();
     if (state === 'recall') { if (stateTime < STOPPED) s.tap(); return; }
+    if (s.phase === 'crab') return void s.tap();
     if (state === 'race' && s.tap() && s.stroke.taps === 1 && s.stroke.depth < 0.6) say('Pushed too early');
 }
 function lift() {
@@ -102,7 +106,7 @@ function lift() {
     if (state !== 'race' && state !== 'result' && state !== 'recall') return;
     if (!player.s.release()) return;
     const s = player.s.strokes[player.s.strokes.length - 1];
-    say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : s.releaseError > 0.28 ? 'Crab!' : 'Released late');
+    say(s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
     if (s.releaseScore > 0.93 && s.trail > 0.03) say('Eased off early');
 }
 
@@ -110,7 +114,7 @@ function lift() {
 const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
     if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
-    if (isTap(e) && held && state !== 'menu' && state !== 'result') { e.preventDefault(); if (!e.repeat) push(); return; }
+    if (isTap(e) && (held || player.s.phase === 'crab') && state !== 'menu' && state !== 'result') { e.preventDefault(); if (!e.repeat) push(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -121,7 +125,7 @@ addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); l
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (thumb !== null) return push();
+    if (thumb !== null || player.s.phase === 'crab') return push();
     thumb = e.pointerId;
     press();
 });
@@ -138,7 +142,14 @@ for (const button of document.querySelectorAll('[data-distance],[data-level]')) 
         markChoices(); newRace();
     });
 }
+$('tips').addEventListener('click', () => {
+    tips = !tips;
+    try { localStorage.setItem('rowflow-tips', tips ? 'on' : 'off'); } catch (e) { /* only for this visit */ }
+    markChoices();
+});
 function markChoices() {
+    $('tips').setAttribute('aria-pressed', tips);
+    $('tips').textContent = 'Stroke tips: ' + (tips ? 'on' : 'off');
     for (const b of document.querySelectorAll('[data-distance]')) b.setAttribute('aria-pressed', Number(b.dataset.distance) === distance);
     for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', b.dataset.level === level);
 }
@@ -212,6 +223,7 @@ function showResult() {
         ['First push', strokes.some(x => x.firstTap !== null) ? Math.round(1000 * strokes.reduce((a, x) => a + (x.firstTap ?? 0), 0) / (strokes.filter(x => x.firstTap !== null).length)) + ' ms after the catch, blades are in at ' + Math.round(P.BURY * 1000) : 'none'],
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
         ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
+        ['Crabs', String(s.crabs)],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
