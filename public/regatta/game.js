@@ -19,6 +19,7 @@ const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032
 const view = new RegattaView($('course'));
 let distance = 500, level = 'club', state = 'menu', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
+let falseStarts = 0;         // one is a warning, two is out
 
 function newRace() {
     const errors = LEVELS[level], order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -35,13 +36,13 @@ function newRace() {
         }
     }
     view.camera = null; view.puddles = []; view.particles = [];
-    clock = 0; left = 0;
+    clock = 0; left = 0; falseStarts = 0;
 }
 
-function go(next) {
+function go(next, again = false) {
     state = next; stateTime = 0;
     document.body.dataset.state = next;
-    if (next === 'start') { newRace(); startIn = 2.6 + Math.random() * 1.2; }  // the real start is unpredictable too
+    if (next === 'start') { if (!again) newRace(); startIn = 2.6 + Math.random() * 1.2; }  // the real start is unpredictable too
     if (next === 'result') showResult();
 }
 
@@ -61,9 +62,16 @@ function press() {
     if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
     else say(player.s.stroke.catchScore > 0.93 ? 'Clean catch' : e < 0 ? 'Early catch' : 'Late catch');
 }
+function falseStart() {
+    falseStarts++;
+    if (falseStarts > 1) return go('result');
+    say('');
+    $('call').textContent = 'False start. One more and you are out';
+    go('recall');
+}
 function push() {
     const s = player.s;
-    if (state === 'start') return say('Wait for green');
+    if (state === 'start') return falseStart();
     if (state === 'race' && s.tap() && s.stroke.taps === 1 && s.stroke.depth < 0.6) say('Pushed too early');
 }
 function lift() {
@@ -147,6 +155,11 @@ function panel() {
 }
 
 function showStandings() {
+    if (falseStarts > 1) {
+        $('title').textContent = 'Disqualified: two false starts';
+        $('standings').textContent = $('report').textContent = '';
+        return;
+    }
     const order = ranking(), place = order.indexOf(player) + 1;
     $('title').textContent = place === 1 ? 'You won the race' :
         `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][place]}`;
@@ -164,6 +177,7 @@ function showStandings() {
 function showResult() {
     const s = player.s;
     showStandings();
+    if (falseStarts > 1) return;
     const strokes = s.strokes.slice(1), n = strokes.length || 1;
     const mean = f => strokes.reduce((sum, x) => sum + f(x), 0) / n;
     const ms = f => { const v = Math.round(mean(f) * 1000); return Math.abs(v) < 5 ? 'on time' : Math.abs(v) + ' ms ' + (v < 0 ? 'early' : 'late'); };
@@ -202,7 +216,8 @@ function update(dt) {
         }
         return;
     }
-    if (state !== 'race' && state !== 'result') return;
+    if (state === 'recall' && stateTime > 2.6) go('start', true);   // same lanes, same warning
+    if ((state !== 'race' && state !== 'result') || falseStarts > 1) return;
     if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
     const now = player.s.phase === 'drive' && player.s.stroke;
     if (now && now.torn > 0.3 && !now.told) { now.told = true; say('Blades slip, push softer'); }
