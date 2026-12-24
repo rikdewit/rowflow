@@ -1,21 +1,20 @@
-// The career on screen: story, shed, training, boat building and the mirror. Rules are in career.js, drawings in art.js.
+// The career on screen: shed, training, boat building and the mirror. Rules are in career.js, drawings in art.js.
 {
 const {CATALOG, GEARING} = Setup, {esc, line, rect, dot, path} = Art, {Sculler, clamp} = Rowing;
 const root = document.getElementById('career');
 const SAVE = 'rowflow-career';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STATS = {legs: 'Legs', back: 'Back', arms: 'Arms', stamina: 'Stamina'};
-let game = null, play = null, screen = 'title', saved = true;
+let game = null, play = null, screen = 'hub', saved = true;
 
 const load = () => { try { const g = JSON.parse(localStorage.getItem(SAVE)); return g && g.v === 1 ? g : null; } catch (e) { return null; } };
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(game)); } catch (e) { saved = false; } }
 
-// what people in the story look like
+// what the opponents look like
 const people = {};
 for (const r of regatta.RIVALS) people[r.name] = r;
 for (const n in Career.LOCALS) people[n] = {name: n, ...Career.LOCALS[n]};
-people.Lindqvist.style = 'bun'; people.Vos.style = 'short';
-const looks = n => ({...Career.LOOK, ...people[n]});
+people.Lindqvist.style = 'bun';
 const myName = () => game.look.name.trim() || 'You';
 
 function show(name, html) {
@@ -23,43 +22,11 @@ function show(name, html) {
     root.innerHTML = html; root.scrollTop = 0;
 }
 
-// ---- title ----
-function title() {
-    const g = load();
-    const back = g || Career.newGame();
-    show('title', `<div class="cover">${Art.shed(back, true)}</div><section class="paper opening"><h1>The old shed</h1>
-        <p>You inherit a rowing shed with a leaky wooden skiff inside. Fix it, train, and row your way up from the village race.</p>
-        ${g ? `<button class="go" data-do="continue">Continue, week ${g.week}</button><button data-do="new">Start a new story</button>` : '<button class="go" data-do="new">Start the story</button>'}
-        <button data-do="quick">Quick race</button></section>`);
-}
 function askNew() {
-    if (!load()) return begin();
-    show('ask', `<section class="paper middle"><h2>Start over?</h2><p>Your rower, boat and money from the current story will be gone.</p>
-        <button class="go" data-do="title">Keep my story</button><button data-do="begin">Start over</button></section>`);
+    show('ask', `<section class="paper middle"><h2>Start over?</h2><p>Your rower, boat, skills and coins will be gone.</p>
+        <button class="go" data-do="hub">Keep playing</button><button data-do="begin">Start over</button></section>`);
 }
-function begin() { game = Career.newGame(); save(); resume(); }
-
-// ---- the story decides which screen comes next ----
-function resume() {
-    if (game.step === 'intro') return talk('intro', () => step('look'));
-    if (game.step === 'look') return mirror();
-    if (game.step === 'repair') return talk('repair', repair);
-    if (game.step === 'repaired') return talk('repaired', () => step('week'));
-    if (game.step === 'story') return talk(game.told, () => step('week'));
-    hub();
-}
-function step(s) { game.step = s; save(); resume(); }
-
-function talk(key, then) {
-    const lines = Career.STORY[key]; let i = 0;
-    const page = () => {
-        const [who, words] = lines[i];
-        show('talk', `<div class="cover">${Art.shed(game, true)}</div><section class="talk ${who ? '' : 'teller'}">${who ? `<div class="face">${Art.bust(looks(who))}</div>` : ''}
-            <div>${who ? `<h2>${who}</h2>` : ''}<p>${words}</p></div><button class="go" data-do="next">${i < lines.length - 1 ? 'Next' : 'Continue'}</button></section>`);
-        play = {next() { if (++i < lines.length) page(); else then(); }, space() { this.next(); }};
-    };
-    page();
-}
+function begin() { game = Career.newGame(); save(); hub(); }
 
 // ---- the shed ----
 const status = () => `<header><b>Week ${game.week}</b><span class="turns" aria-label="${game.actions} of ${Career.ACTIONS} actions left">${[0, 1, 2].map(i => `<i class="${i < game.actions ? 'on' : ''}"></i>`).join('')} ${game.actions} left</span>
@@ -76,11 +43,13 @@ function hub(note = '') {
             <button class="go" data-do="race">Go to the race</button>
             <div class="two"><button data-do="test">Test row</button><button data-do="boat">Your boat</button></div></section>
         <section class="acts"><h2>This week</h2>${act('erg', 'Erg', 'A bit of everything')}${act('gym', 'Weights', 'Legs, back or arms')}${act('cardio', 'Run', 'Stamina')}${act('job', 'Repair job', 'Earns coins')}${act('rest', 'Rest', 'Less tired')}</section>
-        <section><h2>${esc(myName())}</h2>${statBars()}<div class="two"><button data-do="look">Mirror</button><button data-do="book">Notebook</button></div><button class="quiet" data-do="title">Main menu</button></section></div>
-        ${saved ? '' : '<p class="warn">Your browser doesn’t let this page save, so the story is lost when you close it.</p>'}`);
+        <section><h2>${esc(myName())}</h2>${statBars()}<div class="two"><button data-do="look">Mirror</button><button data-do="help">How to row</button><button data-do="quick">Quick race</button><button data-do="new">Start over</button></div></section></div>
+        ${saved ? '' : '<p class="warn">Your browser doesn’t let this page save, so your progress is lost when you close it.</p>'}`);
 }
-function book() {
-    show('book', `<section class="paper middle"><h1>Wim’s notebook</h1>${Career.PAGES.map(([t, words], i) => i < game.pages ? `<h2>${t}</h2><p>${words}</p>` : '<p class="torn">The next page is stuck. Row another race first.</p>').filter((x, i) => i <= game.pages).join('')}
+// the same explanation as in the quick race menu
+function help() {
+    const from = document.querySelector('.card.menu');
+    show('help', `<section class="paper middle"><h1>How to row</h1><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
         <button class="go" data-do="hub">Back to the shed</button></section>`);
 }
 
@@ -99,7 +68,7 @@ function mirror() {
     const row = ([key, [name, options]]) => `<fieldset><legend>${name}</legend>${options.map((o, i) => `<button data-look="${key}" data-value="${o}" aria-pressed="${game.look[key] === o}" ${o[0] === '#' ? `class="swatch" style="background:${o}" aria-label="${key === 'skin' ? 'skin tone ' + (i + 1) : COLORS[o]}"` : ''}>${o[0] === '#' ? '' : o[0].toUpperCase() + o.slice(1)}</button>`).join('')}</fieldset>`;
     show('mirror', `<div class="glass"><div id="me">${Art.standing(game.look)}</div><div id="mine">${Art.boatSvg(game.look, game.boat)}</div></div>
         <section class="paper"><h1>Who rows here?</h1><label for="name">Name</label><input id="name" maxlength="14" autocomplete="off" placeholder="You" value="${esc(game.look.name)}">
-        ${Object.entries(CHOICES).map(row).join('')}<button class="go" data-do="looked">${game.step === 'look' ? 'That’s me' : 'Back to the shed'}</button></section>`);
+        ${Object.entries(CHOICES).map(row).join('')}<button class="go" data-do="looked">Back to the shed</button></section>`);
 }
 function pick(key, value) {
     game.look[key] = value; save();
@@ -261,48 +230,6 @@ function job() {
 }
 function point(svg, e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [p.x, p.y]; }
 
-// ---- repairing Wim's skiff: every piece has one place ----
-function repair() {
-    const oar = Art.oar(game.look, 'spoon', 0, 0, 0).replace('<g ', '<g data-s="1" ');
-    const pieces = {
-        plank: {name: 'Plank', at: [255, 150], from: [120, 420], art: rect(-60, -18, 120, 36, '#d9a15c', 'rx="5" stroke="#80562f" stroke-width="4"') + dot(-46, 0, 4, '#80562f') + dot(46, 0, 4, '#80562f')},
-        seat: {name: 'Seat', at: [522, 150], from: [330, 420], art: rect(-24, -26, 48, 52, '#e6d3a3', 'rx="10" stroke="#80562f" stroke-width="4"')},
-        rigger: {name: 'Riggers', at: [500, 150], from: [540, 420], art: [-1, 1].map(s => line([[-60, s * 34], [5, s * 96], [60, s * 34]], '#c4ced2', 9) + dot(5, s * 96, 8, '#e2412f')).join('')},
-        oars: {name: 'Oars', at: [505, 150], from: [820, 420], art: `<g transform="translate(-80 -26)">${oar}</g><g transform="translate(-80 26)">${oar}</g>`}
-    };
-    const placed = {}; let drag = null;
-    show('repair', `<section class="stage"><header><h1>Repair the skiff</h1></header><svg viewBox="0 -45 1000 585" id="stage"></svg><p id="how">Drag each piece to its place on the boat.</p></section>`);
-    const svg = root.querySelector('#stage'); svg.style.touchAction = 'none';
-    const draw = () => {
-        const missing = Object.keys(pieces).filter(k => !placed[k]);
-        svg.innerHTML = rect(0, -45, 1000, 585, '#80562f') + [110, 230, 350].map(y => rect(0, y, 1000, 4, '#6b4626')).join('') + rect(0, 345, 1000, 195, '#a86f43')
-            + Art.boat(game.look, game.boat, missing)
-            + (placed.plank ? `<g transform="translate(255 150)">${pieces.plank.art}</g>` : path('M205 140L232 130L250 142L280 128L306 146L290 166L262 160L236 172L214 162Z', '#1c140d'))
-            + missing.map(k => { const p = pieces[k], at = drag && drag.k === k ? drag.at : p.from; return `<g data-piece="${k}" tabindex="0" role="button" aria-label="${p.name}, press Enter to fit" class="piece" transform="translate(${at[0]} ${at[1]}) scale(${drag && drag.k === k || k !== 'rigger' ? 1 : 0.62})">${rect(-90, -60, 180, 120, 'transparent')}${p.art}</g>${drag && drag.k === k ? '' : `<text x="${p.from[0]}" y="520" class="tag">${p.name}</text>`}`; }).join('')
-            + (drag ? `<circle cx="${pieces[drag.k].at[0]}" cy="${pieces[drag.k].at[1]}" r="62" fill="none" stroke="#ffd21f" stroke-width="6" stroke-dasharray="14 10"/>` : '');
-    };
-    const put = k => {
-        placed[k] = true; draw();
-        const n = Object.keys(placed).length, p = root.querySelector('#how');
-        if (n === 4) { p.innerHTML = 'She’s whole again.'; svg.insertAdjacentHTML('afterend', '<button class="go" data-do="floated">Put her in the water</button>'); play = {space: () => step('repaired')}; }
-        else p.textContent = {plank: 'No more leak.', seat: 'The seat slides again.', rigger: 'The riggers hold the oars.', oars: 'Wooden spoons, just like Wim’s.'}[k];
-    };
-    svg.addEventListener('pointerdown', e => {
-        const g = e.target.closest('[data-piece]'); if (!g) return;
-        e.preventDefault(); drag = {k: g.dataset.piece, at: point(svg, e)}; svg.setPointerCapture(e.pointerId); draw();
-    });
-    svg.addEventListener('pointermove', e => { if (drag) { drag.at = point(svg, e); draw(); } });
-    const drop = e => {
-        if (!drag) return;
-        const {k, at} = drag, to = pieces[k].at; drag = null;
-        if (e.type === 'pointerup' && Math.hypot(at[0] - to[0], at[1] - to[1]) < 95) put(k);
-        else { draw(); root.querySelector('#how').textContent = 'Not quite. Drop it on the yellow circle.'; }
-    };
-    svg.addEventListener('pointerup', drop); svg.addEventListener('pointercancel', drop);
-    svg.addEventListener('keydown', e => { const g = e.target.closest('[data-piece]'); if (g && e.key === 'Enter') { put(g.dataset.piece); const n = svg.querySelector('[data-piece]'); if (n) n.focus(); } });
-    draw();
-}
-
 // ---- your boat: drag parts onto it, or press the button ----
 function workshop(note = '') {
     const card = (slot, k) => { const p = CATALOG[slot][k], own = game.owned.includes(k), on = game.boat[slot] === k, poor = !own && game.money < p.price;
@@ -338,16 +265,16 @@ function config(more) {
     return {params: Career.params(game), start: Career.freshness(game), rivals: [], look: {...l, name: myName(), color: l.boat, shade: Art.shade(l.boat, 0.7), beam: BEAM[game.boat.hull]}, ...more};
 }
 function race() {
-    const r = Career.RACES[game.race]; let ended = false;
+    const r = Career.RACES[game.race]; let ended = false, note = '';
     regatta.race(config({distance: r.distance,
         rivals: r.rivals.map(([name, level, error]) => ({...people[name], name, error, params: Career.rivalParams(level), beam: BEAM.wide})),
         onResult(result) {
             ended = true;
-            const o = Career.finishRace(game, result);
-            game.step = 'story'; game.told = o.story; save();
+            const o = Career.finishRace(game, result); save();
+            note = result.out ? 'Two false starts, so no prize. Wait for the green light.' : `Last race: place ${result.place}, ${o.pay} coins.`;
             return (o.pay ? `You earn ${o.pay} coins. ` : 'No prize money. ') + (o.prize === 'glass' ? 'And you win a fibreglass hull!' : o.prize ? 'And 150 extra from Vos.' : '');
         },
-        onLeave() { if (ended) resume(); else hub('You left before the finish. The race is still waiting for you.'); }}));
+        onLeave() { hub(ended ? note : 'You left before the finish. The race is still waiting for you.'); }}));
 }
 function test() {
     const from = screen === 'workshop' ? workshop : hub;
@@ -363,9 +290,9 @@ function test() {
         onLeave() { from(note); }}));
 }
 
-const DO = {title, new: askNew, begin, continue() { game = load(); resume(); }, quick() { regatta.toMenu(); }, next() { play.next(); }, hub: () => hub(), book, look: mirror,
-    looked() { game.look.name = root.querySelector('#name').value.trim(); if (game.step === 'look') step('repair'); else { save(); hub(); } },
-    floated() { step('repaired'); }, boat: () => workshop(), race, test, erg, gym: gymMenu, cardio, job,
+const DO = {new: askNew, begin, quick() { regatta.toMenu(); }, hub: () => hub(), help, look: mirror,
+    looked() { game.look.name = root.querySelector('#name').value.trim(); save(); hub(); },
+    boat: () => workshop(), race, test, erg, gym: gymMenu, cardio, job,
     rest() { Career.rest(game); save(); hub('You sleep in, and wake up fresher.'); },
     'lift-legs': () => gym('legs'), 'lift-back': () => gym('back'), 'lift-arms': () => gym('arms')};
 const COSTS = ['erg', 'gym', 'cardio', 'job', 'rest'];
@@ -376,7 +303,6 @@ root.addEventListener('click', e => {
     if (b.dataset.fit) return fitPart(b.dataset.fit);
     if (b.dataset.gear) { const y = root.scrollTop; game.boat.gearing = b.dataset.gear; save(); workshop('Gearing changed. Your strokes will take a little ' + {light: 'less time.', middle: 'getting used to.', heavy: 'longer.'}[b.dataset.gear]); root.scrollTop = y; return; }
     const what = b.dataset.do;
-    if (b.closest('.scene') && screen !== 'hub') return;       // the shed as a backdrop
     if (COSTS.includes(what) && game.actions < 1) return hub('Your week is full. Time to race.');
     DO[what]();
 });
@@ -385,7 +311,7 @@ root.addEventListener('pointerdown', e => { const p = e.target.closest('[data-pa
 const inShed = () => regatta.state === 'shed';
 addEventListener('keydown', e => {
     if (!inShed() || e.target.tagName === 'INPUT') return;
-    if (e.code === 'Escape' && game && ['scene', 'workshop', 'book', 'gym', 'done'].includes(screen)) return hub();
+    if (e.code === 'Escape' && game && ['scene', 'workshop', 'help', 'ask', 'gym', 'done'].includes(screen)) return hub();
     if (e.code !== 'Space' || !play) return;
     e.preventDefault();
     if (e.repeat) return;
@@ -393,7 +319,9 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space' && inShed() && play) { e.preventDefault(); if (play.lift) play.lift(); } });
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { if (play && play.lift) play.lift(); });
-regatta.onShed = title;
-title();
+// other tabs may have played on
+regatta.onShed = () => { game = load() || game; hub(); };
+game = load() || Career.newGame();
+hub();
 window.shed = {get game() { return game; }, get screen() { return screen; }, get play() { return play; }};
 }

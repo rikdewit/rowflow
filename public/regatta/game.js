@@ -19,12 +19,12 @@ const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032
 const view = new RegattaView($('course'));
 let distance = 500, level = 'club', state = 'menu', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
-let story = null;                     // a race from the career: see race() at the end
+let career = null;                     // a race from the career: see race() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const REACTION = 0.5, STOPPED = 3;    // s after a false start
 
 function newRace() {
-    if (story) return storyBoats();
+    if (career) return careerBoats();
     const errors = LEVELS[level], order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     boats = [];
     for (let lane = 0; lane < 6; lane++) {
@@ -44,13 +44,13 @@ function fresh() {
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
 }
-const storySculler = () => new Sculler(story.distance, Math.random, story.params, story.start);
-function storyBoats() {
-    distance = story.distance;
-    player = {prompt: 'Crab! Hit Z X C fast', ...story.look, s: storySculler(), lane: PLAYER_LANE};
+const careerSculler = () => new Sculler(career.distance, Math.random, career.params, career.start);
+function careerBoats() {
+    distance = career.distance;
+    player = {prompt: 'Crab! Hit Z X C fast', ...career.look, s: careerSculler(), lane: PLAYER_LANE};
     boats = [player];
     const lanes = [0, 1, 2, 4, 5].sort(() => Math.random() - 0.5);
-    for (const r of story.rivals) {
+    for (const r of career.rivals) {
         const s = new Sculler(distance, Math.random, r.params);
         boats.push({...r, s, lane: lanes.pop(), crew: new Crew(s, {error: r.error, plan: r.plan, openingFocus: r.openingFocus})});
     }
@@ -108,7 +108,7 @@ function recall(dt) {
     const back = (stateTime - STOPPED) / 1.2;
     player.s.distance = stoppedAt * (1 - Rowing.smooth(back));
     if (back >= 1) {
-        player.s = story ? storySculler() : new Sculler(distance);
+        player.s = career ? careerSculler() : new Sculler(distance);
         go('start', true);     // same lanes, and the warning stays
     }
 }
@@ -132,7 +132,7 @@ function lift() {
 const FOCUS_KEYS = {KeyZ: 'legs', KeyX: 'back', KeyC: 'arms'};
 addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
-    if (e.code === 'Escape') { if (story) leave(); else if (state === 'menu') toShed(); else toMenu(); return; }
+    if (e.code === 'Escape') { if (career) leave(); else if (state === 'menu') toShed(); else toMenu(); return; }
     if (FOCUS_KEYS[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) focus(FOCUS_KEYS[e.code]); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
@@ -203,14 +203,14 @@ function markChoices() {
 $('row').addEventListener('click', () => go('start'));
 $('again').addEventListener('click', next);
 $('home').addEventListener('click', toShed);
-function next() { if (story) leave(); else go('start'); }
+function next() { if (career) leave(); else go('start'); }
 function toMenu() { newRace(); $('call').textContent = ''; go('menu'); }
 $('change').addEventListener('click', toMenu);
-$('menu').addEventListener('click', () => story ? leave() : toMenu());
+$('menu').addEventListener('click', () => career ? leave() : toMenu());
 // back to the shed; a race that was not finished can still be rowed
 function leave() {
-    const done = story.onLeave;
-    story = null; distance = 500; held = false;
+    const done = career.onLeave;
+    career = null; distance = 500; held = false;
     $('call').textContent = ''; $('again').textContent = 'Press space to race again';
     markChoices(); newRace(); go('shed');
     done();
@@ -279,10 +279,10 @@ function showResult() {
     const s = player.s;
     showStandings();
     $('note').textContent = '';
-    if (story) {
+    if (career) {
         const order = ranking(), place = order.indexOf(player) + 1;
         // counted right away, so closing the page now doesn't lose the prize
-        $('note').textContent = story.onResult({out: falseStarts > 1, place, time: s.finishTime ?? clock, beat: order.slice(place).map(b => b.name)});
+        $('note').textContent = career.onResult({out: falseStarts > 1, place, time: s.finishTime ?? clock, beat: order.slice(place).map(b => b.name)});
         $('again').textContent = 'Back to the shed';
     }
     if (falseStarts > 1) return;
@@ -369,5 +369,5 @@ view.resize(); markChoices(); newRace(); go('shed');
 requestAnimationFrame(frame);
 window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, press, lift, RIVALS, time, toMenu() { go('menu'); },
     // config: {distance, params, start, look, rivals, onResult(result) -> note, onLeave()}
-    race(config) { story = config; go('start'); }};
+    race(config) { career = config; go('start'); }};
 }

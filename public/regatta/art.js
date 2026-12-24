@@ -40,7 +40,6 @@ const standing = l => `<svg viewBox="20 0 290 600" role="img" aria-label="Your r
     <ellipse cx="160" cy="580" rx="110" ry="14" fill="#00000030"/>
     ${line([[252, 575], [252, 90]], '#d9a15c', 9)}${path('M238 8h32q10 0 10 10l-6 90q-14 16-28 0l-14-90q0-10 6-10Z', l.blade, `stroke="${shade(l.blade, 0.75)}" stroke-width="3"`)}
     ${person(l)}${dot(248, 330, 17, l.skin)}</svg>`;
-const bust = l => `<svg viewBox="50 0 200 230" aria-hidden="true">${person(l)}</svg>`;
 
 // ---- a person from the side, facing left, for the erg, the gym and the run ----
 function joint(a, b, l1, l2, side) {
@@ -74,9 +73,8 @@ function oar(l, kind, x, y, angle, gear) {
         ${rect({light: -12, middle: -4, heavy: 4}[gear || 'middle'], -9, 14, 18, INK, 'rx="3"')}
         <g transform="translate(248 0)">${path(bladeShape(kind), l.blade, `stroke="${shade(l.blade, 0.72)}" stroke-width="3"`)}</g></g>`;
 }
-// without: parts still missing, for the repair
-function boat(l, set, without = []) {
-    const w = BEAM[set.hull], c = l.boat, has = k => !without.includes(k);
+function boat(l, set) {
+    const w = BEAM[set.hull], c = l.boat;
     const hull = `M30 150Q250 ${150 - w * 1.25} 500 ${150 - w}Q750 ${150 - w * 1.25} 975 150Q750 ${150 + w * 1.25} 500 ${150 + w}Q250 ${150 + w * 1.25} 30 150Z`;
     const skin = {cedar: [-0.6, -0.2, 0.2, 0.6].map(f => `<path d="M60 150Q250 ${150 + w * 1.25 * f} 500 ${150 + w * f}Q750 ${150 + w * 1.25 * f} 950 150" fill="none" stroke="${shade(c, 0.72)}" stroke-width="2.5"/>`).join(''),
         glass: `<path d="M90 ${149 - w * 0.15}Q300 ${150 - w * 0.8} 500 ${150 - w * 0.62}Q700 ${150 - w * 0.8} 910 ${149 - w * 0.15}" fill="none" stroke="#ffffffa0" stroke-width="6" stroke-linecap="round"/>`,
@@ -87,10 +85,10 @@ function boat(l, set, without = []) {
         ${path(`M345 150Q350 ${150 - w * 0.72} 390 ${150 - w * 0.72}H610Q650 ${150 - w * 0.72} 655 150Q650 ${150 + w * 0.72} 610 ${150 + w * 0.72}H390Q350 ${150 + w * 0.72} 345 150Z`, INK)}
         ${line([[400, 150 - w * 0.34], [600, 150 - w * 0.34]], '#8fa3ab', 4)}${line([[400, 150 + w * 0.34], [600, 150 + w * 0.34]], '#8fa3ab', 4)}
         ${rect(376, 150 - w * 0.5, 16, w, '#e2412f', 'rx="4"')}
-        ${has('seat') ? rect(500, 150 - w * 0.52, 44, w * 1.04, '#e6d3a3', 'rx="10"') : ''}
+        ${rect(500, 150 - w * 0.52, 44, w * 1.04, '#e6d3a3', 'rx="10"')}
         ${dot(966, 150, 8, '#fff')}
-        ${has('rigger') ? rig(-1) + rig(1) : ''}
-        ${has('oars') ? oar(l, set.oars, 505, 54, 188, set.gearing) + oar(l, set.oars, 505, 246, 172, set.gearing).replace('<g transform="translate(248 0)">', '<g transform="translate(248 0) scale(1 -1)">') : ''}`;
+        ${rig(-1) + rig(1)}
+        ${oar(l, set.oars, 505, 54, 188, set.gearing) + oar(l, set.oars, 505, 246, 172, set.gearing).replace('<g transform="translate(248 0)">', '<g transform="translate(248 0) scale(1 -1)">')}`;
 }
 const boatSvg = (l, set) => `<svg viewBox="0 -35 1000 370" role="img" aria-label="Your boat">${boat(l, set)}</svg>`;
 
@@ -108,7 +106,7 @@ function partIcon(slot, part, l) {
 }
 
 // ---- the shed: every group with data-do is a place you can go ----
-function shed(g, cover) {
+function shed(g) {
     const l = g.look, label = (x, y, t) => `<text x="${x}" y="${y}" class="tag">${t}</text>`;
     const spot = (what, name, x, y, art, hit) => `<g data-do="${what}" class="spot"><title>${name}</title>${rect(...hit, 'transparent')}${art}${label(x, y, name)}</g>`;
     const planks = Array.from({length: 51}, (_, i) => rect((i - 17) * 72, 0, 70, 400, i % 3 ? '#a86f43' : '#a0683e')).join('');
@@ -117,20 +115,20 @@ function shed(g, cover) {
         <rect x="470" y="60" width="250" height="150" fill="none" stroke="#5f3d22" stroke-width="13"/>${line([[595, 60], [595, 210]], '#5f3d22', 8)}`;
     const erg = `<g transform="translate(20 0)">${line([[60, 440], [285, 430]], '#8fa3ab', 11)}${line([[90, 440], [78, 470]], INK, 9)}${line([[270, 432], [280, 470]], INK, 9)}${dot(70, 402, 44, INK)}${dot(70, 402, 34, '#d5dde0')}${dot(70, 402, 9, '#e2412f')}${line([[96, 372], [122, 330]], INK, 8)}${rect(104, 304, 44, 30, INK, 'rx="4"')}${rect(110, 309, 32, 20, '#8fdcec')}${rect(196, 412, 46, 13, '#ffd21f', 'rx="6"')}${line([[108, 394], [160, 390]], '#ffd21f', 8)}</g>`;
     const weights = `${rect(985, 372, 180, 10, INK)}${rect(985, 440, 180, 10, INK)}${rect(985, 362, 9, 112, INK)}${rect(1156, 362, 9, 112, INK)}${[[1008, 20], [1060, 26], [1118, 32]].map(([x, r], i) => dot(x, 372 - r * 0.62, r * 0.62, ['#e2412f', '#2b5fa8', '#ffd21f'][i])).join('')}${line([[1000, 424], [1150, 424]], '#8fa3ab', 7)}${dot(1012, 424, 17, '#e2412f')}${dot(1138, 424, 17, '#e2412f')}`;
-    const wim = `${rect(152, 70, 108, 84, '#5f3d22')}${rect(161, 79, 90, 66, '#e6d3a3')}${line([[170, 128], [244, 128]], '#8a7a58', 5)}${dot(205, 104, 7, '#8a7a58')}${line([[205, 112], [205, 124]], '#8a7a58', 11)}`;
-    const book = `${wim}${rect(158, 176, 94, 9, '#5f3d22')}<g transform="rotate(-6 205 160)">${rect(176, 160, 56, 16, '#e2412f', 'rx="2"')}${rect(180, 164, 52, 9, '#fff')}</g>`;
+    const photo = `${rect(152, 70, 108, 84, '#5f3d22')}${rect(161, 79, 90, 66, '#e6d3a3')}${line([[170, 128], [244, 128]], '#8a7a58', 5)}${dot(205, 104, 7, '#8a7a58')}${line([[205, 112], [205, 124]], '#8a7a58', 11)}`;
+    const book = `${photo}${rect(158, 176, 94, 9, '#5f3d22')}<g transform="rotate(-6 205 160)">${rect(176, 160, 56, 16, '#e2412f', 'rx="2"')}${rect(180, 164, 52, 9, '#fff')}</g>`;
     const mirror = `${rect(330, 62, 88, 128, '#ffd21f', 'rx="44"')}${rect(339, 71, 70, 110, '#d9f1f3', 'rx="35"')}<svg x="342" y="86" width="64" height="86" viewBox="62 0 176 236">${person(l)}</svg>`;
     const poster = `<g transform="rotate(2 830 120)">${rect(775, 56, 112, 142, '#fff')}${rect(775, 56, 112, 34, '#e2412f')}${rect(785, 152, 92, 30, '#1f7f95')}${path('M792 158h78l-9 8h-60Z', '#ffd21f')}${line([[790, 106], [872, 106]], INK, 6)}${line([[790, 122], [850, 122]], INK, 6)}${dot(831, 60, 5, INK)}</g>`;
     const board = `${rect(940, 62, 118, 98, '#d9a15c')}${rect(950, 74, 42, 34, '#fff')}${rect(1002, 80, 44, 28, '#fff36b')}${rect(966, 118, 48, 30, '#fff')}${dot(971, 76, 4, '#e2412f')}${dot(1024, 82, 4, '#2b5fa8')}`;
     const bed = `${line([[1088, 60], [1088, 150]], '#5f3d22', 9)}${line([[1186, 60], [1186, 150]], '#5f3d22', 9)}${path('M1088 138Q1137 232 1186 138Q1137 190 1088 138Z', '#2fa36b')}${path('M1096 146Q1112 172 1136 172L1132 156Q1112 156 1096 146Z', '#fff')}`;
     const skiff = `<ellipse cx="640" cy="478" rx="330" ry="15" fill="#00000030"/>${line([[455, 400], [430, 478]], '#5f3d22', 13)}${line([[455, 400], [480, 478]], '#5f3d22', 13)}${line([[825, 400], [800, 478]], '#5f3d22', 13)}${line([[825, 400], [850, 478]], '#5f3d22', 13)}<svg x="320" y="245" width="640" height="190" viewBox="0 0 1000 300" overflow="visible">${boat(l, g.boat)}</svg>`;
-    return `<svg viewBox="0 0 1200 560" ${cover ? 'preserveAspectRatio="xMidYMid slice"' : 'overflow="visible"'} class="scene" role="group" aria-label="Your shed"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></linearGradient></defs>
+    return `<svg viewBox="0 0 1200 560" overflow="visible" class="scene" role="group" aria-label="Your shed"><defs><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></linearGradient></defs>
         ${rect(-1200, -600, 3600, 1100, '#a86f43')}${planks}${rect(-1200, -600, 3600, 626, '#5f3d22')}${rect(-1200, 400, 3600, 900, '#80562f')}${[430, 468, 514].map(y => rect(-1200, y, 3600, 3, '#6b4626')).join('')}
         ${path('M476 210H714L900 560H330Z', 'url(#sun)', 'pointer-events="none"')}${spot('cardio', 'Run', 595, 238, canal, [460, 30, 270, 215])}
-        ${spot('book', 'Wim’s notebook', 205, 214, book, [130, 60, 150, 160])}${spot('look', 'Mirror', 374, 216, mirror, [322, 55, 104, 168])}
+        ${spot('help', 'How to row', 205, 214, book, [130, 60, 150, 160])}${spot('look', 'Mirror', 374, 216, mirror, [322, 55, 104, 168])}
         ${spot('race', 'Next race', 831, 226, poster, [765, 45, 135, 188])}${spot('job', 'Jobs', 999, 186, board, [935, 55, 128, 138])}${spot('rest', 'Rest', 1137, 214, bed, [1078, 55, 118, 165])}
         ${spot('erg', 'Erg', 180, 506, erg, [40, 290, 285, 222])}${spot('gym', 'Weights', 1075, 506, weights, [975, 320, 200, 192])}${spot('boat', 'Your boat', 640, 512, skiff, [330, 262, 620, 256])}</svg>`;
 }
 
-window.Art = {INK, esc, shade, line, rect, dot, path, person, standing, bust, side, boat, boatSvg, partIcon, shed, oar};
+window.Art = {INK, esc, shade, line, rect, dot, path, standing, side, boatSvg, partIcon, shed};
 })();

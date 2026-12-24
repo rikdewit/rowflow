@@ -118,11 +118,11 @@ In the model these map to `GEAR`, `GRIP`, `BURY`, the release drag and `ANGLE`.
 - Stroke rates in a race: https://usrowing.org/learn-about-rowing/overview/the-race
 - Course and buoys: https://d2cx26qpfwuhvu.cloudfront.net/worldrowing/wp-content/uploads/2024/03/04135550/2024-Online-Clinic-Technical_Installations.pdf
 
-## Career, chapter 1: The old shed
+## Career
 
-You inherit Wim's shed and skiff, repair it, and work up to the village race against Vos.
+The game opens in the shed. There is no story: train, tune the boat and race. An earlier version with dialogues and a repair intro is in commit fdd494f.
 
-- `career.js`: story, weeks, training, money, races. `setup.js`: how skills and boat parts change the numbers in `sim.js`. Both run in node, so balance can be tested without a browser.
+- `career.js`: weeks, training, money, races. `setup.js`: how skills and boat parts change the numbers in `sim.js`. Both run in node, so balance can be tested without a browser.
 - `shed.js`: the screens and training games. `art.js`: the drawings. `game.js` rows the race through `regatta.race(config)`.
 - A week has three actions: erg, weights, run, repair job or rest. Then a race: 250 m, 500 m, and the village race (500 m), which repeats weekly until you beat Vos, and after that for fun.
 - Skills run from 0 to 20 (20 = the rower in a quick race). You start at 3. With the same rowing, level 3 is about 8 s slower over 500 m than level 20.
@@ -130,6 +130,6 @@ You inherit Wim's shed and skiff, repair it, and work up to the village race aga
 - Every part has a downside. The first boat and a full set of the most expensive parts are about 2.3 s apart over 500 m with perfect timing, so more than the 1.5 s aimed for. With sloppy timing the wide hull is the fastest.
 - Gearing makes less than about 1 s difference. It is the weakest choice in the shed.
 - Simulated players with decent timing who train twice and rest once a week beat Vos at the first try in about 6 of 10 careers; without rest in about 1 of 10, and with only repair jobs in 1 to 2 of 10 (small samples of 14 careers).
-- The story is saved in the browser (localStorage, key `rowflow-career`), so it doesn't follow you to another device.
+- The career is saved in the browser (localStorage, key `rowflow-career`), so it doesn't follow you to another device.
 
-Not in yet: rigger settings, oar stiffness as a separate choice, chapters 2 to 4.
+Not in yet: rigger settings, oar stiffness as a separate choice, races after the village race.

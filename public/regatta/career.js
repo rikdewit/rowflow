@@ -1,4 +1,4 @@
-// The career: story, weeks, training, money and races of chapter 1. No drawing: also runs in node.
+// The career: weeks, training, money and races. No drawing: also runs in node.
 (function(root) {
 const {CATALOG, GEARING, TOP, build} = typeof module !== 'undefined' ? require('./setup.js') : root.Setup;
 
@@ -8,8 +8,8 @@ const FIRST_BOAT = {hull: 'wide', material: 'cedar', oars: 'spoon', gearing: 'mi
 const ACTIONS = 3;
 
 function newGame() {
-    return {v: 1, step: 'intro', look: {...LOOK}, boat: {...FIRST_BOAT}, owned: ['wide', 'cedar', 'spoon'], money: 30,
-        stats: {legs: 3, back: 3, arms: 3, stamina: 3}, tired: 0, week: 1, actions: ACTIONS, race: 0, pages: 1, done: false, results: []};
+    return {v: 1, look: {...LOOK}, boat: {...FIRST_BOAT}, owned: ['wide', 'cedar', 'spoon'], money: 30,
+        stats: {legs: 3, back: 3, arms: 3, stamina: 3}, tired: 0, week: 1, actions: ACTIONS, race: 0, done: false, results: []};
 }
 
 // what an action does. score 0-1 is how well you did it; even a poor session helps a bit
@@ -77,94 +77,23 @@ const LOCALS = {
 };
 const rivalParams = level => build({stats: {legs: level, back: level, arms: level, stamina: level}, boat: FIRST_BOAT});
 
-// result: {place, beat: [names], out: disqualified}. Returns {pay, story, won, prize}
+// result: {place, beat: [names], out: disqualified}. Returns {pay, prize}
 function finishRace(game, result) {
     const race = RACES[game.race], pay = result.out ? 0 : race.pay[result.place - 1];
+    let prize = null;
     game.money += pay;
     game.results.push({week: game.week, race: race.name, place: result.out ? null : result.place, time: result.time});
-    const won = game.race < 2 || (!result.out && result.beat.includes('Vos'));
-    let prize = null, story;
-    if (game.race === 2) {
-        if (won && !game.done) {
-            prize = game.owned.includes('glass') ? 150 : 'glass';
-            if (prize === 'glass') game.owned.push('glass'); else game.money += prize;
-            game.done = true; story = prize === 'glass' ? 'chapterEnd' : 'chapterEndCash';
-        } else story = won ? 'again' : game.done ? 'rematchLost' : result.out ? 'lostToVosOut' : 'lostToVos';
-        game.pages = Math.max(game.pages, 4);
-    } else {
-        story = (game.race === 0 ? 'afterSprint' : 'afterLake') + (result.out ? 'Out' : result.place === 1 ? 'Won' : '');
-        game.race++;
-        game.pages = Math.max(game.pages, game.race + 1);
+    if (game.race < RACES.length - 1) game.race++;
+    else if (!game.done && !result.out && result.beat.includes('Vos')) {   // once: a prize for beating the favourite
+        prize = game.owned.includes('glass') ? 150 : 'glass';
+        if (prize === 'glass') game.owned.push('glass'); else game.money += prize;
+        game.done = true;
     }
     game.week++; game.actions = ACTIONS; game.tired = Math.max(0, game.tired - 35);
-    return {pay, story, won, prize};
+    return {pay, prize};
 }
 
-// [who, words]. No name: the story itself.
-const STORY = {
-    intro: [
-        ['', 'A letter from a notary. Wim, a rower you met once as a child, has left you his shed on the canal.'],
-        ['', 'The door sticks. Inside: dust, cobwebs, an old rowing machine and a wooden skiff with a hole in it.'],
-        ['', 'On the wall hangs a photo of a world final. Wim finished second, a tenth of a second behind. Under it lies a notebook.'],
-        ['Lindqvist', 'Hey! Is somebody finally opening that door? I row past here every morning. I’m Lindqvist.'],
-        ['Lindqvist', 'Wim’s skiff can still float, you know. Fix the hole and I’ll show you the canal. What do you look like in rowing kit, anyway?']
-    ],
-    repair: [['Lindqvist', 'Everything you need is lying around. Drag the pieces to where they belong.']],
-    repaired: [
-        ['Lindqvist', 'She floats! Not fast, but wide and patient. Good for learning.'],
-        ['Lindqvist', 'There’s a sprint on the canal this week. Three things fit in a week, so choose well: train, earn some money, or rest.'],
-        ['', 'Wim’s notebook, page 1: “A clean stroke beats a strong one. Blades in when you are fully forward, out when your hands reach your body.”']
-    ],
-    afterSprint: [
-        ['Lindqvist', 'Your first race is done, and you stayed dry! See how your puddles got darker towards the end?'],
-        ['Lindqvist', 'Next up is Reed Lake, 500 metres. Twice as long, so don’t empty yourself in the first half.'],
-        ['', 'Notebook, page 2: “The first stroke is a conversation, not an argument. Push too hard and the water lets go of you.”']
-    ],
-    afterSprintWon: [
-        ['Lindqvist', 'You won? You WON! In Wim’s old tub! I need to train harder.'],
-        ['Lindqvist', 'Next up is Reed Lake, 500 metres. Twice as long, so don’t empty yourself in the first half.'],
-        ['', 'Notebook, page 2: “The first stroke is a conversation, not an argument. Push too hard and the water lets go of you.”']
-    ],
-    afterSprintOut: [
-        ['Lindqvist', 'Two false starts. It happens to everybody once. Watch the light, not the others.'],
-        ['Lindqvist', 'Next up is Reed Lake, 500 metres. No prize money this time, but a job at the club pays too.'],
-        ['', 'Notebook, page 2: “The first stroke is a conversation, not an argument. Push too hard and the water lets go of you.”']
-    ],
-    afterLake: [
-        ['Vos', 'So you’re the one with Wim’s boat. Cute. I’ve won the village race four times in a row.'],
-        ['Vos', 'You’ll recognise me. I’m the one you see from behind.'],
-        ['Lindqvist', 'Vos goes off like a rocket, and pays for it later. Don’t chase. Wait.'],
-        ['', 'Notebook, page 3: “Spend your back and arms at the start and the finish. In between, let them rest. The race is won by whoever has something left.”']
-    ],
-    lostToVos: [
-        ['Vos', 'Another one for me. Same time next week? I’m always happy to win again.'],
-        ['Lindqvist', 'You were closer than you think. The club runs the race again next week. Train what felt empty first.'],
-        ['', 'Notebook, page 4: “I lost my final in the first hundred metres, not the last. I was tired before I started.”']
-    ],
-    chapterEnd: [
-        ['Vos', '... You waited. You actually waited for me to break.'],
-        ['Vos', 'Fine. You earned it. There’s a fibreglass hull behind my garage, take it before I change my mind.'],
-        ['Lindqvist', 'And look what was in the letterbox: an invitation to the national season! Okafor rows there. Nobody sees Okafor coming.'],
-        ['', 'Notebook, page 4: “I lost my final in the first hundred metres, not the last. I was tired before I started.”'],
-        ['', 'End of chapter 1. You can keep training, tuning your boat and racing in the village.']
-    ],
-    rematchLost: [['Vos', 'Ha! That one was mine. We’re not done yet, you and I.']],
-    again: [['Vos', 'Again?! Next week. I want a rematch.']]
-};
-STORY.afterLakeWon = [['Lindqvist', 'First on Reed Lake! People are starting to ask who you are.'], ...STORY.afterLake];
-STORY.afterLakeOut = [['Lindqvist', 'Two false starts... Breathe. Wait for green, then go.'], ...STORY.afterLake];
-
-STORY.lostToVosOut = [['Lindqvist', 'Two false starts, today of all days. The club runs the race again next week. Wait for green.'], STORY.lostToVos[2]];
-STORY.chapterEndCash = STORY.chapterEnd.map((l, i) => i === 1 ? ['Vos', 'Fine. You earned it. Here, 150 from my winnings. Buy something fast with it.'] : l);
-
-const PAGES = [
-    ['A clean stroke beats a strong one', 'Blades in when you are fully forward, out when your hands reach your body. Big dark puddles mean you did it right.'],
-    ['The first stroke', 'Start without Z, X or C. In a slow boat the blades tear loose. Add power from the second stroke, and keep the first ones short.'],
-    ['Something left', 'Use X and C at the start and the finish. In between, take long strokes at a lower rate, and your back and arms come back.'],
-    ['Rested at the start', 'I lost my final in the first hundred metres. I was tired before I started. Rest in the last week.']
-];
-
 const api = {newGame, train, job, rest, fit, find, params, freshness, tiredness, rivalParams, finishRace,
-    TRAINING, JOB, REST, RACES, LOCALS, STORY, PAGES, ACTIONS, LOOK, FIRST_BOAT};
+    TRAINING, JOB, REST, RACES, LOCALS, ACTIONS, LOOK, FIRST_BOAT};
 if (typeof module !== 'undefined') module.exports = api; else root.Career = api;
 })(typeof window === 'undefined' ? globalThis : window);
