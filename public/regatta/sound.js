@@ -187,14 +187,14 @@ function cheer(loud) {
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
-// ---- your coach, with the megaphone: coach2.mp3. It is no language, just shouting ----
+// ---- your coach, with the megaphone: coach3.mp3. Half human, half chicken (docs/make-coach.py) ----
 // He shouts when you pass somebody or somebody passes you, and counts the strokes of a power ten. Each line: [where in the file, length] in s
-const LINES = {up1: [0.1, 1.412], up2: [1.662, 1.455], up3: [3.268, 1.289], down1: [4.706, 1.269], down2: [6.126, 1.363], down3: [7.639, 1.226], ten: [9.014, 1.119], n2: [10.284, 0.582], n3: [11.016, 0.661], n4: [11.827, 0.72], n5: [12.697, 0.582], n6: [13.429, 0.66], n7: [14.239, 0.661], n8: [15.05, 0.72], n9: [15.92, 0.94], last: [17.01, 0.818]};
+const LINES = {up1: [0.1, 1.205], up2: [1.455, 0.915], up3: [2.52, 0.935], down1: [3.605, 1.245], down2: [5.0, 0.805], down3: [5.955, 0.78], ten: [6.885, 1.145], n2: [8.18, 0.455], n3: [8.785, 0.58], n4: [9.515, 0.505], n5: [10.17, 0.515], n6: [10.834, 0.585], n7: [11.569, 0.47], n8: [12.189, 0.49], n9: [12.829, 0.71], last: [13.689, 0.895]};
 const coach = {voice: null, s: null, rank: 0, seen: 0, since: 0, until: 0, rest: 0, turn: 0, driving: false};
 function loadCoach() {
     if (coach.voice || !on.sound || !ctx) return;
     coach.voice = 'loading';
-    fetch('coach2.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    fetch('coach3.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(data => new Promise((yes, no) => ctx.decodeAudioData(data, yes, no)))
         .then(sound => { coach.voice = sound; }).catch(() => { coach.voice = 'failed'; });
 }
@@ -204,7 +204,7 @@ function call(line, now, loud = 1) {
     if (!ready() || !on.sound) return;
     if (!coach.voice || typeof coach.voice === 'string') { shout(line === 'ten' ? [[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]] : VOICE.hup, 0.12, -0.3); return; }
     const n = ctx.createBufferSource(); n.buffer = coach.voice;
-    n.connect(gainNode(0.11 * loud, panned(-0.3, sfx))); n.start(0, from - 0.03, length + 0.1);
+    n.connect(gainNode(0.12 * loud, panned(-0.3, sfx))); n.start(0, from - 0.03, length + 0.1);
 }
 // also runs without sound: then you still see him shout
 function coaching(state, boats, player) {
