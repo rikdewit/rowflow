@@ -225,8 +225,8 @@ class View {
         const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
 
-        // the oars sweep from 62 degrees at the catch to -42 at the finish
-        const angle = (62 - 104 * s.oar) * Math.PI / 180;
+        // the oars sweep from P.ANGLE[0] degrees at the catch to P.ANGLE[1] at the finish
+        const angle = (P.ANGLE[0] + (P.ANGLE[1] - P.ANGLE[0]) * s.oar) * Math.PI / 180;
         const crab = s.crab;
         // how far the stuck oar has swung past the rower
         const swung = crab ? Math.min(1, crab.age / 0.18) * (1 - smooth(crab.freed)) : 0;
@@ -350,11 +350,11 @@ class View {
         // rower: faces the stern, slides to the bow during the drive
         const breath = still ? 0 : Math.sin(time * (3 + 5 * tired)) * 0.02 * (1 + 3 * tired);
         const slump = 0.1 * smooth((tired - 0.4) / 0.6);
-        const hip = [-0.32 + 0.62 * s.legs, 0, sit];
+        const hip = [-0.22 + 0.62 * s.legs, 0, sit];             // seat and foot stretcher sit well towards the bow, seen from the oarlocks
         const lean = -0.42 + 0.85 * s.back + 0.35 * swung;      // radians, to the stern at the catch
         const tall = 0.62 - slump + breath;
         const shoulder = [hip[0] + Math.sin(lean) * tall, 0, hip[2] + Math.cos(lean) * tall];
-        const foot = [-1.02, 0, 0.36];
+        const foot = [-0.92, 0, 0.36];
         const reach = Math.hypot(hip[0] - foot[0], hip[2] - foot[2]);
         const bend = Math.sqrt(Math.max(0, 0.69 * 0.69 - reach * reach / 4));
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];

@@ -18,7 +18,7 @@ const P = {
     WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
     JOIN: 0.72,                   // the back joins at this part of the leg drive
     JOIN_ARMS: 0.55,              // the arms join at this part of the back swing
-    ANGLE: [62, -42],             // degrees of the oar at the catch and at the finish
+    ANGLE: [55, -50],             // degrees of the oar at the catch and at the finish
     LIFT_SPEED: 4.5,               // m/s where the blade works fully as a wing
     LIFT: 0.65,                   // how much of the lost angle that wing gives back
     STILL_GRIP: 0.25,             // grip in still water, as part of the grip at speed
