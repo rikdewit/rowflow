@@ -6,9 +6,6 @@ let boatImage;
 let paalImage;
 let backgroundImage;
 let bgpos = 0;
-let gestart = false;
-let textbox;
-let timer = 0;
 let finishline = 1000;
 
 let nameInput;
@@ -16,6 +13,9 @@ let inconsolata;
 
 
 let clients = [];
+
+// sent by the server: phase is lobby, countdown, racing or finished
+let state = {phase: 'lobby', startsIn: null, time: 0, winner: null};
 
 
 function preload() {
@@ -38,11 +38,18 @@ function setup() {
 
     distancetext = createP("0").addClass("distance");
     timetext = createP("0").addClass("time");
-    finishedtext = createP().addClass("finished");
+    statustext = createP().addClass("status");
 
-    nameInput = createInput();
-    button = createButton('name');
-    button.mousePressed(updateName);
+    lobby = createDiv().addClass("lobby");
+    nameInput = createInput().parent(lobby);
+    nameInput.attribute('placeholder', 'your name');
+    nameInput.attribute('maxlength', '20');
+    nameInput.input(updateName);
+    readyButton = createButton('Ready').parent(lobby);
+    readyButton.mousePressed(toggleReady);
+    playerlist = createP().addClass("players").parent(lobby);
+    createP('Hold any key or the mouse to pull the oar, let go to recover.').parent(lobby);
+
     fill(0);
     textSize(W/15);
     textFont(inconsolata);
@@ -50,46 +57,93 @@ function setup() {
 
     imageMode(CENTER)
     boat1 = new Boat(300 - W / 2, 330 - H / 2, 0, boatImage, paalImage);
-    boat2 = new Boat(300 - W / 2, 100 - H / 2, 1, boatImage, paalImage);
 
     socket = io.connect(window.location.host);
 
 
-    let initial = {
-        distance: boat1.distance, 
-    
-    };
-    socket.emit('start', initial);
+    // also runs after a reconnect, when the server sees us as a new player
+    socket.on('connect', updateName);
 
     socket.on('heartbeat', function(data) {
         clients = data;
-        
     });
 
-    socket.on('timer', function(time){
-        timetext.html(floor(time));
-    });
-
-    socket.on('restart', function(){
-        boat1.distance = 0;
-        boat1.paal.rotation = 0;
-        boat1.paal.zrotation = 0;
-        boat1.xspeed = 0;
-        boat1.finished = false;
-        console.log("restart");
-
-        finishedtext.html("");
-    });
-
-    socket.on('won', function(boat, time){
-        finishedtext.html(boat.name + " won in " + time.toFixed(1) + " seconds!");
+    socket.on('state', function(newState) {
+        let changed = newState.phase !== state.phase;
+        state = newState;
+        if (changed && (state.phase === 'lobby' || state.phase === 'countdown')) {
+            resetRace();
+        }
+        if (changed && state.phase === 'countdown') {
+            nameInput.elt.blur();
+        }
+        updateInterface();
     });
 
 }
 
+function resetRace() {
+    boat1.distance = 0;
+    boat1.xspeed = 0;
+    boat1.finished = false;
+    boat1.paal.reset();
+    bgpos = 0;
+}
+
+function me() {
+    return clients.find(client => client.id === socket.id);
+}
+
+function canRow() {
+    let own = me();
+    return state.phase === 'racing' && own !== undefined && own.racing;
+}
+
+function updateInterface() {
+    let own = me();
+    let ready = own !== undefined && own.ready;
+    let racing = own !== undefined && own.racing;
+
+    timetext.html("time: " + state.time.toFixed(1));
+
+    if (state.phase === 'lobby') {
+        lobby.show();
+    } else {
+        lobby.hide();
+    }
+    readyButton.html(ready ? 'Not ready' : 'Ready');
+
+    // names come from other players, so never put them in the page as html
+    playerlist.elt.textContent = clients.map(function(client) {
+        return client.name + (client.ready ? " (ready)" : " (waiting)");
+    }).join(", ");
+
+    statustext.elt.textContent = statusMessage(ready, racing);
+}
+
+function statusMessage(ready, racing) {
+    if (state.phase === 'lobby') {
+        if (state.startsIn === null) return "Press ready to race";
+        let seconds = ceil(state.startsIn);
+        return ready ? "Waiting for others: " + seconds : "Race starts in " + seconds + ", press ready!";
+    }
+    if (state.phase === 'finished') {
+        if (!state.winner) return "Nobody finished";
+        return state.winner.name + " won in " + state.winner.time.toFixed(1) + " seconds!";
+    }
+    if (!racing) return "Race in progress, you can join the next one";
+    if (state.phase === 'countdown') return String(max(1, ceil(state.startsIn)));
+    return state.time < 1 ? "GO!" : "";
+}
+
+function toggleReady() {
+    let own = me();
+    socket.emit('ready', !(own && own.ready));
+}
+
 function updateName(){
-    let name = nameInput.value();
-    boat1.name = name;
+    boat1.name = nameInput.value().trim() || "anonymous";
+    socket.emit('name', boat1.name);
 }
 
 function randomName(){
@@ -100,7 +154,7 @@ function randomName(){
 function draw() {
     //orbitControl();
 
-    distancetext.html(floor(boat1.distance));
+    distancetext.html("distance: " + min(floor(boat1.distance), finishline));
     
 
     bgpos -= 0.8 * boat1.xspeed;
@@ -125,19 +179,9 @@ function draw() {
     noFill();
     rect(-W / 2, -H / 2, W, H);
     boat1.display();
-    boat2.xspeed = 9.5;
-    boat2.distance += boat2.xspeed;
-    boat2.xspeed = boat2.xspeed - boat1.xspeed;
 
     boatsUpdate();
 
-
-    if (gestart) {
-        boat2.move()
-        if (frameCount % FR == 0) {
-            timer++;
-        }
-    }
     if(boat1.distance >= finishline){
         boat1.finished = true;
     }
@@ -148,9 +192,10 @@ function draw() {
         rotation: boat1.paal.rotation,
         zrotation: boat1.paal.zrotation,   
         finished: boat1.finished,
-        name: boat1.name,
       };
-    socket.emit('update', data);
+    if (canRow()) {
+        socket.emit('update', data);
+    }
 
 
 
@@ -164,7 +209,9 @@ function boatsUpdate(){
         let otherZRotation = clients[i].zrotation;
         let otherName = clients[i].name;
 
-        if (id !== socket.id) {
+        let sitsOut = state.phase !== 'lobby' && !clients[i].racing;
+
+        if (id !== socket.id && !sitsOut) {
             if(abs(boat1.distance - otherDistance) < W + boatImage.width/2){
             
                 boat = new Boat(300 - W / 2, 100 - H / 2, 1, boatImage, paalImage);
@@ -188,8 +235,10 @@ function boatsUpdate(){
 
 
 function keyPressed() {
+    if (!canRow() || document.activeElement === nameInput.elt) {
+        return;
+    }
     boat1.haal();
-    gestart = true;
 }
 
 
@@ -302,6 +351,14 @@ class Paal {
     }
 
 
+    reset() {
+        this.rspeed = 0;
+        this.rotation = 0;
+        this.zrotation = 0;
+        this.inhaal = false;
+        this.accel = 0;
+    }
+
     display() {
         push();
         translate(this.x, this.y, 30)
@@ -368,4 +425,4 @@ class Paal {
     }
 
 
-}
+}

@@ -6,6 +6,7 @@ features:
 - [x] message who won
 - [x] restart game when finished
 - [x] add name entry
+- [x] lobby, countdown and shared start
 ----
 - [ ] add person rowing
 - [ ] interface to customize suit and stickering
