@@ -43,9 +43,11 @@ All numbers are in `P` at the top of `sim.js`.
   researched; this is tuned.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
-- **Start.** The first stroke starts at half slide. In a boat lying still, crouched legs are nearly stuck (`CROUCH`)
-  and a blade far from square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and
-  full length wins. Nothing in the code rewards short strokes as such.
+- **Start.** The blades wait in the water at half slide; the first tap moves the boat. The water can only hold so much
+  force on the blades, and more at speed (`HOLDS`). Beyond that they tear loose (`TEAR`), so each start stroke can take
+  more power than the one before. In a boat lying still, crouched legs are nearly stuck (`CROUCH`) and a blade far from
+  square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and full length wins.
+  Nothing in the code rewards short strokes as such.
 
 ## Reading the other boats
 

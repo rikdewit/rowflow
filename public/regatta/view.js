@@ -212,11 +212,11 @@ class View {
 
         // the oars sweep from 62 degrees at the catch to -42 at the finish
         const angle = (62 - 104 * s.handle) * Math.PI / 180;
-        const inWater = s.phase === 'drive';
+        const inWater = s.phase !== 'recovery';   // at the start the blades wait in the water
         const sit = 0.42, rig = 0.82, gate = 0.42;
         // the blades need a moment to sink in; only then is there something to push against
-        const depth = inWater ? s.stroke.depth : 0;
-        const bladeZ = inWater ? 0.26 - 0.3 * depth - up : s.phase === 'ready' ? 0.02 : 0.3;
+        const depth = s.phase === 'ready' ? 1 : inWater ? s.stroke.depth : 0;
+        const bladeZ = inWater ? 0.26 - 0.3 * depth - up : 0.3;
         // the shaft bends under load, so the blade trails the handle
         const bent = angle + (inWater ? 0.22 * s.push : 0);
         const oars = [-1, 1].map(side => {
@@ -241,6 +241,15 @@ class View {
                 }
             }
             b.lastPhase = s.phase;
+        }
+
+        // blades that tear through the water throw up foam
+        if (s.phase === 'drive' && s.stroke.tearing) {
+            for (const o of oars) {
+                const [x, y] = onWater(o.blade[0], o.blade[1]);
+                if (Math.random() < dt * 25) this.splash(x, y, 2);
+                this.flat(x, y, 0.75, C.foam, 0.55);
+            }
         }
 
         // wake and shadow

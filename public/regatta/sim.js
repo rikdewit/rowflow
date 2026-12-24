@@ -22,6 +22,8 @@ const P = {
     STILL_ANGLE: 2,               // how much worse that gets away from square
     CROUCH: [0.02, 0.75],         // leg strength when fully compressed: boat lying still, boat at speed
     CROUCH_TO: 0.9,               // part of the leg drive where that weakness is over
+    HOLDS: [112, 50],             // N the water can hold on the blades: lying still, and extra per m/s
+    TEAR: 0.7,                    // how much of that is lost when you push far beyond it
     BURY: 0.14,                   // s before the blades are fully in the water
     SHOOT: 10,                    // how fast the legs shoot away when they push before that
     STRAIN: 2,                    // extra cost for back and arms per lost part of the leg drive
@@ -84,7 +86,7 @@ class Sculler {
         this.rate = 0;            // strokes per minute
         this.lastCatch = null;
         this.flow = 0.5;          // average quality of the last strokes
-        this.push = 0.5;          // power asked for by tapping, 1 = full pressure
+        this.push = 0;            // power asked for by tapping, 1 = full pressure
         this.load = 0;            // the same, without the ripple of the taps
         this.rise = 0;            // how far the hull is lifted out of the water, 0-1
         this.lastTap = null;
@@ -105,7 +107,7 @@ class Sculler {
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
             taps: 0, even: [], work: {legs: 0, back: 0, arms: 0}, useful: 0,
-            depth: 0, lost: 0, peak: 0, dip: 0, trail: 0, rise: 0, firstTap: null};
+            depth: 0, lost: 0, peak: 0, dip: 0, trail: 0, rise: 0, firstTap: null, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
             s.catchError = this.waiting > 0 ? this.waiting : -(1 - this.slide) * this.recoveryLength();
@@ -205,7 +207,9 @@ class Sculler {
             s.dragged += dt;
             return -(4 + 90 * clamp((s.dragged - P.RELEASE_FREE) / 0.25, 0, 1)) * this.speed;
         }
-        s.depth = clamp(this.phaseTime / P.BURY, 0, 1);
+        // at the start the blades are already buried, and nothing moves until the first push
+        if (s.first && s.taps === 0) { s.depth = 1; return 0; }
+        s.depth = s.first ? 1 : clamp(this.phaseTime / P.BURY, 0, 1);
         // nothing holds the legs yet: they go down without moving the boat
         if (s.depth < 1 && this.legs < 1) {
             const shot = P.SHOOT * Math.max(0, this.push - 0.25) * (1 - s.depth) * dt;
@@ -238,8 +242,14 @@ class Sculler {
             (P.STILL_GRIP * Math.pow(Math.cos(angle), P.STILL_ANGLE) * (1 - lift) + lift);
 
         const missing = this.handle - s.start < s.miss;
-        const blade = force * s.depth * (missing ? 0.15 : 1) * P.GEAR;
-        const slip = missing ? 1.2 : Math.sqrt(blade / grip);
+        let blade = force * s.depth * (missing ? 0.15 : 1) * P.GEAR;
+        // pushing harder than the water can hold tears the blades loose: more slip, less force
+        const holds = P.HOLDS[0] + P.HOLDS[1] * this.speed;
+        const excess = Math.max(0, blade / holds - 1);
+        s.tearing = excess > 0.18;      // from here you see and feel it
+        if (s.tearing) s.torn += dt;
+        const slip = missing ? 1.2 : Math.sqrt(blade / grip) * (1 + 2.5 * excess);
+        if (excess > 0) blade = holds * (1 - P.TEAR * clamp(excess * 2, 0, 1));
         const handleSpeed = P.GEAR * (this.speed * forward + slip) + 0.02;
         for (const part of moving) {
             this[part] = Math.min(1, this[part] + handleSpeed * dt / (P.LENGTH * travel));
@@ -304,9 +314,9 @@ class Sculler {
 // error: seconds of timing noise. plan: list of [part of the race, stroke rate, taps per second].
 // opening: how far forward it comes for the first strokes, as part of the recovery.
 class Crew {
-    constructor(sculler, {error, plan, opening = [0.7, 0.8, 0.9]}, random = Math.random) {
+    constructor(sculler, {error, plan, opening = [0.8, 0.8], openingTempo = [3.5, 5, 6]}, random = Math.random) {
         this.s = sculler; this.error = error; this.plan = plan; this.random = random;
-        this.opening = opening;
+        this.opening = opening; this.openingTempo = openingTempo;
         this.next();
     }
     noise() {
@@ -321,6 +331,7 @@ class Crew {
         const wantedPace = 60 / rate - (s.strokes.length ? s.strokes[s.strokes.length - 1].time : 0.8);
         // steers the rhythm by catching a little early or late
         this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.07, 0.07) + this.noise();
+        this.tempo = this.openingTempo[s.strokes.length] || this.tempo;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
         this.releaseAt = 0.03 + this.noise();
@@ -329,7 +340,8 @@ class Crew {
     step(dt) {
         const s = this.s;
         if (s.phase === 'ready') {
-            if (s.time > Math.abs(this.catchAt)) s.takeCatch();
+            s.takeCatch();
+            this.tapAt = 0.18 + Math.abs(this.noise());   // reaction to the green light
         } else if (s.phase === 'recovery') {
             const error = s.waiting > 0 ? s.waiting : -(1 - s.slide) * s.recoveryLength();
             if (error >= this.catchAt) s.takeCatch();

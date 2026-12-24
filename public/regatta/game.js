@@ -8,7 +8,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, taps per second]
 const RIVALS = [
-    {name: 'Vos', plan: [[0, 42, 6], [0.35, 34, 4], [0.8, 36, 4]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
+    {name: 'Vos', openingTempo: [5.5, 6.5, 7], plan: [[0, 42, 6], [0.35, 34, 4], [0.8, 36, 4]], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
     {name: 'Lindqvist', plan: [[0, 36, 5], [0.08, 33, 4.5]], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
     {name: 'Okafor', plan: [[0, 38, 5], [0.1, 31, 4], [0.65, 37, 6]], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
     {name: 'Moreau', plan: [[0, 40, 5.5], [0.1, 33, 4.5], [0.75, 36, 5.5]], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
@@ -31,7 +31,7 @@ function newRace() {
             boats.push(player);
         } else {
             const i = order.pop(), error = errors[0] + (errors[1] - errors[0]) * Math.random();
-            boats.push({...RIVALS[i], s, lane, skin: C.skin[i + 1], crew: new Crew(s, {error, plan: RIVALS[i].plan})});
+            boats.push({...RIVALS[i], s, lane, skin: C.skin[i + 1], crew: new Crew(s, {error, plan: RIVALS[i].plan, openingTempo: RIVALS[i].openingTempo})});
         }
     }
     view.camera = null; view.puddles = []; view.particles = [];
@@ -41,7 +41,7 @@ function newRace() {
 function go(next) {
     state = next; stateTime = 0;
     document.body.dataset.state = next;
-    if (next === 'start') { newRace(); startIn = 2.2 + Math.random() * 1.2; }  // the real start is unpredictable too
+    if (next === 'start') { newRace(); startIn = 2.6 + Math.random() * 1.2; }  // the real start is unpredictable too
     if (next === 'result') showResult();
 }
 
@@ -52,17 +52,18 @@ function press() {
     held = true;
     if (state === 'menu') return go('start');
     if (state === 'result') { if (stateTime > 1.5) go('start'); return; }
-    if (state === 'start') return say('Wait for green');
+    if (state === 'start') return say('Blades in');
     if (player.s.finishTime !== null) return;
     const first = player.s.phase === 'ready';
     if (!player.s.takeCatch()) return;
+    if (first) return;
     const e = player.s.stroke.catchError;
-    if (first) say('Go!');
-    else if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
+    if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
     else say(player.s.stroke.catchScore > 0.93 ? 'Clean catch' : e < 0 ? 'Early catch' : 'Late catch');
 }
 function push() {
     const s = player.s;
+    if (state === 'start') return say('Wait for green');
     if (state === 'race' && s.tap() && s.stroke.taps === 1 && s.stroke.depth < 0.6) say('Pushed too early');
 }
 function lift() {
@@ -78,7 +79,7 @@ function lift() {
 const isTap = e => /^(Key|Digit|Arrow|Enter|Numpad)/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
     if (e.code === 'Escape') { if (state !== 'menu') toMenu(); return; }
-    if (isTap(e) && held && state === 'race') { e.preventDefault(); if (!e.repeat) push(); return; }
+    if (isTap(e) && held && (state === 'race' || state === 'start')) { e.preventDefault(); if (!e.repeat) push(); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -172,6 +173,7 @@ function showResult() {
         ['Clean releases', Math.round(100 * strokes.filter(x => x.releaseScore > 0.93).length / n) + '%, on average ' + ms(x => x.releaseError)],
         ['First push', strokes.some(x => x.firstTap !== null) ? Math.round(1000 * strokes.reduce((a, x) => a + (x.firstTap ?? 0), 0) / (strokes.filter(x => x.firstTap !== null).length)) + ' ms after the catch, blades are in at ' + Math.round(P.BURY * 1000) : 'none'],
         ['Leg drive wasted', Math.round(100 * mean(x => x.lost)) + '%'],
+        ['Blades slipping', s.strokes.reduce((a, x) => a + x.torn, 0).toFixed(1) + ' s in the whole race'],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
@@ -192,12 +194,18 @@ function update(dt) {
     if (state === 'start') {
         const t = stateTime;
         $('light').dataset.on = t >= startIn ? 'green' : 'red';
-        $('call').textContent = t < 1 ? 'Attention' : 'Hold it…';
-        if (t >= startIn) { $('call').textContent = 'Go!'; go('race'); }
+        $('call').textContent = !held && t > 0.4 ? 'Hold space' : 'Attention';
+        if (t >= startIn) {
+            $('call').textContent = 'Go!';
+            go('race');
+            if (held) player.s.takeCatch();   // the blades were waiting: the first tap moves the boat
+        }
         return;
     }
     if (state !== 'race' && state !== 'result') return;
     if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
+    const now = player.s.phase === 'drive' && player.s.stroke;
+    if (now && now.torn > 0.3 && !now.told) { now.told = true; say('Blades slip, push softer'); }
     left += Math.min(dt, 0.1);
     while (left >= STEP) {
         left -= STEP;
