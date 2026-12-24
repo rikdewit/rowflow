@@ -36,6 +36,8 @@ function heartbeat() {
 }
 
 function sendState() {
+  heartbeat();  // first, so clients already know who is racing when the phase changes
+
   let now = Date.now();
   let time = 0;
   if (phase === 'racing') time = (now - startedAt) / 1000;
