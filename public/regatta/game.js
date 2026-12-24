@@ -24,7 +24,7 @@ let launch = new Course.Launch();
 let career = null;                     // a race from story mode: see prepare() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
-const PERFECT = 0.92;                 // lift you only reach with a well-timed push
+
 const REACTION = 0.5, STOPPED = 3;    // s after a false start
 
 const CRAB_PROMPT = 'Crab! Tap Push fast';
@@ -111,11 +111,6 @@ function go(next, again = false) {
     if (next === 'finish') settle();
 }
 
-// words about each stroke; off by default, because the water already shows it
-let tips = false;
-try { tips = localStorage.getItem('rowflow-tips') === 'on'; } catch (e) { /* no storage: stays off */ }
-function say(words) { if (state === 'recall' || !tips) return; player.call = words; player.callAge = 0; }
-
 function press() {
     if (held || state === 'shed' || state === 'home' || state === 'help') return;
     held = true;
@@ -125,13 +120,8 @@ function press() {
     if (state === 'start') return falseStart();
     if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     if (player.s.phase === 'crab') { player.s.push(); if (!pushers.size) player.s.unpush(); return; }
-    const first = player.s.phase === 'ready';
     player.s.pushing = pushers.size > 0;      // Push was already down
-    if (!player.s.takeCatch()) return;
-    if (first) return;
-    const e = player.s.stroke.catchError;
-    if (player.s.stroke.catchScore > 0.93 && e < -0.08) say('Short stroke');
-    else say(player.s.stroke.catchScore > 0.93 ? 'Clean catch' : e < 0 ? 'Early catch' : 'Late catch');
+    player.s.takeCatch();
 }
 function falseStart() {
     falseStarts++;
@@ -166,7 +156,6 @@ function pushDown(by) {
     document.body.classList.add('pushing');
     if (state !== 'race' && !(state === 'recall' && stateTime < STOPPED)) return;
     const s = player.s;
-    if (s.phase === 'drive' && !s.stroke.first && s.phaseTime < P.BURY * 0.6) say('Pushed too early');
     s.push();
 }
 function pushUp(by) {
@@ -177,9 +166,7 @@ function pushUp(by) {
 function lift() {
     held = false;
     if (state !== 'race' && state !== 'finish' && state !== 'result' && state !== 'recall') return;
-    if (!player.s.release()) return;
-    const s = player.s.strokes[player.s.strokes.length - 1];
-    say(s.releaseScore > 0.93 && s.rise > PERFECT ? 'Perfect stroke' : s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
+    player.s.release();
 }
 
 addEventListener('keydown', e => {
@@ -262,14 +249,7 @@ function showDial() {
     $('dial-words').textContent = any ? 'Could come from anywhere' : 'About ' + words + ' m/s';
     $('wind-hint').textContent = any ? 'The wind sign shows it at the start. Drag around the boat to choose.' : Course.effects(head, cross);
 }
-$('tips').addEventListener('click', () => {
-    tips = !tips;
-    try { localStorage.setItem('rowflow-tips', tips ? 'on' : 'off'); } catch (e) { /* only for this visit */ }
-    markChoices();
-});
 function markChoices() {
-    $('tips').setAttribute('aria-pressed', tips);
-    $('tips').textContent = 'Stroke tips: ' + (tips ? 'on' : 'off');
     for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', chosen[b.dataset.choice] === b.value);
     $('choose-distance').hidden = career !== null;         // story races have their own distance
     $('choose-from').hidden = chosen.wind === 'calm';
@@ -348,7 +328,6 @@ function panel() {
     }
     $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
-    $('lift').dataset.full = s.rise > PERFECT;
     $('flow').style.width = (s.flow * 100).toFixed(1) + '%';
     $('power').textContent = s.phase === 'ready' ? '–' : Math.round(s.load * 100) + '%';
     windSign(s);
@@ -435,7 +414,6 @@ function settle() {
         ...s.animals.length ? [['Crabs avoided', `${s.animals.filter(a => a.by !== player.lane).length} of ${s.animals.length}`]] : [],
         ...boats.length > 1 ? [['Strokes in puddles of others', Math.round(100 * strokes.filter(x => x.puddles > 0.1).length / n) + '%']] : [],
         ['Boat lift', Math.round(100 * mean(x => x.rise)) + '%'],
-        ['Perfect strokes', `${strokes.filter(x => x.rise > PERFECT && x.releaseScore > 0.93).length} of ${strokes.length}`],
         ['Stroke length', Math.round(100 * mean(x => x.length)) + '%'],
         ['Power in legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => x.work[p]) / P.WORK[p] / FULL_STROKE) + '%').join(', ')],
         ['Push on legs, back, arms', PARTS.map(p => Math.round(100 * mean(x => p in x.pressed ? 1 : 0)) + '%').join(', ') + ' of strokes'],
@@ -467,8 +445,6 @@ function update(dt) {
     if (state === 'recall') return recall(dt);
     if ((state !== 'race' && state !== 'finish' && state !== 'result') || out()) return;
     if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
-    const now = player.s.phase === 'drive' && player.s.stroke;
-    if (now && now.torn > 0.3 && !now.told) { now.told = true; say('Blades slip, too hard'); }
     left += Math.min(dt, 0.1);
     while (left >= STEP) {
         left -= STEP;

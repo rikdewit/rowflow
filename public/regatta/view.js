@@ -198,6 +198,25 @@ class View {
         }
     }
 
+    // The water tells you about the catch. Clean: a few drops. Too early: the blades slap down while they still go forward,
+    // and throw a high fan up ahead. Too late: a low sheet to the stern.
+    catchSplash(x, y, stroke) {
+        const bad = 1 - stroke.catchScore;
+        if (bad < 0.07 || stroke.first) return this.splash(x, y, 2);
+        if (stroke.catchError > 0) return this.sheet(x, y, Math.round(10 + 22 * bad), bad);
+        for (let i = 0, n = Math.round(16 + 40 * bad); i < n; i++) {
+            const wide = Math.random() - 0.5;
+            this.particles.push({x, y, z: 0.1, vx: 1.5 + 4 * Math.random(), vy: wide * 6,
+                vz: (2.5 + 3.5 * Math.random()) * (0.75 + 0.5 * bad), r: 0.07 + Math.random() * 0.09, life: 1.3, color: C.foam});
+        }
+    }
+    sheet(x, y, amount, bad) {
+        for (let i = 0; i < amount; i++) {
+            this.particles.push({x, y: y + (Math.random() - 0.5) * 0.5, z: 0.05, vx: -(3 + 5 * Math.random()) * (0.7 + 0.5 * bad), vy: (Math.random() - 0.5) * 1.6,
+                vz: 0.5 + Math.random() * 1.1, r: 0.06 + Math.random() * 0.08, life: 0.9, color: C.foam});
+        }
+    }
+
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
@@ -207,7 +226,7 @@ class View {
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
 
         // the oars sweep from 62 degrees at the catch to -42 at the finish
-        const angle = (62 - 104 * s.handle) * Math.PI / 180;
+        const angle = (62 - 104 * s.oar) * Math.PI / 180;
         const crab = s.crab;
         // how far the stuck oar has swung past the rower
         const swung = crab ? Math.min(1, crab.age / 0.18) * (1 - smooth(crab.freed)) : 0;
@@ -247,15 +266,19 @@ class View {
         if (b.lastPhase !== s.phase) {
             for (const o of oars) {
                 const [x, y] = onWater(o.blade[0], o.blade[1]);
-                // blades that go in before the rower is forward hit the water and throw it up
-                const hasty = s.phase === 'drive' && s.stroke.catchError < 0 ? 1 - s.stroke.catchScore : 0;
-                if (s.phase === 'drive') this.splash(x, y, Math.round(2 + 34 * hasty));
+                if (s.phase === 'drive') this.catchSplash(x, y, s.stroke);
                 if (b.lastPhase === 'drive' && s.phase !== 'ready') this.puddle(x, y, s.strokes[s.strokes.length - 1]);
                 if (s.phase === 'crab' && s.crab.side === o.side) this.splash(x, y, 40);
             }
             b.lastPhase = s.phase;
         }
 
+        // caught too late: the blades miss the first part of the stroke and tear a white track along the water
+        if (s.phase === 'drive' && s.stroke.catchError > 0 && !s.stroke.first && s.phaseTime < 0.3 && s.stroke.catchScore < 0.93) for (const o of oars) {
+            const [x, y] = onWater(o.blade[0], o.blade[1]), bad = 1 - s.stroke.catchScore;
+            this.flat(x, y, 0.45 + 0.5 * bad, C.foam, 0.8);
+            if (Math.random() < dt * (30 + 50 * bad)) this.sheet(x, y, 2, bad);
+        }
         if (skims) {
             oars.forEach((o, i) => {
                 const [x, y] = onWater(o.blade[0], o.blade[1]);
@@ -375,11 +398,6 @@ class View {
             this.line([p(-1.3, 0, 2.35), p(1.3, 0, 2.35)], C.ink, 0.36);
             this.line([p(-1.3, 0, 2.35), p(-1.3 + 2.6 * clamp(crab.freed, 0, 1), 0, 2.35)], C.yellow, 0.24);
         };
-        if (b.call && !crab && (b.callAge += dt) < 0.9) {
-            this.g.globalAlpha = 1 - smooth((b.callAge - 0.5) / 0.4);
-            this.text(b.call, ...p(0, 0, 2.3 + b.callAge * 0.4), C.white, 1.15);
-            this.g.globalAlpha = 1;
-        }
     }
     mix(a, b, t) {
         const c = h => h[0] === '#' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).map(Number);

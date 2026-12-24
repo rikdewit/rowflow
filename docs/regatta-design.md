@@ -64,7 +64,8 @@ All numbers are in `P` at the top of `sim.js`.
 
 ## Reading the water
 
-The words about each stroke are off by default (menu: Stroke tips). The water shows the same thing:
+There are no words about a stroke: which stroke is best depends on the wind. The water shows it:
+- Catch on time: a few drops. Too early: a high splash ahead of the blades. Too late: a low sheet to the stern and a white track while the blades miss water (`catchSplash` in `view.js`).
 
 | You see | It means |
 | --- | --- |
@@ -140,12 +141,11 @@ Every press of Z, X or C costs what a perfectly timed press would have cost for 
 
 ### Legs lift the boat, lift feeds back and arms
 
-- **Lift comes from timing.** A clean stroke without keys lifts the hull to about half (`RISE_BASE`). Every well-timed press adds to it (`RISE_PART`), the legs most. All three well timed reach the maximum. Pressing early or late adds less (`RISE_LATE`).
+- **Lift comes from timing.** A clean stroke without a push lifts the hull to about 0.36, with the legs 0.58, with everything well timed about 0.75, in a strong tailwind about 0.85-0.9. It takes 0.26 s to rise, and tired muscles hold it up less. The bar is not meant to be full.
 - **Lift feeds back and arms** (`LIFTED`): their extra power runs from 0.55 times with the hull low to 1.45 times with it fully lifted. So legs help the back, and legs and back help the arms.
 - **Slow boat, high rate** (`BITE`): back and arms give up to 1.8 times their extra power, and the water holds the blades better (`BITE_HOLD`). It fades out between 2.5 and 5.5 m/s and only counts above rate 28. The first stroke has no rate yet, so pushing too hard there still slips.
 - Both are bonuses on the boat, not on the energy you spend.
 
-Three strokes of one kind at cruising speed, metres won over the next 10 s against no keys: perfect Z X C 5.3 (lift 98%), X C without legs 3.7 (68%), Z 0.2 s late 3.7 (68%), Z before the blades are in 4.0 (60%), only Z 1.9 (79%).
 
 500 m without timing errors or crabs: back and arms at the start, legs midway, all keys for the last 15% 106.9 s; all keys on every stroke 109.0 s; no keys 109.6 s. Over 2000 m 423.7, 427.2 and 430.9 s. These replace the times above. For that, a press of back or arms now costs more than one of the legs (`FOCUS_COST` 0.70 against 0.40); at 0.40 for all, holding every key the whole race was the fastest. The effect is chosen for the game; no measurements of it were found.
 
@@ -211,22 +211,27 @@ Crossing the line shows a see-through list of places and times in the upper left
 
 No recipe per wind: the wind comes from any direction and has two parts, along the boat (`lean`: -1 behind you, 1 against you) and across it (`cross`: 0-1). Full effect from 5 m/s, following the gusts in your lane. What is the best stroke follows from these:
 
-- **Against you.** More air drag, so the boat slows down sooner. Legs can take the extra load; back and arms lose a little force, use 20 and 40% more energy and have little left for a push. At the very end, on the arms alone, the blades hang and hold the boat (`stall`, foam at the blades). Letting go up to 0.16 s before the end spills no water.
-- **Behind you.** The boat runs on. Every stroke costs up to 24% less energy, the hull comes up up to 30% easier, more so in a long stroke, and the blades may stay in 0.05 s longer.
+- **Against you.** More air drag, so the boat slows down sooner. Legs can take the extra load; back and arms lose a little force, use 20 and 40% more energy and have little left for a push. At the very end, on the arms alone, the blades hang and hold the boat (`stall`, foam at the blades). Letting go up to 0.24 s before the end spills no water.
+- **Behind you.** The boat runs on. A stroke costs up to 12% less energy, but not while you push. The hull comes up up to 30% easier, more so in a long stroke. The finish goes on 0.05 s longer.
+- **Tired.** Against the wind empty muscles have 0.35 of their strength left instead of 0.52, and weaken from 70% of the reserve instead of 45%. A push with the legs costs up to 45% less extra there.
 - **Both.** Waiting up to 0.15 s at the front makes the first part of the stroke up to 10% longer. That part is all legs.
 - **Across.** Nothing about length. Up to 45, 28 and 24 W for legs, back and arms all the time, and up to 45% less room in the timing. Waves take up to 25% more.
 - Rivals catch later and finish earlier against the wind, better ones more (`readWind`).
 
-Grid of 168 ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are s after the normal moment:
+Grid of 168 ways to row, 500 m, 4.5 m/s, without timing noise. Catch and release are s after the normal moment; release 0 is when the oars stop:
 
 | Wind | Best | Time | Otherwise |
 |---|---|---|---|
-| None | on time | 108.2 | |
-| Against | catch +0.07, release -0.11 | 126.7 | finished completely 129.4; back and arms all race 131.6 |
-| Behind | catch +0.13, release 0, push everything | 100.2 | catch on time 102.6; legs only 104.2 |
-| Side | on time, legs | 113.0 | catch 0.07 early 115.3, late 120.7 |
-| 35 degrees off against | catch +0.07, release -0.05 | 125.0 | finished completely 127.7 |
-| 30 degrees off behind | catch +0.07, release 0, push everything at the ends | 102.6 | legs only 105.7 |
+| None | on time, push everything at start and end | 107.7 | everything all race 111.2 |
+| Against | catch +0.07, release -0.19, legs at start and end | 127.6 | finished completely 138.0; everything all race 131.0 |
+| Behind | catch +0.07, release -0.06 to 0, everything at start and end | 102.9 | everything all race 104.4; no push 105.9 |
+| Side | on time | 112.2 | catch 0.07 early 114.8, late 121.4 |
+| 35 degrees off against | catch +0.07, release -0.12 | 126.9 | finished completely 135.2 |
+| 30 degrees off behind | catch +0.07, release -0.06, everything at start and end | 104.4 | everything all race 108.1 |
+
+### The finish (`FINISH`)
+
+After the arms have done their work the hands travel on to the body for 0.08 s (0.13 s with a strong wind behind you), and the oars keep moving. A perfect release is the moment they stop. Early costs nothing up to 0.07 s, late only up to 0.035 s; then the blades brake and the lift drops.
 
 The direction is set with a dial on the race screen (degrees: 0 from behind, 90 from the near bank, 180 against). Surprise is any direction.
 

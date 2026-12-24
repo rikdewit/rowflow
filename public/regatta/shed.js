@@ -122,7 +122,7 @@ function erg() {
             if (scores.length >= TOTAL) return void trained('erg', scores.reduce((a, b) => a + b, 0) / TOTAL);
             wheel += dt * (60 + s.speed * 90);
             const hip = [292 + 86 * s.legs, 268], lean = -0.42 + 0.85 * s.back, sh = [hip[0] + Math.sin(lean) * 92, hip[1] - Math.cos(lean) * 92];
-            const hand = [sh[0] - 92 + 76 * s.arms, sh[1] + 26 + 24 * s.arms];
+            const hand = [sh[0] - 92 + 64 * s.arms + 12 * Math.min(1.3, s.follow / s.p.FINISH), sh[1] + 26 + 24 * s.arms];
             return wall() + line([[130, 300], [560, 290]], '#8fa3ab', 14) + line([[180, 300], [168, 356]], Art.INK, 12) + line([[545, 292], [556, 356]], Art.INK, 12)
                 + dot(140, 262, 62, Art.INK) + dot(140, 262, 50, '#d5dde0') + `<g transform="rotate(${-wheel} 140 262)">${[0, 60, 120].map(a => `<g transform="rotate(${a} 140 262)">${line([[140, 216], [140, 308]], '#8fa3ab', 9)}</g>`).join('')}</g>` + dot(140, 262, 12, '#e2412f')
                 + line([[150, 226], hand], '#5f6f76', 4) + rect(hip[0] - 26, 284, 56, 13, '#ffd21f', 'rx="6"') + line([[232, 296], [250, 262]], Art.INK, 12)

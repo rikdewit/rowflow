@@ -30,16 +30,16 @@ const P = {
     BURY: 0.14,                   // s before the blades are fully in the water
     SHOOT: 10,                    // how fast the legs shoot away when they push before that
     STRAIN: 2,                    // extra cost for back and arms per lost part of the leg drive
-    RISE_DRAG: 0.16,              // drag that disappears when the hull is lifted fully
-    RISE_BASE: 0.55,              // lift of a clean stroke without focus
-    RISE_PART: {legs: 0.38, back: 0.17, arms: 0.12},   // what a well-timed press of each part adds. More than 1 in all: the hull needs time to rise
+    RISE_DRAG: 0.20,              // drag that disappears when the hull is lifted fully
+    RISE_BASE: 0.46,              // lift of a clean stroke without focus
+    RISE_PART: {legs: 0.28, back: 0.17, arms: 0.13},   // what a well-timed press of each part adds. Less than 1 in all: the top needs a tailwind too
     RISE_LATE: {legs: 0.22, back: 0.35, arms: 0.4},    // how fast that is lost when you press late, as part of that movement
-    RISE_UP: 0.17, RISE_DOWN: 1.3,  // s to lift, s to settle again
+    RISE_UP: 0.26, RISE_DOWN: 1.3,  // s to lift, s to settle again
     RISE_STUCK: 0.18,             // s to settle when the blades stay in after the stroke is done
     DIP: 1.5,                     // how much a drop in pressure costs the lift
     PRESSURE: 0.75,               // force of a normal stroke, as part of FORCE
     FOCUS: {legs: 0.50, back: 0.65, arms: 0.85},     // extra strength when you focus on that part
-    FOCUS_COST: {legs: 0.40, back: 0.50, arms: 0.50},  // extra energy for the same work; every press pays for the whole stroke
+    FOCUS_COST: {legs: 0.75, back: 0.50, arms: 0.50},  // extra energy for the same work; every press pays for the whole stroke
     LIFTED: {back: [0.55, 1.45], arms: [0.55, 1.45]},   // what focus gives: hull low in the water, hull fully lifted
     BITE: 0.8,                    // extra effect of back and arms in a slow boat at a high rate
     BITE_HOLD: 0.9,               // how much better the water holds then: back and arms pull with the oars nearly square
@@ -57,7 +57,10 @@ const P = {
     EMPTY: 0.52,                  // strength that is left with nothing in reserve
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
     CATCH_MISS: 0.45,             // part of the stroke lost with a catch 0.25 s off
-    RELEASE_FREE: 0.07,           // s the blades may stay in after the stroke is done
+    FINISH: 0.08,                 // s the hands still travel to the body after the arms have done their work
+    FINISH_PULL: 130,             // N at the start of that
+    RELEASE_FREE: 0.07,           // s of release error that costs nothing when you are early
+    RELEASE_LATE: 0.5,            // part of that when you are late: the oar has stopped
     WASH: 9,                      // N per m/s that water dragged along at the release brakes the boat
     WASH_NORMAL: 0.13,            // s that lasts in a stroke without focus
     WASH_EARLY: 1.2,              // s it lasts per s that the focus was let go before the release
@@ -79,12 +82,14 @@ const P = {
         weak: {legs: 0, back: 0.03, arms: 0.08},        // force they lose
         push: {legs: 0, back: 0.65, arms: 0.85},        // and they have less left for a push
         strain: {legs: 0, back: 0.20, arms: 0.40},   // extra energy it costs
+        brace: 0.45,                      // but a push with the legs costs less extra: there is more to push against
         stall: 250,                       // N that holds the boat at the very end of a stroke, where only the arms are left
-        open: 0.16,                       // s you may let go before the end without spilling water
+        tired: [0.17, 0.25],              // strength that empty muscles lose on top, and how much sooner it starts
+        open: 0.24,                       // s you may let go before the end without spilling water
         // behind you: the boat is carried along
-        ease: 0.24,                       // energy saved during the stroke
+        ease: 0.12,                       // energy saved during the stroke, not while you push
         lift: 0.30,                       // how much easier the hull comes up
-        run: 0.05,                        // s the blades may stay in longer
+        run: 0.05,                        // s the finish of the stroke goes on longer
         reach: 0.10, reachTime: 0.15,     // the stroke gets longer if you wait at the front, and s that takes: carried along, or braced on your legs
         // across: keeping the boat level
         balance: {legs: 45, back: 28, arms: 24},        // W, all the time
@@ -143,6 +148,7 @@ class Sculler {
         this.wind = 0;            // m/s against you right now
         this.lean = 0;            // -1 a strong tailwind, 1 a strong headwind; follows the gusts
         this.cross = 0;           // 0-1, wind from the side
+        this.follow = 0;          // s of the finish that are done, after the handle has got to 1
         this.reach = 0;           // extra length at the front, with the wind along the boat
         this.animals = [];        // crabs on the lines of this lane, shared with the lane next to it: {x, line, hit, by}
         this.crab = null;         // while an oar is stuck: {side, freed 0-1, age}
@@ -156,9 +162,24 @@ class Sculler {
     get handle() {
         return this.legs * this.p.TRAVEL.legs + this.back * this.p.TRAVEL.back + this.arms * this.p.TRAVEL.arms - this.reach;
     }
+    // s the finish takes: set when it starts, so a gust can't move the end while you aim for it
+    get finishTakes() { return this.phase === 'drive' && this.stroke.takes || this.p.FINISH + this.p.BREEZE.run * Math.max(0, -this.lean); }
+    // where the oars are drawn: goes on until the finish is done, a little further with the wind behind you
+    get oar() { return this.handle * 0.9 + 0.1 * this.follow / this.p.FINISH; }
+    // s to the moment the oars are done: negative is before it, positive after it
+    get past() {
+        const s = this.stroke;
+        if (s.dragged > 0) return s.dragged;
+        const pace = this.handle > s.start + 0.05 ? this.phaseTime / (this.handle - s.start) : 0.8;
+        return -(this.handle > 0.999 ? 0 : (1 - this.handle) * pace) - (this.finishTakes - this.follow);
+    }
     fresh(part) { return this.reserve[part] / (this.reserveMax * this.p.TANK[part]); }
     get freshness() { return PARTS.reduce((sum, part) => sum + this.reserve[part], 0) / this.reserveMax; }
-    strength(part) { return this.p.EMPTY + (1 - this.p.EMPTY) * smooth(this.fresh(part) / this.p.TIRED_FROM); }
+    // Against the wind you feel it sooner, and there is less left.
+    strength(part) {
+        const against = Math.max(0, this.lean), empty = this.p.EMPTY - this.p.BREEZE.tired[0] * against;
+        return empty + (1 - empty) * smooth(this.fresh(part) / (this.p.TIRED_FROM + this.p.BREEZE.tired[1] * against));
+    }
 
     // how much more likely a crab is; what counts most is arms that are worse off than the rest
     get crabFactor() {
@@ -257,9 +278,9 @@ class Sculler {
         s.rate = this.rate;
         s.at = this.distance;
         // seconds: negative left water behind, positive let the blades drag
-        s.releaseError = s.dragged > 0 ? Math.max(0, s.dragged - this.p.BREEZE.run * Math.max(0, -this.lean)) :
-            Math.min(0, -(1 - this.handle) * s.time / Math.max(s.length, 0.05) + this.p.BREEZE.open * Math.max(0, this.lean));
-        s.releaseScore = timingScore(s.releaseError * clamp(this.speed / 4.5, 0, 1), this.p.RELEASE_FREE * this.calm);
+        const past = this.past;
+        s.releaseError = past > 0 ? past : Math.min(0, past + this.p.BREEZE.open * Math.max(0, this.lean));
+        s.releaseScore = timingScore(s.releaseError * clamp(this.speed / 4.5, 0, 1), this.p.RELEASE_FREE * this.calm * (past > 0 ? this.p.RELEASE_LATE : 1));
         // pushing before the blade was in
         s.pushScore = Math.exp(-Math.pow(s.lost / 0.2, 2));
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
@@ -277,7 +298,7 @@ class Sculler {
         this.strokes.push(s);
         this.puddles.push({x: this.bladeAt, time: this.time});
         if (this.puddles.length > 8) this.puddles.shift();
-        this.from = {legs: this.legs, back: this.back, arms: this.arms};
+        this.from = {legs: this.legs, back: this.back, arms: this.arms, follow: this.follow};
         this.phase = 'recovery';
         this.phaseTime = 0;
         this.slide = 0;
@@ -358,14 +379,14 @@ class Sculler {
     get calm() { return (1 - this.p.WAVES.timing * this.chop) * (1 - this.p.BREEZE.timing * this.cross); }     // waves and wind from the side leave less room in your timing
     // where the blades are along the course
     get bladeAt() {
-        const angle = (this.p.ANGLE[0] + (this.p.ANGLE[1] - this.p.ANGLE[0]) * this.handle) * Math.PI / 180;     // the drawing uses the same
+        const angle = (this.p.ANGLE[0] + (this.p.ANGLE[1] - this.p.ANGLE[0]) * this.oar) * Math.PI / 180;     // the drawing uses the same
         return this.distance + this.p.BLADE[0] + this.p.BLADE[1] * Math.sin(angle);
     }
 
     // where the blades go in if you catch at your rhythm; while you wait at the front: where they go in right now
     get nextCatch() {
         if (this.phase === 'recovery' && this.slide >= 1) return this.bladeAt;
-        const wait = this.phase === 'recovery' ? (1 - this.slide) * this.recoveryLength() : this.phase === 'drive' ? 0.65 * (1 - this.handle) + this.recoveryLength() : 0;
+        const wait = this.phase === 'recovery' ? (1 - this.slide) * this.recoveryLength() : this.phase === 'drive' ? 0.65 * (1 - this.handle) + this.finishTakes - this.follow + this.recoveryLength() : 0;
         const surge = this.p.ROWER / (this.p.ROWER + this.p.BOAT) * this.massPosition();     // the hull runs on while the rower slides forward
         return this.distance + surge + this.speed * wait + this.p.BLADE[0] + this.p.BLADE[1] * Math.sin(this.p.ANGLE[0] * Math.PI / 180);
     }
@@ -400,13 +421,23 @@ class Sculler {
             return 0;
         }
         if (this.handle > 0.999) {
+            // the last bit to the body: the oars are still moving, so this is where you aim your release
+            s.takes = this.finishTakes;
+            if (this.follow < s.takes) {
+                this.follow = Math.min(this.finishTakes, this.follow + dt);
+                const pull = this.p.FINISH_PULL * this.strength('arms') * (1 - this.follow / this.finishTakes);
+                spent.arms = pull * this.speed;
+                const hangs = Math.max(0, this.lean);
+                s.stalled = (s.stalled || 0) + hangs * dt;
+                return pull - this.p.BREEZE.stall * hangs * clamp(this.speed / 4, 0, 1);
+            }
             // the stroke is over but the blades are still in: they brake, and soon you catch a crab
             s.dragged += dt;
             // blades left in the water pull the hull down
-            if (s.dragged > this.p.RELEASE_FREE + this.p.BREEZE.run * Math.max(0, -this.lean)) this.rise *= Math.exp(-dt / this.p.RISE_STUCK);
+            if (s.dragged > this.p.RELEASE_FREE * this.p.RELEASE_LATE) this.rise *= Math.exp(-dt / this.p.RISE_STUCK);
             const risk = this.p.CRAB_RISK * (1 + this.p.WAVES.crab * this.chop) * this.crabFactor * Math.max(0, s.dragged - this.p.CRAB_FROM);
             if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
-            return -(4 + 90 * clamp((s.dragged - this.p.RELEASE_FREE - this.p.BREEZE.run * Math.max(0, -this.lean)) / 0.25, 0, 1)) * this.speed;
+            return -(4 + 90 * clamp((s.dragged - this.p.RELEASE_FREE * this.p.RELEASE_LATE) / 0.2, 0, 1)) * this.speed;
         }
         // at the start the blades are already buried
         s.depth = s.first ? 1 : clamp(this.phaseTime / this.p.BURY, 0, 1);
@@ -474,8 +505,8 @@ class Sculler {
             const strain = part === 'legs' ? s.depth : 1 + this.p.STRAIN * s.lost;
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
             // a lifted hull, or a slow boat at a high rate, gives more for the same energy
-            work[part] *= boost[part][0] / boost[part][2] * (1 + this.p.BREEZE.strain[part] * against) * (1 - this.p.BREEZE.ease * behind);
-            spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] : 0));
+            work[part] *= boost[part][0] / boost[part][2] * (1 + this.p.BREEZE.strain[part] * against) * (1 - (this.held[part] ? 0 : this.p.BREEZE.ease * behind));
+            spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
             s.work[part] += work[part] * dt;
         }
         s.useful += blade * forward * this.speed * dt;
@@ -505,10 +536,11 @@ class Sculler {
         const load = Math.min(this.load, this.p.PRESSURE);      // easing off after a focus is no dip
         s.peak = Math.max(s.peak, load);
         s.dip = Math.max(s.dip, s.peak - load);
+        const tired = 0.6 + 0.4 * PARTS.reduce((sum, part) => sum + this.strength(part), 0) / 3;     // tired rowers can't keep the hull up
         const length = clamp(this.handle - s.start - s.lost * this.p.TRAVEL.legs - s.miss, 0, 1);
         let timing = this.p.RISE_BASE;
         for (const part in s.timed) timing += this.p.RISE_PART[part] * s.timed[part] * (1 - Math.min(1, 2 * s.lost));
-        const wanted = clamp(Math.min(1, length * 1.15) * (1 + this.p.BREEZE.lift * Math.max(0, -this.lean) * Math.max(0, length)) * timing * load / this.p.PRESSURE * (1 - this.p.DIP * Math.max(0, s.dip - 0.08)) * s.catchScore * (1 - this.p.WAVES.lift * this.chop), 0, 1.3);
+        const wanted = clamp(Math.min(1, length * 1.15) * (1 + this.p.BREEZE.lift * Math.max(0, -this.lean) * Math.max(0, length)) * timing * load / this.p.PRESSURE * tired * (1 - this.p.DIP * Math.max(0, s.dip - 0.08)) * s.catchScore * (1 - this.p.WAVES.lift * this.chop), 0, 1.3);
         const time = wanted > this.rise ? this.p.RISE_UP : this.p.RISE_DOWN;
         this.rise = Math.min(1, this.rise + (wanted - this.rise) * dt / time);
         s.rise = Math.max(s.rise, this.rise);
@@ -530,6 +562,7 @@ class Sculler {
         }
         // hands away, body over, then the slide, which arrives with a clear stop
         this.arms = this.from.arms * (1 - smooth(this.slide / 0.28));
+        this.follow = this.from.follow * (1 - smooth(this.slide / 0.28));
         this.back = this.from.back * (1 - smooth((this.slide - 0.1) / 0.35));
         this.legs = this.from.legs * (1 - glide((this.slide - 0.25) / 0.75));
     }
@@ -571,7 +604,7 @@ class Crew {
         this.keys = this.openingFocus[s.strokes.length] ?? this.keys;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
-        this.releaseAt = Math.min(0.18, 0.03 + this.noise());   // feels the blade drag and lets go
+        this.releaseAt = Math.min(0.16, this.noise() - 0.01);
         this.readWind();
         this.letGoAt = this.releaseAt + this.noise() * 0.8;     // the hands open with the release, more or less
         // waits for the blades with the legs, and feels when back and arms take over
@@ -584,7 +617,7 @@ class Crew {
         const s = this.s, wise = clamp(1.1 - this.error * 7, 0.3, 1), lean = s.lean * wise;
         if (!s.water || s.strokes.length < this.opening.length + 1) return;
         this.catchAt += (lean > 0 ? 0.08 : 0.03) * Math.abs(lean);                         // longer at the front
-        this.releaseAt -= 0.13 * Math.max(0, lean);                      // and shorter at the end, against the wind
+        this.releaseAt -= 0.17 * Math.max(0, lean);                      // and shorter at the end, against the wind
         if (this.keys && lean > 0.25) this.keys = 'z';
     }
     // would a stroke from here put a blade on a crab?
@@ -605,7 +638,7 @@ class Crew {
             const error = s.waiting > 0 ? s.waiting : -(1 - s.slide) * s.recoveryLength();
             if (error >= this.catchAt && !(this.sees && this.crabThere)) s.takeCatch();
         } else {
-            const error = s.stroke.dragged > 0 ? s.stroke.dragged : -(1 - s.handle) * 0.75;
+            const error = s.past;
             const progress = {z: s.phaseTime, x: s.legs, c: s.back}[first];
             // knows when the arms are gone, though a sloppy rower judges that less well
             const armsGone = s.back > s.p.JOIN_ARMS - 0.05 && s.gripRisk > this.error * 2;
