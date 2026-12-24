@@ -47,6 +47,7 @@ All numbers are in `P` at the top of `sim.js`.
   too easily and a second one where misses hardly mattered. Back to about 90% after a crab: 7 pushed strokes.
   Flow sets the grip of the blades (`GRIP`) and the energy a stroke costs (8% more without, 16% less in full flow).
   Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns white above 82%. The rivals have it too.
+- **On a phone** the right thumb works the blades and the left one pushes, each on its own half of the screen. Left-handed players swap them in the main menu (kept in `rowflow-hands`).
 - **Overlap, and one push after the other** (`JOIN`, `TURN`). The back joins at 45% of the leg drive and the arms at 35% of the back swing, so in a pushed stroke of 0.76 s the legs work until 0.45 s
   and the arms from 0.33 s. A push goes to one part at a time: legs until 83% down, then the back until 76%, then the arms. That gives windows of about 0.23, 0.18 and 0.23 s.
   Words above your rower name the parts you pushed in this stroke (yellow while you push, white until the next catch). It tells what you did, not whether it was good.

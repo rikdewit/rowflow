@@ -78,11 +78,12 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
   .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:12px 14px;font-size:16px}#menu kbd{display:none}h1{font-size:30px}h2{font-size:25px}
 }
-/* two thumbs: catch on the left, push on the right */
+/* two thumbs: blades on the right and push on the left, or the other way round */
 .zones{position:absolute;inset:auto 0 0;height:34%;display:none;pointer-events:none;font-size:22px;font-weight:700;color:#fff}
 .zones span{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;text-shadow:0 1px 4px var(--ink)}
-.zones span+span{border-left:2px dashed #ffffff70}
-.pushing .zones span+span{background:linear-gradient(#ffd21f00,#ffd21f90)}
+.zones .push{border-right:2px dashed #ffffff70}
+[data-hands=left] .zones{flex-direction:row-reverse}[data-hands=left] .zones .push{border-right:0;border-left:2px dashed #ffffff70}
+.pushing .zones .push{background:linear-gradient(#ffd21f00,#ffd21f90)}
 
 #wind{position:absolute;top:36px;left:16px;display:none;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:4px;background:#fff;color:var(--ink);font-weight:600;line-height:1.2;pointer-events:none;font-variant-numeric:tabular-nums}
 #wind[data-gust=true]{background:var(--yellow)}
@@ -158,3 +159,6 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 :is([data-state=start],[data-state=recall],[data-state=race],[data-state=finish]) #audio{display:grid}
 @media(max-width:800px){#audio{top:84px;right:16px;grid-template-columns:44px}}
 @media(max-height:500px){#audio{top:28px;right:92px;grid-template-columns:1fr 1fr}}
+.hands{margin-top:6px}.hands b{display:block;font-size:18px;margin-bottom:3px}.hands .choice{margin:0}
+[data-thumb]{font-style:normal}
+@media(pointer:coarse){div.touch{display:block}}

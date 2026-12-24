@@ -200,14 +200,32 @@ addEventListener('keyup', e => {
     if (state === 'shed') { held = false; return; }
     if (e.code === 'Space') { e.preventDefault(); lift(); }
 });
-// pointerdown: your left thumb is usually still on the water
+// pointerdown: your other thumb is usually still on the water
 $('ten').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); player.s.powerTen(); });
 let thumb = null;
+// which thumb works the blades; the other one pushes. Only for touch: with a mouse it's the left button
+let hands = 'right';
+try { if (localStorage.getItem('rowflow-hands') === 'left') hands = 'left'; } catch (e) { /* no storage: right */ }
+function showHands() {
+    document.body.dataset.hands = hands;
+    for (const b of document.querySelectorAll('button[data-hands]')) b.setAttribute('aria-pressed', b.dataset.hands === hands);
+    for (const i of document.querySelectorAll('[data-thumb]')) {
+        const side = (i.dataset.thumb === 'catch') === (hands === 'right') ? 'right' : 'left';
+        i.textContent = i.closest('kbd') ? side[0].toUpperCase() + side.slice(1) : side;
+    }
+}
+for (const b of document.querySelectorAll('button[data-hands]')) b.addEventListener('click', () => {
+    hands = b.dataset.hands;
+    try { localStorage.setItem('rowflow-hands', hands); } catch (e) { /* only for this visit */ }
+    showHands();
+});
+showHands();
+// touch: one half of the screen catches, the other pushes
 $('course').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
     e.preventDefault();
-    // left half catches, right half pushes; with a mouse the right button pushes
     const rowing = state === 'start' || state === 'race' || state === 'recall';
-    if (rowing && (e.pointerType === 'mouse' ? e.button === 2 : e.clientX > innerWidth / 2)) return pushDown(e.pointerId);
+    if (rowing && (e.clientX > innerWidth / 2) !== (hands === 'right')) return pushDown(e.pointerId);
     if (thumb !== null) return;
     thumb = e.pointerId;
     press();
@@ -215,7 +233,17 @@ $('course').addEventListener('pointerdown', e => {
 for (const type of ['pointerup', 'pointercancel']) {
     addEventListener(type, e => { pushUp(e.pointerId); if (e.pointerId === thumb) { thumb = null; lift(); } });
 }
-addEventListener('blur', () => { pushers.clear(); document.body.classList.remove('pushing'); player.s.unpush(); lift(); });
+addEventListener('blur', () => { pushers.clear(); document.body.classList.remove('pushing'); player.s.unpush(); thumb = null; lift(); });
+// mouse: the left button catches, the right one pushes. Mouse events, because a second button gives no pointerdown
+$('course').addEventListener('mousedown', e => {
+    e.preventDefault();
+    if (e.button === 2) pushDown('mouse');
+    else if (e.button === 0 && thumb === null) { thumb = 'mouse'; press(); }
+});
+addEventListener('mouseup', e => {
+    if (e.button === 2) pushUp('mouse');
+    if (e.button === 0 && thumb === 'mouse') { thumb = null; lift(); }
+});
 $('course').addEventListener('contextmenu', e => e.preventDefault());
 
 for (const [key, [question, answers]] of Object.entries(Course.CHOICES)) {
