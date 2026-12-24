@@ -73,10 +73,10 @@ const P = {
     WASH_MAX: 0.5,                // s, the longest it can last
     WASH_SINK: 0.45,              // s for the lift to settle meanwhile
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
-    CRAB_RISK: 22,                // how fast that risk grows with every moment longer
-    CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
-    CRAB_ARMS: 3,                 // extra risk when the arms are more tired than legs and back
-    CRAB_EMPTY: [0.4, 0.2],      // chance of a crab when focusing on empty arms, and the reserve where that risk is gone
+    CRAB_ROOM: 0.25,              // s longer that fresh arms still hold on. After that you catch a crab: no chance involved
+    CRAB_TIRED: 1.5,              // how much sooner with empty arms: they hold the oars
+    CRAB_ARMS: 3,                 // and when the arms are more tired than legs and back
+    CRAB_WARN: 0.285,             // s: with less than this the arms bar blinks
     CRAB_SLOW: 3.2,               // s to get the oar back without help
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
@@ -197,13 +197,15 @@ class Sculler {
         return empty + (1 - empty) * smooth(this.fresh(part) / (this.p.TIRED_FROM + this.p.BREEZE.tired[1] * against));
     }
 
-    // how much more likely a crab is; what counts most is arms that are worse off than the rest
+    // how much sooner a crab comes; what counts most is arms that are worse off than the rest
     get crabFactor() {
         const arms = this.fresh('arms'), rest = (this.fresh('legs') + this.fresh('back')) / 2;
         return 1 + this.p.CRAB_TIRED * (1 - arms) + this.p.CRAB_ARMS * Math.max(0, rest - arms);
     }
 
-    get gripRisk() { return this.p.CRAB_EMPTY[0] * clamp(1 - this.fresh('arms') / this.p.CRAB_EMPTY[1], 0, 1); }
+    // s that the blades can drag after the end of the stroke before the water grabs one. Only a late release gets there
+    get crabAfter() { return this.p.CRAB_FROM + this.p.CRAB_ROOM / Math.sqrt(this.crabFactor * (1 + this.p.WAVES.crab * this.chop)); }
+    get weakGrip() { return this.crabAfter < this.p.CRAB_WARN; }
 
     // blades in
     takeCatch() {
@@ -247,8 +249,6 @@ class Sculler {
         const late = Math.max(0, this[part] - (part === 'legs' ? 0.5 - this.p.BREEZE.early * Math.max(0, -this.lean) : 0.1));   // the blades are in when the legs are about halfway
         this.stroke.timed[part] = score * Math.exp(-Math.pow(late / this.p.RISE_LATE[part], 2));
         this.held[part] = true;
-        // empty arms can't hold on to the oars when you ask for more
-        if (part === 'arms' && this.speed > 1.5 && this.random() < this.gripRisk) { this.catchCrab(); return null; }
         return score;
     }
 
@@ -460,8 +460,7 @@ class Sculler {
             s.dragged += dt;
             // blades left in the water pull the hull down
             if (s.dragged > this.p.RELEASE_FREE * this.late) this.rise *= Math.exp(-dt / this.p.RISE_STUCK);
-            const risk = this.p.CRAB_RISK * (1 + this.p.WAVES.crab * this.chop) * this.crabFactor * Math.max(0, s.dragged - this.p.CRAB_FROM);
-            if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
+            if (this.speed > 1.5 && s.dragged > this.crabAfter) { this.catchCrab(); return 0; }
             return -(4 + 90 * clamp((s.dragged - this.p.RELEASE_FREE * this.late) / 0.2, 0, 1)) * this.speed;
         }
         // at the start the blades are already buried
@@ -672,7 +671,7 @@ class Crew {
             const error = s.past;
             const progress = {z: s.phaseTime, x: s.legs, c: s.back}[first];
             // knows when the arms are gone, though a sloppy rower judges that less well
-            const armsGone = s.back > s.p.JOIN_ARMS - 0.05 && s.gripRisk > this.error * 2;
+            const armsGone = s.back > s.p.JOIN_ARMS - 0.05 && s.fresh('arms') < 0.15;
             const enough = armsGone || last === 'z' && s.legs > s.p.JOIN || last === 'x' && s.back > s.p.JOIN_ARMS || error >= this.letGoAt;
             if (s.pushing && enough) s.unpush();
             else if (first && !this.pushed && !enough && progress >= this.pushAt) { this.pushed = true; s.push(); }

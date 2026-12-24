@@ -64,10 +64,9 @@ All numbers are in `P` at the top of `sim.js`.
   square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and full length wins.
   Nothing in the code rewards short strokes as such.
 
-- **Crab.** From `CRAB_FROM` seconds after the end of the stroke the water can grab a blade. The risk grows with every
-  moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`). Pressing C with
-  empty arms can also cause one: `CRAB_EMPTY` is the chance at zero and the reserve where that risk is gone
-  (arms that are used on every stroke hover around 10 to 20%, never at zero). The arms bar blinks while there is a risk. The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
+- **Crab.** Only a late release causes one, never chance. Fresh arms hold on for `CRAB_FROM` + `CRAB_ROOM` seconds after the end of the
+  stroke, tired arms shorter (`CRAB_TIRED`), and shortest when they are worse off than legs and back (`CRAB_ARMS`); waves shorten it too
+  (`crabAfter`). The arms bar blinks below `CRAB_WARN`. (A crab in the water that you hit is something else.) The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
   back: `CRAB_SLOW` seconds on its own, and each press of Z, X or C does `CRAB_TAP` of the work.
 
 ## Reading the water

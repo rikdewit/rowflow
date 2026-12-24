@@ -342,7 +342,7 @@ function panel() {
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
         $(part).dataset.up = fresh < 0.95 && s.trend[part] < -8;
     }
-    $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
+    $('arms').dataset.risk = s.weakGrip;   // a late release ends in a crab sooner
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
     // yellow in full flow, red for a moment when a mistake breaks it
     if (s.flow < flowSeen - 0.1) flowLost = s.time + 0.7;
