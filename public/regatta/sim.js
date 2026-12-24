@@ -76,8 +76,12 @@ const P = {
     WASH_SINK: 0.45,              // s for the lift to settle meanwhile
     // A sprint: short strokes at a high rate. A strong push that starts on time makes up for an early catch.
     // most: part of the loss it wins back; from, to: s too early where that starts to fade, and where nothing is left of it
-    SPRINT: {most: 0.9, from: 0.2, to: 0.36, weak: 1.3, full: 0.12, power: 0.35, holds: 0.55, cost: -0.25},
+    SPRINT: {most: 0.9, from: 0.2, to: 0.36, weak: 1.3, full: 0.12, power: 0.60, holds: 0.90, cost: -0.33},
     // full: s too early for the whole sprint: more power, more hold on the water, and less energy per joule, but far more joules per second. weak: force that an early catch without a push loses, per part of the stroke in CATCH_MISS
+    // A quick stroke: a push that leaves the legs out. Back and arms snap the stroke away, so you are forward again sooner.
+    // back, arms: how quick a push with that part makes it. power: more force, holds: more hold on the water.
+    // It empties back and arms in about ten seconds
+    QUICK: {back: 0.4, arms: 1, power: 0.70, holds: 1.0},
     TEN: {flow: 0.6, strokes: 10},  // a power ten: the flow you need at a marker, and how long it lasts
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
     CRAB_RISK: 22,                // how fast that risk grows with every moment longer. Without a late release there is none
@@ -119,10 +123,10 @@ const P = {
     PUDDLE: {size: 1.3, life: 8, loss: 0.12},   // m, s: puddles of others; loss: force that both blades lose in fresh ones
     // s the recovery takes. It follows the stroke before it: a hard one and a fast boat throw you forward.
     // usual: after a normal stroke (force, N) at a normal speed (m/s). hard: s less per time that force on top. fast: s less per m/s.
-    // short: s less after a sprint stroke. follows: how much of the change comes right after that one stroke
-    RUSH: {usual: 0.93, force: 610, speed: 5, hard: 0.28, fast: 0.05, short: 0.12, follows: 0.8,
+    // short: s less after a sprint stroke, quick: after a push without the legs. follows: how much of the change comes right after that one stroke
+    RUSH: {usual: 0.93, force: 610, speed: 5, hard: 0.28, fast: 0.05, short: 0.12, quick: 0.2, follows: 0.8,
         part: {legs: -0.3, back: 0.7, arms: 3}},       // how much the force of each part counts: a quick finish sets the rate, a leg drive hardly,
-    PACE: [0.6, 1.2]              // s, fastest and slowest recovery
+    PACE: [0.5, 1.2]              // s, fastest and slowest recovery
 };
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -245,6 +249,7 @@ class Sculler {
         if (missed < 0) s.miss = 0;
         s.legsAt = this.legs;
         s.burst = 0;              // 0-1: a sprint stroke
+        s.quick = 0;              // 0-1: a push with only back and arms
         // too early: what it costs depends on your push, so that is settled at the release
         s.early = missed < 0 ? 1 - smooth((-missed - this.p.SPRINT.from) / (this.p.SPRINT.to - this.p.SPRINT.from)) : 0;
         if (missed > 0) this.slip(s.catchScore);
@@ -269,6 +274,7 @@ class Sculler {
         const late = Math.max(0, this[part] - (part === 'legs' ? 0.42 + this.stroke.legsAt - this.p.BREEZE.early * Math.max(0, -this.lean) : this.stroke.turned[part] + 0.05));   // the blades are in when the legs are about a third down
         this.stroke.timed[part] = score * Math.exp(-Math.pow(late / this.p.RISE_LATE[part], 2));
         this.held[part] = true;
+        if (!('legs' in this.stroke.pressed)) this.stroke.quick = Math.max(this.stroke.quick, this.p.QUICK[part] * score * smooth(this.fresh(part) / this.p.FOCUS_NEEDS));
         if (this.stroke.early && Object.keys(this.stroke.pressed).length === 1) this.makeUp();
         return score;
     }
@@ -542,7 +548,7 @@ class Sculler {
             pressure += effort * this.p.TRAVEL[part] / travel;
             own[part] = this.p.FORCE * effort * this.p.STRENGTH[part] * this.strength(part) * this.p.TRAVEL[part] / travel;
             own[part] *= 1 - this.p.BREEZE.weak[part] * against;
-            if (this.held[part]) own[part] *= 1 + this.p.SPRINT.power * s.burst;
+            if (this.held[part]) own[part] *= 1 + this.p.SPRINT.power * s.burst + this.p.QUICK.power * s.quick;
             if (part === 'legs') own.legs *= crouch + (1 - crouch) * clamp(this.legs / this.p.CROUCH_TO, 0, 1);
             force += own[part];
         }
@@ -561,7 +567,7 @@ class Sculler {
         let blade = force * s.depth * (missing ? 0.15 : 1) * (1 - this.p.SPRINT.weak * s.weak) * this.p.GEAR * (1 - this.p.PUDDLE.loss * puddles);    // stirred water holds less
         // pushing harder than the water can hold tears the blades loose: more slip, less force
         const upper = Math.max(s.on.back, s.on.arms) * (moving.includes('legs') ? 1 - s.on.legs : 1);
-        const holds = (this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed) * (1 + this.p.BITE_HOLD * this.bite * upper) * (1 + this.p.SPRINT.holds * s.burst);
+        const holds = (this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed) * (1 + this.p.BITE_HOLD * this.bite * upper) * (1 + this.p.SPRINT.holds * s.burst + this.p.QUICK.holds * s.quick);
         const excess = Math.max(0, blade / holds - 1);
         s.tearing = excess > 0.18;      // from here you see and feel it
         if (s.tearing) s.torn += dt;
@@ -623,10 +629,10 @@ class Sculler {
 
     // how fast you come forward after this stroke. The force counts, not the length, so a short hard stroke is a fast one
     setPace(s) {
-        const {usual, force, speed, hard, fast, short, follows, part: counts} = this.p.RUSH;
+        const {usual, force, speed, hard, fast, short, quick, follows, part: counts} = this.p.RUSH;
         const worked = PARTS.reduce((sum, part) => sum + s.work[part] * counts[part], 0) / Math.max(0.4, this.handle - s.start) / force /
             PARTS.reduce((sum, part) => sum + this.p.WORK[part] * counts[part], 0);
-        const wanted = usual - hard * (worked - 1) - fast * Math.max(-1.5, this.speed - speed) - short * s.burst;
+        const wanted = usual - hard * (worked - 1) - fast * Math.max(-1.5, this.speed - speed) - short * s.burst - quick * s.quick;
         this.pace = clamp(this.pace + (wanted - this.pace) * follows, this.p.PACE[0], this.p.PACE[1]);
     }
 

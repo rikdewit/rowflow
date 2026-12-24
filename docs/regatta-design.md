@@ -58,8 +58,11 @@ All numbers are in `P` at the top of `sim.js`.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
   and flow, unless you push: a push within about 0.1 s after the blades are in, with fresh legs, wins back up to 90% of that (`makeUp`). From 0.12 s early it is a full
   sprint stroke, with more power and more hold on the water. Beyond 0.2 s early that fades, and at 0.36 s nothing is left. Steady speed: no push 4.6 m/s, push 5.8,
-  sprint 6.2. 500 m without timing errors: a push every second stroke 100.3 s, pushing
-  all of the last 100 m 99.2 s, sprinting there 98.0 s, over the last 200 m 97.6 s, all race 99.1 s. Over 1000 m: 201.6, 200.7, 199.4, 199.1 and 205.3 s.
+  sprint 6.8 for about ten seconds. 500 m without timing errors: a push every second stroke 100.3 s, pushing
+  all of the last 100 m 99.2 s, sprinting there 97.5 s, over the last 150 m 97.2 s, all race 99.5 s. Over 1000 m: every second stroke 201.6, all 200.7, sprinting the last 150 m 198.5, all race 205.8 s.
+- **Quick strokes** (`QUICK`). A push that leaves the legs out gets more power, more hold on the water and a faster way forward. Speed over the best 4 s from 80% reserves: arms 5.6 m/s at rate 47,
+  back and arms 6.1 at 49, against 5.9 at 42 for the whole stroke. After about twelve seconds back and arms are empty and the boat is slower than with a whole push, so it is a burst and no way to row a race
+  (500 m: 104.7 s).
   Rivals sprint at the end, as long as their back and arms allow (`dares`).
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
@@ -73,8 +76,8 @@ All numbers are in `P` at the top of `sim.js`.
 - **Where to spend it.** A search for the fastest 500 m uses back and arms in the start, only the legs halfway and back
   and arms again from 85%: 106.5 s, against 108.5 s without focus and 108.9 s for all three keys in every stroke.
 - **Coming forward** (`RUSH`, `setPace`). The recovery takes as long as the stroke before it says, not your rhythm: 0.93 s after a normal stroke at 5 m/s, less after
-  a harder one (force, so a short hard stroke counts fully), less in a faster boat and less again after a sprint stroke. Never under 0.6 s, and tired legs are slower.
-  80% of a change comes right after that one stroke. Cruising without a push is rate 33, pushing brings it to 41 in five strokes, sprinting to 48 in one and 54 in four. It drops as you tire.
+  a harder one (force, so a short hard stroke counts fully), less in a faster boat and less again after a sprint stroke or a quick one. Never under 0.5 s, and tired legs are slower.
+  80% of a change comes right after that one stroke. Cruising without a push is rate 33, pushing brings it to 41 in five strokes, sprinting to about 60 within a few strokes. It drops as you tire.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The blades wait in the water at half slide; space moves the boat. The water can only hold so much
