@@ -162,3 +162,6 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 .hands{margin-top:6px}.hands b{display:block;font-size:18px;margin-bottom:3px}.hands .choice{margin:0}
 [data-thumb]{font-style:normal}
 @media(pointer:coarse){div.touch{display:block}}
+.full{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}.full[hidden]{display:none}
+.full svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.full .out,.full.on .in{display:none}.full.on .out{display:inline}

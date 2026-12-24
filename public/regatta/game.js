@@ -220,6 +220,19 @@ for (const b of document.querySelectorAll('button[data-hands]')) b.addEventListe
     showHands();
 });
 showHands();
+// full screen, where the browser can do it (Safari on an iPhone may not: then there is no button)
+{
+    const root = document.documentElement, b = $('fullscreen'), full = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const enter = root.requestFullscreen || root.webkitRequestFullscreen, leave = document.exitFullscreen || document.webkitExitFullscreen;
+    b.hidden = !enter || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    const show = () => { b.classList.toggle('on', !!full()); b.lastChild.textContent = full() ? 'Leave full screen' : 'Full screen'; };
+    b.addEventListener('click', async () => {
+        b.blur();       // or space would press it again
+        try { await (full() ? leave.call(document) : enter.call(root, {navigationUI: 'hide'})); }
+        catch (e) { b.lastChild.textContent = 'Full screen is not allowed here'; }
+    });
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, show);
+}
 // touch: one half of the screen catches, the other pushes
 $('course').addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') return;
