@@ -129,7 +129,11 @@ The game opens in the shed. There is no story: train, tune the boat and race. An
 - Tiredness above 30 lowers your reserves and recovery at the start of a race.
 - Every part has a downside. The first boat and a full set of the most expensive parts are about 2.3 s apart over 500 m with perfect timing, so more than the 1.5 s aimed for. With sloppy timing the wide hull is the fastest.
 - Gearing makes less than about 1 s difference. It is the weakest choice in the shed.
-- Simulated players with decent timing who train twice and rest once a week beat Vos at the first try in about 6 of 10 careers; without rest in about 1 of 10, and with only repair jobs in 1 to 2 of 10 (small samples of 14 careers).
+- Simulated players with decent timing who train twice and rest once a week beat Vos at the first try in about half of the careers; without rest in about 1 of 10, and with only repair jobs in 1 to 2 of 10 (small samples of 14 careers).
 - The career is saved in the browser (localStorage, key `rowflow-career`), so it doesn't follow you to another device.
 
 Not in yet: rigger settings, oar stiffness as a separate choice, races after the village race.
+
+### What a focus press costs
+
+Every press of Z, X or C costs what a perfectly timed press would have cost for that stroke, however short, early or late it was. What was not paid during the drive is settled at the release. Before, a tap or a badly timed press was almost free, and pressing C late was even the fastest way to row. The surcharge (`FOCUS_COST`) went from 0.60 to 0.40, so the keys still pay off: over 500 m about 106.9 s with back and arms at the start and finish, 107.7 s with all keys on every stroke, 109.1 s without keys.

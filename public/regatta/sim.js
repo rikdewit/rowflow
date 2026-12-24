@@ -34,7 +34,7 @@ const P = {
     DIP: 1.5,                     // how much a drop in pressure costs the lift
     PRESSURE: 0.75,               // force of a normal stroke, as part of FORCE
     FOCUS: {legs: 0.50, back: 0.65, arms: 0.85},     // extra strength when you focus on that part
-    FOCUS_COST: {legs: 0.60, back: 0.60, arms: 0.60},  // extra energy for the same work while you do
+    FOCUS_COST: {legs: 0.40, back: 0.40, arms: 0.40},  // extra energy for the same work; every press pays for the whole stroke
     FOCUS_NEEDS: 0.7,             // part of the reserve it takes; below that the extra fades away
     FOCUS_EARLY: 0.25,            // how far before its turn a part can be pressed; earlier hardly helps
     TANK: {legs: 0.50, back: 0.29, arms: 0.21},      // each part's share of the reserve
@@ -129,7 +129,7 @@ class Sculler {
         if (this.phase === 'drive' || this.phase === 'crab') return false;
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
-            pressed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, useful: 0,
+            pressed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, owed: {legs: 0, back: 0, arms: 0}, useful: 0,
             depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
@@ -195,6 +195,8 @@ class Sculler {
         s.pushScore = Math.exp(-Math.pow(s.lost / 0.2, 2));
         s.quality = Math.cbrt(s.catchScore * s.releaseScore * s.pushScore);
         this.flow += (s.quality - this.flow) * 0.22;
+        // a press costs the whole stroke, however short, early or late it was; only good timing gives power for it
+        for (const part in s.pressed) this.power[part] += Math.max(0, s.owed[part]);
         // seconds: negative is let go before the release, positive after it
         const used = Object.keys(s.pressed), early = used.map(part => part in s.off ? this.time - s.off[part] : 0);
         s.offError = used.length && !Object.keys(this.held).length ? -Math.max(...early) : null;
@@ -301,11 +303,13 @@ class Sculler {
         const travel = moving.reduce((sum, part) => sum + this.p.TRAVEL[part], 0);
         const lift = clamp(this.speed / this.p.LIFT_SPEED, 0, 1);
         const crouch = this.p.CROUCH[0] + (this.p.CROUCH[1] - this.p.CROUCH[0]) * lift;
-        const own = {};
+        const own = {}, boost = {};
         let force = 0, pressure = 0;
         for (const part of moving) {
             s.on[part] += ((this.held[part] ? s.pressed[part] : 0) - s.on[part]) * dt / 0.05;
-            const effort = this.p.PRESSURE * (1 + this.p.FOCUS[part] * s.on[part] * smooth(this.fresh(part) / this.p.FOCUS_NEEDS));
+            const extra = this.p.FOCUS[part] * smooth(this.fresh(part) / this.p.FOCUS_NEEDS);
+            boost[part] = [1 + extra * s.on[part], 1 + extra];     // now, and with perfect timing
+            const effort = this.p.PRESSURE * boost[part][0];
             pressure += effort * this.p.TRAVEL[part] / travel;
             own[part] = this.p.FORCE * effort * this.p.STRENGTH[part] * this.strength(part) * this.p.TRAVEL[part] / travel;
             if (part === 'legs') own.legs *= crouch + (1 - crouch) * clamp(this.legs / this.p.CROUCH_TO, 0, 1);
@@ -335,7 +339,9 @@ class Sculler {
             // back and arms have to catch the speed the legs gave away
             const strain = part === 'legs' ? s.depth : 1 + this.p.STRAIN * s.lost;
             work[part] = own[part] * strain * (missing ? 0.4 : 1) * handleSpeed;
-            spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] : 0));   // a mistimed press costs the same
+            spent[part] = work[part] * (1 + (this.held[part] ? this.p.FOCUS_COST[part] : 0));
+            // what a well-timed press would have cost, minus what was paid: settled at the release
+            s.owed[part] += (work[part] / boost[part][0] * boost[part][1] * (1 + this.p.FOCUS_COST[part]) - spent[part]) * dt;
             s.work[part] += work[part] * dt;
         }
         s.useful += blade * forward * this.speed * dt;
