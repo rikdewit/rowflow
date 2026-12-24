@@ -34,17 +34,15 @@ const P = {
     DIP: 1.5,                     // how much a drop in pressure costs the lift
     PRESSURE: 0.75,               // force of a normal stroke, as part of FORCE
     FOCUS: {legs: 0.50, back: 0.65, arms: 0.85},     // extra strength when you focus on that part
-    FOCUS_COST: {legs: 0.12, back: 0.35, arms: 0.40},  // extra energy for the same work while you do
+    FOCUS_COST: {legs: 0.60, back: 0.60, arms: 0.60},  // extra energy for the same work while you do
     FOCUS_NEEDS: 0.7,             // part of the reserve it takes; below that the extra fades away
     FOCUS_EARLY: 0.25,            // how far before its turn a part can be pressed; earlier hardly helps
-    ENGINE: {legs: 0.42, back: 0.33, arms: 0.25},    // each part's share of what you can hold forever
     TANK: {legs: 0.50, back: 0.29, arms: 0.21},      // each part's share of the reserve
-    REFILL: {legs: 2.5, back: 7, arms: 9},          // how fast an empty part refills when it works below that
-    MOVE: {legs: 0.88, back: 0.12, arms: 0},        // who pays for moving the body up and down the slide
-    MOVE_COST: 80,                // W for that at rate 34; it grows with the cube of the rate
+    SUPPLY: {legs: 371, back: 212, arms: 144},       // W every part gets back all the time; what it uses comes off that
+    MOVE: {legs: 0.7, back: 0.2, arms: 0.1},        // who pays for moving the body up and down the slide
+    MOVE_COST: 250,               // W for that at rate 34; it grows with the cube of the rate
     SLIDE: {legs: 0.55, back: 0.20, arms: 0.02},     // m the rower's mass moves
-    CRITICAL: 405,                // W that can be held "forever"
-    RESERVE: {500: 9000, 1000: 14000, 2000: 21000},  // J that can be spent above that
+    RESERVE: {500: 9000, 1000: 14000, 2000: 21000},  // J that can be spent above the supply
     TIRED_FROM: 0.45,             // part of the reserve where strength starts to drop
     EMPTY: 0.52,                  // strength that is left with nothing in reserve
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
@@ -373,15 +371,13 @@ class Sculler {
         this.legs = this.from.legs * (1 - glide((this.slide - 0.25) / 0.75));
     }
 
-    // Work above what you can hold comes out of the reserve, work below refills it: fast when it is
-    // nearly empty, slowly when it is nearly full. Back and arms empty fast and refill fast.
+    // Every part gets a steady supply. Using less than that refills it, using more empties it, both at an even pace.
     tire(dt, work) {
         const moving = P.MOVE_COST * Math.pow(this.rate / 34, 3);   // moving yourself also costs
         for (const part of PARTS) {
             const needed = work[part] + moving * P.MOVE[part];
-            this.power[part] += (needed - this.power[part]) * dt / 4;
-            const over = this.power[part] - P.CRITICAL * P.ENGINE[part];
-            const change = over > 0 ? over : over * P.REFILL[part] * (1.3 - this.fresh(part));
+            this.power[part] += (needed - this.power[part]) * dt;     // evens out the single strokes
+            const change = this.power[part] - P.SUPPLY[part];
             this.trend[part] += (change - this.trend[part]) * dt / 1.5;
             this.reserve[part] = clamp(this.reserve[part] - change * dt, 0, this.reserveMax * P.TANK[part]);
         }

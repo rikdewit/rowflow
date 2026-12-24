@@ -31,8 +31,10 @@ All numbers are in `P` at the top of `sim.js`.
   legs, back or arms: more strength (`FOCUS`), more energy (`FOCUS_COST`), as long as that part has something in reserve
   (`FOCUS_NEEDS`). It works best from the moment the part starts to move. Pressed earlier it hardly helps but costs the
   same (`FOCUS_EARLY`). It lasts while the key is held, once per part per stroke. In a normal stroke the back joins after about 0.28 s, the arms after 0.55 s.
-- **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`). Work above `CRITICAL` x `ENGINE` drains it, work
-  below refills it (`REFILL`): legs slowly, back and arms fast, and an empty part faster than a nearly full one. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
+- **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`) and gets a steady `SUPPLY` of energy. What it uses
+  comes off that. At rate 32 every part without focus recovers 2% of its reserve per second in a 500 m race, empty or
+  nearly full. At rate 28 that is about 3%, at rate 36 about 0.3 to 1%, and at rate 40 even resting parts get tired.
+  With focus, back and arms lose 4 to 5% per second at rate 32. Below `TIRED_FROM` a part gets weaker, down to `EMPTY`.
 - **Flow.** Average of the last strokes: catch, release and not pushing before the blades are in. It sets the grip of
   the blades between the two `GRIP` values.
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
@@ -45,7 +47,7 @@ All numbers are in `P` at the top of `sim.js`.
   during the recovery (`RISE_DOWN`), and fast when the blades stay in after the stroke is done (`RISE_STUCK`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
   researched; this is tuned.
 - **Where to spend it.** A search for the fastest 500 m uses back and arms in the start, only the legs halfway and back
-  and arms again from 80%: 108.7 s, against 112.9 s without focus and 111.3 s for all three keys in every stroke.
+  and arms again from 85%: 106.5 s, against 108.5 s without focus and 108.9 s for all three keys in every stroke.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
 - **Start.** The blades wait in the water at half slide; space moves the boat. The water can only hold so much

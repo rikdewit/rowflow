@@ -8,11 +8,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, focus: z legs, x back, c arms]
 const RIVALS = [
-    {name: 'Vos', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 40, 'zxc'], [0.3, 33, ''], [0.8, 35, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
-    {name: 'Lindqvist', plan: [[0, 36, 'c'], [0.08, 34, ''], [0.85, 35, 'c']], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
-    {name: 'Okafor', plan: [[0, 36, 'x'], [0.06, 32, ''], [0.7, 37, 'zxc']], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
-    {name: 'Moreau', plan: [[0, 37, 'xc'], [0.14, 33, ''], [0.8, 38, 'zxc']], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
-    {name: 'Tanaka', plan: [[0, 37, 'xc'], [0.1, 33, ''], [0.45, 35, 'xc'], [0.56, 32, ''], [0.86, 38, 'zxc']], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
+    {name: 'Vos', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 39, 'zxc'], [0.25, 34, ''], [0.8, 36, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418'},   // flies and tries to hold on
+    {name: 'Lindqvist', plan: [[0, 36, 'c'], [0.08, 35, ''], [0.88, 36, 'c']], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a'},            // even all the way
+    {name: 'Okafor', plan: [[0, 36, 'x'], [0.06, 34, ''], [0.8, 38, 'zxc']], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512'},   // waits for the sprint
+    {name: 'Moreau', plan: [[0, 36, 'xc'], [0.1, 34, 'z'], [0.87, 36, 'xc']], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a'},  // the textbook
+    {name: 'Tanaka', plan: [[0, 37, 'xc'], [0.08, 35, ''], [0.45, 36, 'xc'], [0.53, 34, ''], [0.9, 37, 'zxc']], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f'} // attacks halfway
 ];
 const LEVELS = {club: [0.055, 0.1], national: [0.03, 0.06], world: [0.008, 0.032]};
 
@@ -205,7 +205,7 @@ function panel() {
         const fresh = s.fresh(part);
         $(part).style.width = (fresh * 100).toFixed(1) + '%';
         $(part).dataset.low = fresh < Rowing.P.TIRED_FROM;
-        $(part).dataset.up = fresh < 0.95 && s.trend[part] < (part === 'legs' ? -8 : -12);
+        $(part).dataset.up = fresh < 0.95 && s.trend[part] < -8;
     }
     $('arms').dataset.risk = s.gripRisk > 0;   // C can cause a crab now
     $('lift').style.width = (s.rise * 100).toFixed(1) + '%';
