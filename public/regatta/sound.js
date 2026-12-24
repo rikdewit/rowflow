@@ -8,7 +8,7 @@ try { const old = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in o
 let ctx = null, sfx, music, hall, white, loops;
 const rnd = (a, b) => a + (b - a) * Math.random();
 const ready = () => ctx && ctx.state === 'running';
-const LOUD = {sound: 1.4, music: 0.9};
+const LOUD = {sound: 1.4, music: 0.55};
 
 // ---- building blocks ----
 function noiseBuffer(seconds) {
@@ -90,16 +90,19 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- water and oars ----
 const bubble = (loud, pan = 0, wait = 0) => { const f = rnd(420, 1300); tone({f, to: f * rnd(1.25, 1.8), length: rnd(0.03, 0.08), loud, pan, wait}); };
-// score 1 is a clean plop. Early: the blades slap down and throw water up. Late: they tear along the surface.
+// score 1 is a clean plop. Early: a light, high splash of drops. Late: the blades tear along the surface.
 function catchSound(stroke, loud, pan) {
-    const bad = stroke.first ? 0 : smooth((1 - stroke.catchScore) / 0.7);
-    for (const side of [0, 0.012]) tone({f: 260 - 70 * bad, to: 85, length: 0.1, loud: 0.34 * loud, pan, wait: side});
-    hiss({f: 1100, to: 420, length: 0.07 + 0.05 * bad, loud: 0.22 * loud, pan});
-    if (bad < 0.08) return;
-    if (stroke.catchError < 0) {
-        hiss({f: 3200, to: 1200, q: 0.4, length: 0.22 + 0.35 * bad, loud: 0.5 * bad * loud, pan});
-        for (let i = 0; i < 9 * bad; i++) hiss({f: rnd(2500, 5500), q: 3, length: 0.03, loud: rnd(0.05, 0.16) * loud, pan, wait: rnd(0.12, 0.6)});
-    } else hiss({f: 700, to: 2100, q: 0.6, attack: 0.05, length: 0.2 + 0.3 * bad, loud: 0.45 * bad * loud, pan});
+    const bad = stroke.first ? 0 : smooth((1 - stroke.catchScore) / 0.7), early = bad > 0.02 && stroke.catchError < 0;
+    if (early) {
+        // nothing hard in it: the water opens softly, then drops fall back
+        for (const [f, wait] of [[760, 0], [980, 0.03]]) tone({f, to: f * 0.6, attack: 0.012, length: 0.09, loud: 0.09 * loud, pan, wait});
+        hiss({f: 2600, to: 3800, q: 0.7, attack: 0.05, length: 0.16 + 0.24 * bad, loud: (0.04 + 0.1 * bad) * loud, pan});
+        for (let i = 0; i < 7 * bad; i++) bubble(rnd(0.012, 0.035) * loud, pan, rnd(0.1, 0.45));
+        return;
+    }
+    for (const side of [0, 0.012]) tone({f: 420 - 120 * bad, to: 170, attack: 0.006, length: 0.09, loud: 0.2 * loud, pan, wait: side});
+    hiss({f: 1500, to: 700, attack: 0.008, length: 0.08 + 0.05 * bad, loud: 0.14 * loud, pan});
+    if (bad > 0.08) hiss({f: 900, to: 2300, q: 0.6, attack: 0.06, length: 0.2 + 0.3 * bad, loud: 0.3 * bad * loud, pan});
 }
 // the oars turn in the oarlocks: a double knock. Clean: with a small ring and a few drops. Not clean: dull, with a gurgle
 function releaseSound(stroke, loud, pan) {
@@ -117,6 +120,13 @@ function crabSound(loud, pan) {
     hiss({f: 1600, to: 380, q: 0.4, length: 0.8, loud: 0.42 * loud, pan});
     hiss({f: 1300, q: 6, attack: 0.001, length: 0.05, loud: 0.4 * loud, pan});
     for (let i = 0; i < 12; i++) bubble(0.08 * loud, pan, rnd(0.1, 0.9));
+}
+// the claws of a crab: two hard shells that close
+function snap(loud, pan = 0, wait = 0) {
+    for (const [f, at] of [[2600, 0], [3300, 0.028]]) {
+        hiss({f, q: 7, attack: 0.001, length: 0.03, loud: 0.9 * loud, pan, wait: wait + at});
+        tone({f: f * 0.62, to: f * 0.45, attack: 0.001, length: 0.025, loud: 0.3 * loud, pan, wait: wait + at, type: 'square'});
+    }
 }
 // breathing out in the drive and in on the way forward
 function breath(tired, inwards) {
@@ -149,87 +159,76 @@ const quack = (pan, loud) => { for (let i = 0, n = 2 + Math.random() * 3; i < n;
     b.type = 'bandpass'; b.frequency.value = 1150; b.Q.value = 4; o.connect(b); b.connect(shape(at, 0.012, 0.14, loud, panned(pan, sfx))); o.start(at); o.stop(at + 0.2);
 } };
 function cheer(loud) {
-    hiss({f: 900, to: 1100, q: 0.7, attack: 0.4, length: 3, loud: 0.3 * loud});
+    hiss({f: 1000, to: 1300, q: 1.2, attack: 0.4, length: 2.4, loud: 0.16 * loud});
     for (let i = 0; i < 9; i++) { const f = rnd(260, 520), wait = rnd(0, 1.6); hiss({f: f * 3, to: f * 4, q: 7, wait, attack: 0.1, length: rnd(0.4, 0.9), loud: 0.22 * loud, pan: rnd(-0.8, 0.8)}); }
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
-// ---- music: a barcarolle, a boat song in 6/8 ----
-// Sixteen bars of one stroke each. In the menu it has its own calm tempo; in a race every catch starts the next bar.
+// ---- music: one upbeat song with its own beat, in the menu and in the race ----
 const pitch = n => 440 * Math.pow(2, (n - 69) / 12);
-const D = [38, 57, 62, 66], Bm = [35, 59, 62, 66], G = [31, 59, 62, 67], A7 = [33, 57, 61, 67], Em = [40, 59, 64, 67];
-const TUNE = [        // chord, then the melody: note, length in eighths; 0 is a rest
-    [D, 78, 2, 76, 1, 74, 3], [Bm, 71, 2, 73, 1, 74, 3], [G, 71, 2, 74, 1, 79, 3], [A7, 76, 5, 0, 1],
-    [D, 78, 2, 76, 1, 74, 3], [G, 71, 2, 73, 1, 74, 2, 71, 1], [A7, 69, 2, 73, 1, 76, 2, 73, 1], [D, 74, 5, 0, 1],
-    [G, 79, 3, 78, 2, 76, 1], [D, 78, 3, 74, 3], [Em, 76, 2, 74, 1, 71, 3], [A7, 73, 2, 74, 1, 76, 3],
-    [Bm, 78, 2, 76, 1, 74, 3], [G, 79, 2, 78, 1, 76, 2, 74, 1], [A7, 73, 2, 76, 1, 73, 2, 69, 1], [D, 74, 5, 0, 1]];
+const STEP = 60 / 122 / 4;             // s, a sixteenth at 122 beats per minute
+const CHORDS = {D: [38, 62, 66, 69], A: [33, 61, 64, 69], Bm: [35, 62, 66, 71], G: [31, 62, 67, 71]};
+// eight bars each: chord, then the melody as note, length in eighths; 0 is a rest
+const VERSE = [['D', 74, 1, 78, 1, 81, 2, 78, 1, 76, 1, 74, 2], ['A', 76, 3, 73, 1, 69, 2, 0, 2], ['Bm', 74, 1, 78, 1, 83, 2, 81, 1, 78, 1, 74, 2], ['G', 79, 3, 78, 1, 76, 2, 0, 2],
+    ['D', 74, 1, 78, 1, 81, 2, 78, 1, 76, 1, 74, 2], ['A', 76, 1, 78, 1, 76, 2, 73, 2, 69, 2], ['G', 71, 1, 74, 1, 79, 2, 78, 1, 76, 1, 74, 2], ['D', 74, 3, 69, 1, 74, 2, 0, 2]];
+const CHORUS = [['G', 83, 2, 81, 1, 79, 3, 0, 2], ['A', 81, 2, 79, 1, 76, 3, 0, 2], ['D', 78, 1, 79, 1, 81, 2, 78, 2, 74, 2], ['Bm', 78, 2, 76, 1, 74, 3, 0, 2],
+    ['G', 79, 1, 78, 1, 79, 2, 83, 2, 79, 2], ['A', 81, 1, 79, 1, 81, 2, 85, 2, 81, 2], ['Bm', 86, 3, 85, 1, 83, 2, 78, 2], ['A', 81, 4, 76, 2, 73, 2]];
+const BREAK = [['D'], ['D'], ['G'], ['G'], ['Bm'], ['Bm'], ['A'], ['A']];
+const SONG = [VERSE, VERSE, CHORUS, BREAK, VERSE, CHORUS, CHORUS, BREAK];      // two minutes, then again
+
 function pluck(n, wait, length, loud, pan = 0) {
-    tone({f: pitch(n), wait, attack: 0.006, length: length + 0.35, loud, pan, out: hall, type: 'triangle'});
-    tone({f: pitch(n) * 2, wait, attack: 0.003, length: 0.18, loud: loud * 0.35, pan, out: hall});
+    tone({f: pitch(n), wait, length, loud, pan, out: hall, type: 'triangle'});
+    tone({f: pitch(n) * 2, wait, attack: 0.002, length: length * 0.4, loud: loud * 0.4, pan, out: hall});
 }
-function sing(n, wait, length, loud) {       // an accordion-like reed: two voices just out of tune
-    for (const [k, pan] of [[0.9975, -0.3], [1.0025, 0.3]]) {
-        const at = ctx.currentTime + wait, o = ctx.createOscillator(), b = ctx.createBiquadFilter(), g = ctx.createGain();
-        o.type = 'sawtooth'; o.frequency.value = pitch(n) * k; b.type = 'lowpass'; b.frequency.value = pitch(n) * 2.6; b.Q.value = 0.5;
-        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + 0.05); g.gain.setTargetAtTime(0, at + length * 0.88, 0.05);
-        o.connect(b); b.connect(g); g.connect(panned(pan, hall)); o.start(at); o.stop(at + length + 0.4);
-    }
+function lead(n, wait, length, loud) {
+    const at = ctx.currentTime + wait, b = ctx.createBiquadFilter(), g = ctx.createGain();
+    b.type = 'lowpass'; b.Q.value = 1; b.frequency.setValueAtTime(pitch(n) * 5, at); b.frequency.exponentialRampToValueAtTime(pitch(n) * 1.8, at + 0.25);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + 0.008); g.gain.setTargetAtTime(loud * 0.45, at + 0.02, 0.1); g.gain.setTargetAtTime(0, at + length * 0.85, 0.03);
+    b.connect(g); g.connect(hall);
+    for (const [type, k] of [['square', 1], ['triangle', 1.004]]) { const o = ctx.createOscillator(); o.type = type; o.frequency.value = pitch(n) * k; o.connect(b); o.start(at); o.stop(at + length + 0.25); }
 }
-const band = {bar: 0, eighth: 6, at: 0, long: 0.3};         // which eighth comes next, when, and how long one lasts
-// plays one eighth. full: 0-1, how many instruments. drive: 0-1, drums
-function eighth(wait, full, drive) {
-    const [chord, ...melody] = TUNE[band.bar % 16], k = band.eighth, long = band.long;
-    if (k === 0) pluck(chord[0] + (chord[0] < 34 ? 12 : 0), wait, long * 2.6, 0.2);
-    if (k === 3) pluck(chord[1] - 12, wait, long * 1.5, 0.1);
-    if (k !== 0 && k !== 3) pluck(chord[k % 3 === 1 ? 2 : 3], wait, long, 0.055, k < 3 ? -0.25 : 0.25);
-    if (k === 3) pluck(chord[2], wait, long, 0.04);
-    for (let i = 0, from = 0; i < melody.length; from += melody[i + 1], i += 2)
-        if (from === k && melody[i] && full > 0.02) sing(melody[i], wait, melody[i + 1] * long, 0.05 * full);
-    if (drive > 0.02) {
-        if (k === 0) tone({f: 120, to: 45, wait, length: 0.16, loud: 0.4 * drive, out: music});
-        if (k === 3) hiss({f: 1700, wait, length: 0.09, loud: 0.09 * drive, out: music});
-        else if (k) hiss({f: 7500, kind: 'highpass', wait, length: 0.03, loud: 0.05 * drive, out: music});
-    }
+const band = {step: 0, at: 0};
+function sixteenth(step, wait) {
+    const bar = Math.floor(step / 16) % (8 * SONG.length), part = SONG[Math.floor(bar / 8)], [name, ...melody] = part[bar % 8];
+    const chord = CHORDS[name], k = step % 16, rests = part === BREAK, builds = rests && bar % 8 > 3, chorus = part === CHORUS;
+    // drums: the break starts without them and builds up
+    if (k % 4 === 0 && (!rests || builds)) tone({f: 140, to: 48, wait, attack: 0.002, length: 0.16, loud: 0.42, out: music});
+    if (k % 8 === 4 && !rests || rests && bar % 8 === 7 && k > 7 && k % 2 === 0) hiss({f: 1800, q: 0.9, wait, attack: 0.002, length: 0.11, loud: 0.16, out: music});
+    if (k % 2 === 0) hiss({f: 8500, kind: 'highpass', wait, attack: 0.001, length: k % 4 === 2 ? 0.06 : 0.025, loud: k % 4 === 2 ? 0.055 : 0.025, out: music});
+    // a bouncing bass, chords between the beats
+    if (k % 2 === 0 && (!rests || builds)) { const n = chord[0] + (chord[0] < 36 ? 12 : 0) + (k % 4 === 2 ? 12 : 0); tone({f: pitch(n), wait, attack: 0.005, length: 0.2, loud: 0.17, out: music, type: 'triangle'}); }
+    if (k % 4 === 2) for (const n of chord.slice(1)) pluck(n, wait, 0.16, 0.05, -0.25);
+    // quick broken chords in the break and the chorus
+    if (rests || chorus) if (k % 2 === 0 || k === 7 || k === 13) pluck(chord[1 + [0, 1, 2, 1, 2, 0, 1, 2][k >> 1]] + 12, wait, 0.22, rests ? 0.075 : 0.035, 0.3);
+    for (let i = 0, from = 0; i < melody.length; from += melody[i + 1] * 2, i += 2)
+        if (from === k && melody[i]) lead(melody[i], wait, melody[i + 1] * 2 * STEP, 0.075);
 }
-// called every frame; looks a little ahead, because frames are not exactly on time
-function play(full, drive, stops) {
+// called every frame; plans a little ahead, because frames don't come exactly on time
+function play() {
     if (!on.music) return;
     const now = ctx.currentTime;
-    if (band.at < now - 0.3) band.at = now + 0.05;           // was silent for a while
-    while (band.at < now + 0.12) {
-        if (band.eighth > 5) { if (stops) return; band.eighth = 0; band.bar++; }
-        eighth(Math.max(0, band.at - now), full, drive);
-        band.eighth++; band.at += band.long;
-    }
-}
-// your catch is the first beat of the next bar
-function beat(period) {
-    band.long = clamp(period, 0.95, 2.6) / 6;
-    if (!on.music) return;
-    if (band.eighth > 0) band.bar++;
-    band.eighth = 0; band.at = ctx.currentTime;
-}
-function fanfare(place) {
-    if (!on.music) return;
-    const notes = place === 1 ? [[62, 0], [66, 0.16], [69, 0.32], [74, 0.48], [78, 0.8], [81, 0.8]] : place <= 3 ? [[62, 0], [66, 0.18], [69, 0.36], [74, 0.54]] : [[62, 0], [69, 0.25]];
-    for (const [n, wait] of notes) { sing(n, wait, place === 1 && wait > 0.7 ? 1.6 : 0.6, 0.075); pluck(n, wait, 0.5, 0.14); }
-    pluck(38, notes.at(-1)[1], 1.5, 0.22);
+    if (band.at < now - 0.2) band.at = now + 0.06;           // was off or away for a while
+    while (band.at < now + 0.2) { sixteenth(band.step++, Math.max(0, band.at - now)); band.at += STEP; }
 }
 
 // ---- the race, frame by frame ----
 const heard = new WeakMap();
-let was = {}, fanfareAt = null, bubbles = 0, next = {bell: 12}, lastLegs = 0, period = 1.8;
+let was = {}, bubbles = 0, next = {bell: 12, snap: 0}, lastLegs = 0, over = 0;
 const quiet = () => { for (const k in loops) loops[k].set(0, k === 'launch' ? 48 : 0, 0.1); };
 function rower(b, me, loud, pan) {
     const s = b.s, old = heard.get(b) || {};
     if (old.s !== s) { heard.set(b, {s, phase: s.phase, done: s.finishTime !== null}); return; }
     if (old.phase !== s.phase) {
         if (s.phase === 'drive') catchSound(s.stroke, loud, pan);
-        else if (s.phase === 'crab') crabSound(loud, pan);
+        else if (s.phase === 'crab') {
+            crabSound(loud, pan);
+            // an animal, and not tired arms: it bites
+            if (s.animals.some(a => a.hit && a.by === s.lane && Math.abs(a.x - s.bladeAt) < 2.5)) for (const wait of [0.05, 0.3, 0.42]) snap(0.55 * loud, pan, wait);
+        }
         else if (s.phase === 'recovery' && old.phase === 'drive' && s.strokes.length) releaseSound(s.strokes[s.strokes.length - 1], loud, pan);
         else if (s.phase === 'recovery' && old.phase === 'crab') hiss({f: 1500, q: 5, attack: 0.001, length: 0.05, loud: 0.5 * loud, pan});
         if (me) {
-            if (s.phase === 'drive') { period = s.strokes.length > 1 && s.rate ? 60 / s.rate : 1.8; beat(period); if (s.ten) shout(VOICE.hup, 0.35, -0.3); }
+            if (s.phase === 'drive' && s.ten) shout(VOICE.hup, 0.35, -0.3);
             if (s.phase === 'drive' || s.phase === 'recovery') breath(1 - s.freshness, s.phase === 'recovery');
         }
         old.phase = s.phase;
@@ -243,7 +242,10 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
     if (racing) {
         // your boat. The hull is all the time, the push only while the blades are in
         const fast = clamp(s.speed / 6, 0, 1.3), driving = s.phase === 'drive' ? s.stroke.depth * clamp(s.load, 0, 2.2) : 0;
-        loops.hull.set(0.1 * fast * fast, 260 + 520 * fast + 200 * s.rise, 0.1);
+        // after the line it all dies away
+        over = s.finishTime !== null ? over + dt : 0;
+        const calm = Math.exp(-over / 2.5);
+        loops.hull.set(0.035 * fast * fast * calm, 260 + 520 * fast + 200 * s.rise, 0.1);
         loops.push.set(0.24 * driving * (0.4 + 0.6 * fast), 220 + 420 * driving);
         // the seat rolls while the legs move, higher as you come forward, and stops at the front
         const rolls = dt > 0 && s.phase !== 'drive' ? clamp((lastLegs - s.legs) / dt / 1.6, 0, 1.4) : 0;
@@ -252,7 +254,7 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         const drags = s.phase === 'drive' && s.stroke.dragged > 0.06 ? 1 : s.phase === 'recovery' && s.wash && s.wash.until > 0.16 ? 0.5 : 0;
         loops.drag.set(0.2 * drags * fast, rnd(450, 950), 0.03);
         loops.skim.set(s.phase === 'drive' && s.stroke.lost > 0.03 && s.phaseTime < 0.08 + s.stroke.lost * 1.3 ? 0.2 : 0, 2500, 0.02);
-        if ((bubbles -= dt * (1 + 13 * fast * (0.5 + 0.5 * s.flow))) < 0) { bubbles = rnd(0.4, 1.6); bubble(rnd(0.012, 0.04) * (0.3 + fast), rnd(-0.4, 0.4)); }
+        if ((bubbles -= dt * (1 + 13 * fast * (0.5 + 0.5 * s.flow))) < 0) { bubbles = rnd(0.4, 1.6); bubble(rnd(0.006, 0.022) * (0.3 + fast) * calm, rnd(-0.4, 0.4)); }
         // the others: left and right as on the screen, softer when they are further away
         for (const b of boats) {
             const ahead = b.s.distance - s.distance, across = (b.lane - player.lane) * Course.LANE;
@@ -264,9 +266,13 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         loops.wind.set(0.1 * Math.pow(clamp(gust / 8, 0, 1.4), 1.6), 280 + 45 * gust, 0.4);
         // the crowd: from 130 m before the finish, and after it
         const close = smooth(1 - (distance - s.distance - 10) / 120);
-        loops.crowd.set(0.13 * close * rnd(0.8, 1.2) * (state === 'result' ? 0.3 : 1), rnd(800, 950), 0.25);
+        loops.crowd.set(0.05 * close * rnd(0.7, 1.3) * calm, rnd(900, 1150), 0.25);
         if (state === 'race' || state === 'finish') {
             for (const d of view.ducks || []) if (d.fly && !d.heard) { d.heard = true; if (d.fly < 1) quack(clamp((d.x - s.distance) / 18, -1, 1), 0.28); }
+            // your blade is about to land on a crab: the claws go as long as the red ring is there
+            next.snap -= dt;
+            const crab = s.finishTime === null && s.animals.find(a => !a.hit && a.x - s.distance < 26 && s.willHit(a));
+            if (crab && next.snap < 0) { next.snap = 0.26; snap(0.2, crab.line > s.lane ? 0.35 : -0.35); }
             if ((next.bell -= dt) < 0) { next.bell = rnd(14, 32); bicycle(rnd(-0.5, 0.2)); }
         }
         // the umpire, and signals
@@ -276,16 +282,9 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         if (s.tenReady && !was.ten) chime([74, 78, 81]);
         if (s.tens > (was.tens || 0) && was.s === s) { shout([[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]], 0.5, -0.3); tone({f: 90, to: 40, length: 0.4, loud: 0.5}); }
         if (split && !was.split) chime([69, 74], 0.09, 0.14);
-        if (state === 'finish' && was.state === 'race') { cheer(1); fanfareAt = ctx.currentTime + 0.9; }
+        if (state === 'finish' && was.state === 'race') cheer(0.8);
     } else if (changed) quiet();
-    // music
-    if (fanfareAt !== null && ctx.currentTime > fanfareAt) { fanfareAt = null; if (racing) fanfare(1 + boats.filter(b => b !== player && b.s.finishTime !== null && b.s.finishTime < (s.finishTime ?? Infinity)).length); }
-    if (!racing) { band.long = 0.3; play(1, 0, false); }
-    else if (state === 'race') {
-        const last = smooth((s.distance / distance - 0.75) / 0.15);
-        // in flow the melody joins in; the drums come with the sprint or a power ten. When you stop, the music waits for you
-        if (s.strokes.length || s.phase === 'drive') play(smooth((s.flow - 0.45) / 0.3), Math.max(last, s.ten ? 1 : 0, 0.35 * smooth((s.flow - 0.75) / 0.2)), true);
-    } else if (state === 'result' && s.finishTime !== null && ctx.currentTime > (fanfareAt || 0) + 4) { band.long = 0.32; play(0.7, 0, false); }
+    play();
     was = {state, called, ten: s.tenReady, tens: s.tens, split, s};
 }
 

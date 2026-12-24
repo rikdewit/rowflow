@@ -318,12 +318,14 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 
 `sound.js` makes everything with Web Audio, without files. It reads the race every frame and changes nothing in it. Sound and music have their own switch (kept in `rowflow-sound`).
 
-- **Your stroke** tells you what you would hear in a boat. The seat rolls, higher as you come forward, and stops at the front. A clean catch is a plop, too early slaps and throws up water,
+- **Your stroke** tells you what you would hear in a boat. The seat rolls, higher as you come forward, and stops at the front. A clean catch is a plop, too early a soft, high splash,
   too late tears. A clean release is a double knock with a small ring, a bad one is dull and gurgles. Push, hull, bubbles and breathing follow force, speed, flow and fatigue. There is no beep
   at the right moment: that would make it a rhythm game.
+- **Crabs**: claws snap as long as the red ring is there, and louder when one grabs your oar. A crab from tired arms has only the thud and the splash.
 - **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
-- **Music**: a barcarolle, a boat song in 6/8, 16 bars. In a race every catch starts the next bar, and one lasts as long as your last stroke. The melody joins in from about 60% flow, drums in the last
-  quarter and in a power ten. If you stop rowing, it waits.
+- **Music**: one upbeat song of two minutes in D, 122 beats per minute, the same in the menu and the race. It has its own beat and doesn't follow the rowing: a first version
+  that started a bar at every catch was not liked.
+- After the finish the hull, the bubbles and the crowd die away in a few seconds.
 
 Story mode is out of the game for now. `shed.js`, `shed.css`, `career.js` and `art.js` are kept but not loaded.
 
