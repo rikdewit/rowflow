@@ -187,7 +187,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 /* your rower and boat */
 #look-top{position:sticky;top:-20px;z-index:1;background:var(--paper);padding:8px 0 2px;margin:-8px 0 6px}
 #look-picture{height:min(250px,28vh);display:flex;justify-content:center;background:var(--water);border-radius:4px;margin-bottom:8px;overflow:hidden}
-#look-picture svg{height:100%;width:100%}#look-picture[data-shows=rower] svg{height:190%}#look-picture[data-shows=boat]{height:min(170px,20vh)}
+#look-picture svg{height:100%;width:100%}#look-picture[data-shows=body]{height:min(300px,34vh)}#look-picture[data-shows=body] svg{height:128%}#look-picture[data-shows=boat]{height:min(170px,20vh)}
 .look fieldset{border:0;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:7px}.look legend{font-weight:700;padding:0;margin-bottom:4px;line-height:1.2}
 .look fieldset button{padding:0 11px}.look .swatch{width:44px;padding:0}
 .look fieldset [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}.look fieldset [aria-pressed=true]:not(.swatch){background:var(--ink);color:#fff;outline:0}

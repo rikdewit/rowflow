@@ -9,6 +9,48 @@ const dot = (x, y, r, fill, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" 
 const path = (d, fill, more = '') => `<path d="${d}" fill="${fill}" ${more}/>`;
 
 // ---- a person from the front, head at (150, 100) ----
+// chest, waist and hips (how wide), limbs, neck and face
+const BUILD = {average: [1, 1, 1, 1, 1], slim: [0.9, 0.84, 0.88, 0.82, 0.95], sturdy: [1.1, 1.26, 1.14, 1.16, 1.05], big: [1.18, 1.66, 1.36, 1.36, 1.12]};
+const MUSCLES = {normal: 27, thin: 20, strong: 33, huge: 40};
+// how high and wide the eyes are
+const EYE = {dots: [5.5, 5.5], round: [9.5, 9], almond: [6, 11], sleepy: [1, 10], big: [13, 12]};
+const LIP = '#b0444f';
+let people = 0;
+function face(l) {
+    const dark = shade(l.skin, 0.84), deep = shade(l.skin, 0.5), brow = shade(l.hair, 0.8), id = 'head' + people++, iris = l.eye || INK;
+    const chin = {round: 'A50 56 0 0 1 100 102', pointed: 'Q200 128 170 152Q150 174 130 152Q100 128 100 102', square: 'L198 132Q196 156 176 159H124Q104 156 102 132L100 102', long: 'Q201 144 176 164Q150 180 124 164Q99 144 100 102'}[l.chin || 'round'];
+    const head = `M100 102A50 56 0 0 1 200 102${chin}Z`, kind = l.eyes || 'dots', [up, half] = EYE[kind];
+    const ear = (x, side, c) => ({normal: () => dot(x, 106, 9, c), small: () => dot(x + side * -2, 106, 6, c),
+        big: () => `<ellipse cx="${x + side * 4}" cy="104" rx="13" ry="18" fill="${c}"/><ellipse cx="${x + side * 5}" cy="104" rx="6" ry="10" fill="${shade(c, 0.85)}"/>`,
+        pointy: () => path(`M${x - side * 6} 118Q${x + side * 14} 112 ${x + side * 24} 74Q${x + side * 4} 84 ${x - side * 6} 94Z`, c)}[l.ears || 'normal'])();
+    const eye = (x, side) => {
+        const white = d => path(d, '#fff', `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`), ring = (r, y = 102) => dot(x, y, r, iris) + dot(x, y, r * 0.5, INK) + dot(x - r * 0.35, y - r * 0.4, r * 0.24, '#fff');
+        const oval = `M${x - half} 102A${half} ${up} 0 0 1 ${x + half} 102A${half} ${up} 0 0 1 ${x - half} 102Z`;
+        const ball = {dots: () => dot(x, 102, 5.5, iris), round: () => white(oval) + ring(5.4), big: () => white(oval) + ring(8),
+            almond: () => white(`M${x - 11} 103Q${x} 90 ${x + 11} 101Q${x} 113 ${x - 11} 103Z`) + ring(4.8),
+            sleepy: () => white(`M${x - 10} 101H${x + 10}Q${x + 7} 112 ${x} 112Q${x - 7} 112 ${x - 10} 101Z`) + path(`M${x - 5} 102H${x + 5}Q${x + 4} 109 ${x} 109Q${x - 4} 109 ${x - 5} 102Z`, iris) + line([[x - 11, 101], [x + 11, 101]], INK, 4)}[kind]();
+        const lash = {none: [], short: [[25, 5], [60, 5]], long: [[12, 9], [42, 10], [72, 9]]}[l.lashes || 'none'].map(([a, n]) => {
+            const c = Math.cos(a * Math.PI / 180) * side, v = -Math.sin(a * Math.PI / 180);
+            return line([[x + half * c, 102 + up * v], [x + (half + n) * c, 102 + (up + n) * v]], INK, 2.8); }).join('');
+        const y = 93 - up, b = {normal: [5, 1, -1], thin: [2.4, 1, -1], thick: [9.5, 1, -1], sharp: [6, -5, 3], arched: [4, 2, 0]}[l.brows || 'normal'];
+        return ball + lash + (l.brows === 'arched' ? `<path d="M${x + side * 11} ${y + 3}Q${x + side * 3} ${y - 9} ${x - side * 9} ${y + 1}" fill="none" stroke="${brow}" stroke-width="4" stroke-linecap="round"/>`
+            : line([[x + side * 9, y + b[1]], [x - side * 7, y + b[2]]], brow, b[0]));
+    };
+    const curve = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const nose = {small: line([[150, 106], [146, 119], [153, 120]], dark, 4), button: `<ellipse cx="150" cy="116" rx="9" ry="7" fill="${dark}"/>`,
+        wide: path('M144 104Q146 112 136 118Q138 125 150 124Q162 125 164 118Q154 112 156 104Z', dark) + dot(144, 121, 2, deep) + dot(156, 121, 2, deep),
+        long: path('M146 94L139 121Q148 129 158 122L154 94Z', dark), hooked: path('M148 95Q136 104 136 116Q140 126 157 120L155 95Z', dark)}[l.nose || 'small'];
+    const mouth = {smile: curve('M132 132Q150 146 168 132', deep, 5), grin: path('M129 131Q150 137 171 131Q166 152 150 152Q134 152 129 131Z', '#fff', `stroke="${deep}" stroke-width="4" stroke-linejoin="round"`), straight: line([[135, 137], [165, 137]], deep, 5),
+        full: path('M130 136Q142 126 150 131Q158 126 170 136Q150 154 130 136Z', LIP) + curve('M133 136Q150 141 167 136', shade(LIP, 0.65), 2.5), smirk: curve('M134 138Q154 145 169 129', deep, 5)}[l.mouth || 'smile'];
+    const inHead = s => `<g clip-path="url(#${id})">${s}</g>`, cheeks = 'M96 100Q104 124 124 125Q150 116 176 125Q196 124 204 100V186H96Z';
+    const beard = {none: '', stubble: inHead(path(cheeks, l.hair, 'opacity=".3"')), full: inHead(path(cheeks, l.hair)), goatee: inHead(`<ellipse cx="150" cy="160" rx="17" ry="17" fill="${l.hair}"/>`), moustache: ''}[l.beard || 'none'];
+    const lip = l.beard === 'moustache' || l.beard === 'full' ? path('M125 133Q136 118 150 125Q164 118 175 133Q162 131 150 130Q138 131 125 133Z', shade(l.hair, 0.88)) : '';
+    const glass = fill => [131, 169].map(x => dot(x, 102, 16, fill, `stroke="${INK}" stroke-width="4"`)).join('') + line([[146, 100], [154, 100]], INK, 4) + line([[115, 99], [101, 97]], INK, 4) + line([[185, 99], [199, 97]], INK, 4);
+    const extra = {none: '', freckles: [[120, 114], [127, 119], [116, 121], [134, 115], [166, 115], [173, 119], [180, 114], [184, 121]].map(p => dot(...p, 1.9, shade(l.skin, 0.66))).join(''), glasses: glass('#ffffff38'), sunglasses: glass(INK),
+        earrings: dot(97, 121, 5, '#ffd21f') + dot(203, 121, 5, '#ffd21f')}[l.extra || 'none'];
+    return `<clipPath id="${id}"><path d="${head}"/></clipPath>${ear(99, -1, l.skin)}${ear(201, 1, dark)}${path(head, l.skin)}${inHead(path('M168 46Q210 66 206 118Q200 170 150 178Q182 138 180 100Q180 70 168 46Z', dark, 'opacity=".55"'))}
+        ${beard}${l.build === 'big' ? curve('M132 154Q150 163 168 154', shade(l.skin, 0.72), 3) : ''}${l.extra === 'freckles' ? extra : ''}${eye(131, -1)}${eye(169, 1)}${nose}${mouth}${lip}${l.extra === 'freckles' ? '' : extra}`;
+}
 function person(l) {
     const dark = shade(l.skin, 0.84), hair = l.hair, suit = shade(l.suit, 0.8);
     const back = {long: path('M96 96Q92 30 150 32Q208 30 204 96L212 190Q190 204 178 180L122 180Q110 204 88 190Z', shade(hair, 0.8)),
@@ -18,25 +60,31 @@ function person(l) {
         bun: path('M99 96Q96 44 150 44Q204 44 201 96Q184 64 150 64Q116 64 99 96Z', hair),
         curls: [[108, 66], [126, 50], [150, 44], [174, 50], [192, 66], [138, 64], [164, 64]].map(p => dot(...p, 18, hair)).join(''),
         cap: path('M98 84Q98 40 150 40Q202 40 202 84Z', l.trim) + path('M94 82Q150 66 206 82Q206 94 196 92Q150 80 104 92Q94 94 94 82Z', shade(l.trim, 0.82)), bald: ''}[l.style];
-    const limb = (pts, w) => line(pts, l.skin, w);
-    return `<g>${back}
-        ${limb([[126, 400], [122, 480], [122, 560]], 34)}${limb([[174, 400], [178, 480], [178, 560]], 34)}
-        ${path('M102 552h36v26H92q0-20 10-26ZM162 552h36q10 6 10 26h-46Z', '#fff')}
-        ${limb([[92, 206], [74, 290], [84, 366]], 27)}${limb([[208, 206], [232, 276], [240, 330]], 27)}
-        ${path('M132 130h36v44q-18 16-36 0Z', dark)}
-        ${path('M80 200Q92 176 128 172Q150 190 172 172Q208 176 220 200L204 270L200 340L198 452H160L150 384L140 452H102L100 340L96 270Z', l.skin)}
-        ${path('M110 178Q112 226 150 230Q188 226 190 178L206 196L204 270L200 340L198 456H158L150 388L142 456H102L100 340L96 270L94 196Z', l.suit)}
-        ${path('M176 224L206 196L204 270L200 340L198 456H176Z', suit)}
-        ${path('M95 238L204 262L203 292L97 268Z', l.trim)}
-        ${path('M102 440h40l1 16h-41ZM158 440h40v16h-40Z', l.trim)}
-        <ellipse cx="150" cy="102" rx="50" ry="56" fill="${l.skin}"/>${path('M168 50Q204 66 199 110Q194 150 156 158Q182 130 180 100Q180 70 168 50Z', dark, 'opacity=".55"')}
-        ${dot(99, 106, 9, l.skin)}${dot(201, 106, 9, dark)}
-        ${dot(131, 102, 5.5, INK)}${dot(169, 102, 5.5, INK)}
-        ${line([[122, 88], [138, 86]], shade(hair, 0.8), 5)}${line([[162, 86], [178, 88]], shade(hair, 0.8), 5)}
-        ${line([[150, 106], [146, 119], [153, 120]], dark, 4)}
-        <path d="M132 132Q150 146 168 132" fill="none" stroke="${shade(l.skin, 0.5)}" stroke-width="5" stroke-linecap="round"/>${top}</g>`;
+    const [chest, waist, hips, thick, wide] = BUILD[l.build || 'average'], arm = MUSCLES[l.muscles || 'normal'], bulk = arm > 27 ? (arm - 27) * 0.5 : 0;
+    // how much wider the body is at this height
+    const k = y => y < 200 ? chest : y < 300 ? chest + (waist - chest) * (y - 200) / 100 : y < 370 ? waist : y < 440 ? waist + (hips - waist) * (y - 370) / 70 : hips;
+    const X = (x, y) => 150 + (x - 150) * k(y) + (y < 245 ? Math.sign(x - 150) * bulk * 0.6 : 0);
+    const wider = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => X(+x, +y).toFixed(1) + ' ' + y);
+    const limb = (pts, w) => line(pts, l.skin, w), out = 50 * (waist - 1), a = arm * (1 + (thick - 1) * 0.7);
+    const arms = [[[X(92, 206), 206], [74 - out, 290], [84 - out, 366]], [[X(208, 206), 206], [232 + out * 0.7, 276], [240, 330]]].map(([s, e, h]) =>
+        limb([s, e], a) + limb([e, h], Math.min(a, a * 0.6 + 11)) + (arm > 27 ? `<ellipse cx="${(s[0] + e[0]) / 2}" cy="${(s[1] + e[1]) / 2}" rx="${a * 0.68}" ry="32" fill="${l.skin}" transform="rotate(${s[0] < 150 ? 12 : -19} ${(s[0] + e[0]) / 2} ${(s[1] + e[1]) / 2})"/>`
+            + `<path d="M${(s[0] + e[0]) / 2 - a * 0.25} ${(s[1] + e[1]) / 2 + 14}q${a * 0.3} 12 ${a * 0.6} -2" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>` : '')).join('');
+    const legs = [-1, 1].map(s => limb([[150 + s * 24 * hips, 400], [150 + s * 28 * hips, 480], [150 + s * 28 * hips, 566 - 17 * thick]], 34 * thick)).join(''), neck = 18 * wide + bulk * 0.7;
+    return `<g>${`<g transform="translate(150 0) scale(${wide} 1) translate(-150 0)">${back}</g>`}
+        ${legs}
+        ${[-1, 1].map(s => { const c = 150 + s * 28 * hips, w = 19 * thick; return path(`M${c - s * w} 552H${c + s * w}Q${c + s * (w + 9)} 558 ${c + s * (w + 9)} 578H${c - s * w}Z`, '#fff'); }).join('')}
+        ${arms}
+        ${path(`M${150 - neck} 130H${150 + neck}V174Q150 190 ${150 - neck} 174Z`, dark)}
+        ${path(wider('M80 200Q92 176 128 172Q150 190 172 172Q208 176 220 200L204 270Q208 320 200 372L198 452L160 452L150 384L140 452L102 452L100 372Q92 320 96 270Z'), l.skin)}
+        ${path(wider('M110 178Q112 226 150 230Q188 226 190 178L206 196L204 270Q208 320 200 372L198 456L158 456L150 388L142 456L102 456L100 372Q92 320 96 270L94 196Z'), l.suit)}
+        ${path(wider('M176 224L206 196L204 270Q208 320 200 372L198 456L176 456Z'), suit)}
+        ${path(wider('M95 238L204 262L203 292L97 268Z'), l.trim)}
+        ${l.build === 'big' ? `<path d="M108 366Q150 392 192 366" fill="none" stroke="${shade(l.suit, 0.7)}" stroke-width="4" stroke-linecap="round"/>` : ''}
+        ${path(wider('M102 440L142 440L143 456L102 456ZM158 440L198 440L198 456L158 456Z'), l.trim)}
+        <g transform="translate(150 0) scale(${wide} 1) translate(-150 0)">${face(l)}${top}</g></g>`;
 }
-const standing = l => `<svg viewBox="20 0 290 600" role="img" aria-label="Your rower">
+const portrait = l => `<svg viewBox="66 8 168 172" role="img" aria-label="Your face">${person(l)}</svg>`;
+const standing = l => `<svg viewBox="10 0 300 600" role="img" aria-label="Your rower">
     <ellipse cx="160" cy="580" rx="110" ry="14" fill="#00000030"/>
     ${line([[252, 575], [252, 90]], '#d9a15c', 9)}${path('M238 8h32q10 0 10 10l-6 90q-14 16-28 0l-14-90q0-10 6-10Z', l.blade, `stroke="${shade(l.blade, 0.75)}" stroke-width="3"`)}
     ${person(l)}${dot(248, 330, 17, l.skin)}</svg>`;
@@ -130,5 +178,5 @@ function shed(g) {
         ${spot('erg', 'Erg', 180, 506, erg, [40, 290, 285, 222])}${spot('gym', 'Weights', 1075, 506, weights, [975, 320, 200, 192])}${spot('boat', 'Your boat', 640, 512, skiff, [330, 262, 620, 256])}</svg>`;
 }
 
-window.Art = {person, INK, esc, shade, line, rect, dot, path, standing, side, boatSvg, partIcon, shed};
+window.Art = {person, portrait, INK, esc, shade, line, rect, dot, path, standing, side, boatSvg, partIcon, shed};
 })();

@@ -151,7 +151,7 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const wall = () => Date.now() / 1000;
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 12);
 const cleanCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LONG);
-const cleanLook = l => typeof l === 'string' && /^[a-z0-9]{1,16}$/.test(l) ? l : null;     // look.js reads it
+const cleanLook = l => typeof l === 'string' && /^[a-z0-9]{1,40}$/.test(l) ? l : null;     // look.js reads it
 const isId = x => typeof x === 'string' && /^[a-z0-9]{8}$/.test(x);
 
 const me = Array.from({length: 8}, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');

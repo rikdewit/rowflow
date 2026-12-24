@@ -14,7 +14,7 @@ const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7'
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
-const PUSHED = '#ff1f1f';
+const PUSHED = '#ff3b2a';
 // the blades, seen flat: [m from the neck, m to the side]. Larger than life, or you couldn't tell them apart
 const BLADES = {
     cleaver: [[-0.05, -0.03], [0.14, -0.12], [0.66, -0.13], [0.7, -0.09], [0.7, 0.24], [0.66, 0.28], [0.2, 0.26], [0.08, 0.14], [-0.05, 0.03]],      // a hatchet: straight, and lower on one side
@@ -385,36 +385,36 @@ class View {
         const bend = Math.sqrt(Math.max(0, 0.69 * 0.69 - reach * reach / 4));
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
-        // what the push went to in this stroke is red until the next catch. A part counts from about 0.04 s,
-        // so letting go a moment late doesn't add the next one. The part that is working lights up a little.
-        if (!b.pushParts || b.pushStroke !== s.stroke) { b.pushStroke = s.stroke; b.pushParts = []; }
-        if (s.phase === 'drive') for (const part of PARTS) if (s.held[part] && s.stroke.on[part] > 0.5 && !b.pushParts.includes(part)) b.pushParts.push(part);
-        const pushed = part => b.pushParts.includes(part);
-        const lit = (color, on, part) => pushed(part) ? PUSHED : inWater && on ? this.mix(color, '#fff36b', 0.4) : color;
-        // yours has a light edge, so that it also shows on a red suit
-        const limb = (points, color, width, part) => { if (b.prompt && pushed(part)) this.line(points, C.white, width + 0.13); this.line(points, color, width); };
+        // the part you push gets a red tint, which fades in about a second after you let go. The part that is working lights up a little.
+        // It counts from about 0.04 s, so letting go a moment late doesn't add the next part.
+        const glow = b.glow ||= {legs: 0, back: 0, arms: 0};
+        for (const part of PARTS) glow[part] = s.phase === 'drive' && s.held[part] && s.stroke.on[part] > 0.5 ? Math.min(1, glow[part] + dt * 9) : glow[part] * Math.exp(-dt * 2.4);
+        const lit = (color, on, part) => { const c = inWater && on ? this.mix(color, '#fff36b', 0.4 * (1 - glow[part])) : color; return glow[part] > 0.03 ? this.mix(c, PUSHED, 0.5 * glow[part]) : c; };
+        const fat = {slim: 0.84, sturdy: 1.2, big: 1.5}[b.build] || 1, strong = {thin: 0.78, strong: 1.35, huge: 1.75}[b.muscles] || 1, legs = 0.4 + 0.6 * fat;
         const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];
             const mid = [(sh[0] + o.hand[0]) / 2 + 0.24 * s.arms, (sh[1] + o.hand[1]) / 2 + o.side * 0.14 * s.arms,
                 (sh[2] + o.hand[2]) / 2 - 0.05];
-            limb([p(...sh), p(...mid), p(...o.hand)], lit(b.skin, armsOn, 'arms'), 0.16, 'arms');
+            this.line([p(...sh), p(...mid), p(...o.hand)], lit(b.skin, armsOn, 'arms'), 0.16 * Math.min(1, strong) * (0.7 + 0.3 * fat));
+            if (strong > 1) this.line([p(...sh), p(...mid)], lit(b.skin, armsOn, 'arms'), 0.16 * strong * (0.7 + 0.3 * fat));      // biceps
         };
         arm(oars[0]);
         for (const side of [-1, 1]) {
             const w = v => p(v[0], side * 0.11, v[2]);
-            if (b.prompt && pushed('legs')) this.line([w(hip), w(knee), w(foot)], C.white, 0.33);
-            this.line([w(hip), w(knee)], lit(b.suit, legsOn, 'legs'), 0.22);
-            this.line([w(knee), w(foot)], lit(b.skin, legsOn, 'legs'), 0.17);
+            this.line([w(hip), w(knee)], lit(b.suit, legsOn, 'legs'), 0.22 * legs);
+            this.line([w(knee), w(foot)], lit(b.skin, legsOn, 'legs'), 0.17 * legs);
         }
-        limb([p(...hip), p(...shoulder)], lit(b.suit, backOn, 'back'), 0.44, 'back');
-        this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], pushed('back') ? PUSHED : b.trim, 0.12);
+        this.line([p(...hip), p(...shoulder)], lit(b.suit, backOn, 'back'), 0.44 * (0.55 + 0.45 * fat));
+        if (fat > 1) this.dot(...p(hip[0] - 0.09 * fat, 0, hip[2] + 0.2), 0.24 * fat, lit(b.suit, backOn, 'back'));       // a belly
+        this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], b.trim, 0.12);
         const head = [shoulder[0] + Math.sin(lean) * 0.2 - 0.03, 0, shoulder[2] + 0.25 - slump * 0.6];
         this.dot(...p(...head), 0.23, flushed);
         if (b.style === 'long') this.line([p(head[0] + 0.12, 0, head[2]), p(head[0] + 0.2, 0, head[2] - 0.32)], b.hair, 0.26);
         if (b.style === 'bun') this.dot(...p(head[0] + 0.2, 0, head[2] + 0.2), 0.12, b.hair);
         if (b.style !== 'bald') this.dot(...p(head[0] + 0.05, 0, head[2] + 0.08), b.style === 'curls' ? 0.27 : 0.21, b.style === 'cap' ? b.trim : b.hair);
         this.dot(...p(head[0] - 0.08, 0, head[2] - 0.03), 0.16, flushed);
+        if (b.beard === 'full' || b.beard === 'goatee') this.dot(...p(head[0] - 0.13, 0, head[2] - 0.12), b.beard === 'full' ? 0.12 : 0.08, b.hair);
         arm(oars[1]);
         oar(oars[1]);
         if (crab && crab.animal) { const o = oars.find(o => o.stuck), [x, y] = onWater(...o.blade); this.crabAt(x, y, 0.5, true); }

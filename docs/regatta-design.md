@@ -52,7 +52,7 @@ All numbers are in `P` at the top of `sim.js`.
 - **As an app**: `manifest.webmanifest`, the icons and the `apple-` tags let a phone put the game on the home screen without toolbars. This only works from its own address, such as GitHub Pages (`.nojekyll` is for that), not from the artifact page. A phone without full screen (iPhone) gets a button in the main menu that explains it.
 - **Overlap, and one push after the other** (`JOIN`, `TURN`). The back joins at 45% of the leg drive and the arms at 35% of the back swing, so in a pushed stroke of 0.76 s the legs work until 0.45 s
   and the arms from 0.33 s. A push goes to one part at a time: legs until 83% down, then the back until 76%, then the arms. That gives windows of about 0.23, 0.18 and 0.23 s.
-  The parts you pushed in this stroke turn red on the rower, until the next catch; yours have a white edge. That is why only the face gets redder from fatigue, not the arms and legs. It tells what you did, not whether it was good.
+  The part you push gets a soft red tint on the rower, which fades in about a second after you let go (`glow` in `view.js`). That is why only the face gets redder from fatigue, not the arms and legs. It tells what you did, not whether it was good.
   Before this the legs were half done when the blades were in, which left 0.09 s for a leg push. Each part has its own use: legs lift most and last longest, arms give the most speed for one push
   and raise the rate (`RUSH.part`), but empty in about 40 s. Steady speed: no push 4.6 m/s, legs 4.9, back 4.9, arms 5.1, legs and back 5.2, back and arms 5.4, everything 5.8.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
@@ -371,8 +371,8 @@ so the publishable key in the file opens nothing else. It works on the game's ow
 
 ## Your rower and boat
 
-`look.js`, with the drawings of `art.js`. Behind the round picture at the top left of every menu: skin, hair, suit and stripe; colour and material of the boat, colour and shape of the blades. Only looks, nothing gets faster. The blade shapes (`BLADES` in `view.js`) are drawn larger than life, or you couldn't tell them apart in a race.
-A look is one character for each choice (`rowflow-look`), so new answers go at the end of a row.
+`look.js`, with the drawings of `art.js`. Behind the round picture at the top left of every menu: face (skin, hair, eyes, lashes, eyebrows, nose, mouth, ears, chin, beard, extras), body (build, biceps, suit and stripe) and boat: colour and material of the boat, colour and shape of the blades. Only looks, nothing gets faster. The blade shapes (`BLADES` in `view.js`) are drawn larger than life, or you couldn't tell them apart in a race.
+A look is one character for each choice (`rowflow-look`), so new answers go at the end of a row and new questions at the end of the list. In the race you see the build, biceps, hair and beard; the rest of the face is too small there.
 
 ## The numbers at the bottom
 
@@ -380,4 +380,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=23` behind every file and "Version 23" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=24` behind every file and "Version 24" at the bottom of the main menu.
