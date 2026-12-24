@@ -357,7 +357,7 @@ class View {
         this.g.globalAlpha = 1;
 
         // hull
-        const half = [[4.1, 0], [2.6, 0.17], [1, 0.27], [-1, 0.27], [-2.6, 0.17], [-4.1, 0]];
+        const half = [[4.1, 0], [2.6, 0.17], [1, 0.27], [-1, 0.27], [-2.6, 0.17], [-4.1, 0]].map(([x, w]) => [x, w * (b.beam || 1)]);
         const near = half.map(([x, w]) => p(x, w, 0.24)), far = half.map(([x, w]) => p(x, -w, 0.24)).reverse();
         this.poly([...near, ...half.map(([x, w]) => p(x, w * 0.8, 0)).reverse()], b.shade);
         this.poly([...near, ...far], b.color);
@@ -406,7 +406,9 @@ class View {
         this.line([p(hip[0], 0, hip[2] + 0.12), p(...shoulder)], b.trim, 0.12);
         const head = [shoulder[0] + Math.sin(lean) * 0.2 - 0.03, 0, shoulder[2] + 0.25 - slump * 0.6];
         this.dot(...p(...head), 0.23, flushed);
-        this.dot(...p(head[0] + 0.05, 0, head[2] + 0.08), 0.21, b.hair);
+        if (b.style === 'long') this.line([p(head[0] + 0.12, 0, head[2]), p(head[0] + 0.2, 0, head[2] - 0.32)], b.hair, 0.26);
+        if (b.style === 'bun') this.dot(...p(head[0] + 0.2, 0, head[2] + 0.2), 0.12, b.hair);
+        if (b.style !== 'bald') this.dot(...p(head[0] + 0.05, 0, head[2] + 0.08), b.style === 'curls' ? 0.27 : 0.21, b.style === 'cap' ? b.trim : b.hair);
         this.dot(...p(head[0] - 0.08, 0, head[2] - 0.03), 0.16, flushed);
         arm(oars[1]);
         oar(oars[1]);

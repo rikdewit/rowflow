@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A single sculls rowing race game played with the space bar and Z, X and C: hold to put the blades in the water, let go to take them out, and press Z, X or C for extra power from legs, back or arms. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
+<meta name="claude:search" content="A rowing career game: restore an old shed and skiff, dress your rower, train on the erg, with weights and by running, choose boat parts, and race village regattas. Races use the space bar and Z, X and C: hold to put the blades in the water, let go to take them out, and add legs, back or arms. Six lanes seen from diagonally above, computer rivals, and a quick race mode.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
+<link rel="stylesheet" href="shed.css">
 </head>
-<body data-state="menu">
+<body data-state="shed">
+<div id="career"></div>
 <main>
   <div class="water">
     <canvas id="course" aria-label="Rowing course with six lanes"></canvas>
@@ -22,7 +24,7 @@
     </div>
 
     <section class="card menu">
-      <h1>Rowflow regatta</h1>
+      <h1>Quick race</h1>
       <dl class="keys">
         <dt><kbd>Space</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
         <dt><kbd>Space</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
@@ -47,10 +49,12 @@
       </div>
       <button id="tips" class="plain" type="button"></button>
       <button id="row" class="go">Press space to race</button>
+      <button id="home" class="plain" type="button">Back to the shed</button>
     </section>
 
     <section class="card result">
       <h2 id="title"></h2>
+      <p id="note"></p>
       <ol id="standings"></ol>
       <dl id="report"></dl>
       <button id="again" class="go">Press space to race again</button>
@@ -77,7 +81,11 @@
   </div>
 </main>
 <script src="sim.js"></script>
+<script src="setup.js"></script>
+<script src="career.js"></script>
 <script src="view.js"></script>
 <script src="game.js"></script>
+<script src="art.js"></script>
+<script src="shed.js"></script>
 </body>
 </html>
