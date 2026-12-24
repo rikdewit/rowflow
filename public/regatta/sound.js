@@ -187,14 +187,14 @@ function cheer(loud) {
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
-// ---- your coach, with the megaphone: coach3.mp3. Half human, half chicken (docs/make-coach.py) ----
+// ---- your coach, with the megaphone: coach4.mp3. A person with a bit of chicken in the voice (docs/make-coach.py) ----
 // He shouts when you pass somebody or somebody passes you, and counts the strokes of a power ten. Each line: [where in the file, length] in s
-const LINES = {up1: [0.1, 1.205], up2: [1.455, 0.915], up3: [2.52, 0.935], down1: [3.605, 1.245], down2: [5.0, 0.805], down3: [5.955, 0.78], ten: [6.885, 1.145], n2: [8.18, 0.455], n3: [8.785, 0.58], n4: [9.515, 0.505], n5: [10.17, 0.515], n6: [10.834, 0.585], n7: [11.569, 0.47], n8: [12.189, 0.49], n9: [12.829, 0.71], last: [13.689, 0.895]};
+const LINES = {up1: [0.1, 1.07], up2: [1.32, 0.91], up3: [2.38, 0.99], down1: [3.52, 1.145], down2: [4.815, 0.915], down3: [5.88, 0.915], ten: [6.945, 1.09], n2: [8.185, 0.475], n3: [8.81, 0.46], n4: [9.42, 0.485], n5: [10.055, 0.57], n6: [10.775, 0.48], n7: [11.405, 0.525], n8: [12.08, 0.585], n9: [12.814, 0.615], last: [13.579, 0.92]};
 const coach = {voice: null, s: null, rank: 0, seen: 0, since: 0, until: 0, rest: 0, turn: 0, driving: false};
 function loadCoach() {
     if (coach.voice || !on.sound || !ctx) return;
     coach.voice = 'loading';
-    fetch('coach3.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    fetch('coach4.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then(data => new Promise((yes, no) => ctx.decodeAudioData(data, yes, no)))
         .then(sound => { coach.voice = sound; }).catch(() => { coach.voice = 'failed'; });
 }

@@ -1,13 +1,13 @@
-# Makes the calls of the coach: half human, half chicken. A person clucks (Flite, voice rms), the pitch is replaced by that of
+# Makes the calls of the coach: a person with a bit of chicken in the voice. A person clucks (Flite, voice rms), the pitch is replaced by that of
 # an excited hen (WORLD), and a squawk built from scratch follows exactly the same pitch, so the two become one animal.
 # Needs flite, numpy and pyworld. python make-coach.py <mp3>; needs ffmpeg too. It prints LINES for sound.js
 import numpy as np,pyworld as pw,wave,json,subprocess,sys,tempfile,os
 R=22050;rng=np.random.default_rng(7);tmp=tempfile.mkdtemp()
 # text, pitch in Hz of the calls, how much chicken (0 to 1)
-L={'up1':("bock bock bock bug gack!",330,.5),'up2':("hey hey buck gawk!",350,.45),'up3':("yah bock bock gaah!",345,.5),
-'down1':("oy oy oy buck buck gack!",370,.5),'down2':("nah nah nah gawk!",360,.45),'down3':("oh oh oh bock aah!",350,.5),
-'ten':("buck buck buck buck gaah hup!",350,.5),'n2':("bock hup!",340,.5),'n3':("buck gack!",355,.55),'n4':("hey bock!",345,.45),'n5':("hup buck!",360,.5),'n6':("bock gah!",350,.55),
-'n7':("yah buck!",370,.5),'n8':("buck hey!",375,.5),'n9':("bock bock hup!",390,.5),'last':("buck buck buck gaaah!",390,.55)}
+L={'up1':("yah hey hup bogga gah!",300,.17),'up2':("hey hey hobba yah!",315,.15),'up3':("wah hup hup gah hey!",310,.17),
+'down1':("oy oy oy hubba hup gah!",330,.2),'down2':("nah nah nah gah hup!",325,.17),'down3':("oh oh oh hobba yah!",315,.17),
+'ten':("hup hup hup hup gah hey!",315,.17),'n2':("yah hup!",305,.15),'n3':("hey hah!",315,.17),'n4':("hup hey!",310,.15),'n5':("hobba hup!",325,.17),'n6':("hey gah!",315,.17),
+'n7':("yah hah!",330,.17),'n8':("hup hoy!",335,.17),'n9':("hey hey hup!",345,.17),'last':("hup hup hobba yaah!",345,.2)}
 def squawk(f0,F,rough):
     n=len(f0);ph=2*np.pi*np.cumsum(f0)/R
     env=lambda h:.03+sum(g/(1+((h-a)/(a*.13+60))**2) for a,g in zip(F,(1,.8,.35)))
@@ -25,8 +25,8 @@ def make(text,high,hen):
         j=i
         while j<len(v) and v[j]:j+=1
         if j-i>4:
-            # cut long stretches of voice into clucks of a tenth of a second; the last call may be longer
-            last=not v[j:].any() or j>len(v)-14;hang=min(j-i,60 if j-i>90 else 36) if last else 0;n=j-i-hang;m=round(n/20)
+            # cut long stretches of voice into calls of about 0.13 s; the last call may be longer
+            last=not v[j:].any() or j>len(v)-14;hang=min(j-i,60 if j-i>90 else 36) if last else 0;n=j-i-hang;m=round(n/27)
             if m==0:hang,n=(j-i,0) if last else (0,j-i);m=0 if last else 1
             runs+=[(i+n*a//m,i+n*(a+1)//m) for a in range(m)]
             if hang:runs.append((i+n,j))
@@ -37,14 +37,14 @@ def make(text,high,hen):
         # clucks jump up and drop; the last one leaps nearly an octave, hangs and falls over
         g[a:b]=high*(1+.05*r)*((.95+1.0*np.sin(np.pi*c**.55)**.8) if end else (.85+.6*np.sin(np.pi*c**.6)))
         lvl[a:b]=np.minimum(1,np.minimum(c,1-c)*6+.15)*(1.15 if end else 1)
-    n=sp.shape[1];bins=np.arange(n)/1.15;sp=np.array([np.interp(bins,np.arange(n),s) for s in sp])
+    n=sp.shape[1];bins=np.arange(n)/1.1;sp=np.array([np.interp(bins,np.arange(n),s) for s in sp])
     y=pw.synthesize(g,sp.copy(order='C'),ap.copy(order='C'),q);t=np.arange(int(len(y)*R/q))/R
     y=np.interp(t,np.arange(len(y))/q,y);at=t/.005;k=np.arange(len(g));y/=np.abs(y).max()
     y*=np.interp(at,k,lvl);z=np.zeros(len(y))
     for r,(a,b) in enumerate(runs):
         s,e=int(a*.005*R),min(len(y),int(b*.005*R));end=r==len(runs)-1;f=np.interp(np.arange(s,e)/R/.005,k[a:b],g[a:b]);nn=e-s
         f=f*(1+np.interp(np.arange(nn),np.arange(0,nn+130,130),rng.normal(0,.02,len(np.arange(0,nn+130,130)))))
-        h=squawk(f,(1250,2700,4300) if end else (900,1900,3600),.45 if end else .25)
+        h=squawk(f,(1250,2700,4300) if end else (900,1900,3600),.35 if end else .15)
         c=np.linspace(0,1,nn);h*=np.minimum(1,c*14)*np.minimum(1,(1-c)*4);h*=1-.35*(.5+.5*np.sin(2*np.pi*70*np.arange(nn)/R))
         z[s:e]+=h/np.abs(h).max()
     lev=lambda u:np.sqrt((u**2).mean());y=(1-hen)*y/lev(y)+hen*z/lev(z);y=np.tanh(1.3*y/np.abs(y).max()*1.6)
