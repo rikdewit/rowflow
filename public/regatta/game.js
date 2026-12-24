@@ -17,28 +17,31 @@ const RIVALS = [
 const LEVELS = Course.LEVELS;
 
 const view = new RegattaView($('course'));
-let distance = 500, level = 'normal', state = 'menu', boats = [], player = null;
+let distance = 500, state = 'home', boats = [], player = null;
 let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, shown = 0;
 let weather = null;                    // wind and waves of this race
-let career = null;                     // a race from the career: see race() at the end
+let career = null;                     // a race from story mode: see prepare() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
 const PERFECT = 0.92;                 // lift you only reach with a well-timed push
 const REACTION = 0.5, STOPPED = 3;    // s after a false start
 
 const CRAB_PROMPT = 'Crab! Tap Push fast';
-try { if (LEVELS[localStorage.getItem('rowflow-level')]) level = localStorage.getItem('rowflow-level'); } catch (e) { /* no storage: normal */ }
-const warnings = () => level === 'easy' ? 2 : 1;      // false starts before you are out
-const out = () => falseStarts > warnings();
-function setLevel(next) {
-    level = next;
-    try { localStorage.setItem('rowflow-level', next); } catch (e) { /* only for this visit */ }
-}
-// a rower on the water of today; you get the leniency of the difficulty, and so do the others
-function onWater(lane, params = P, start = 1, crabs = true) {
-    const s = new Sculler(distance, Math.random, Course.ease(params, level), start);
+// what you chose on the race screen
+const chosen = Object.fromEntries(Object.entries(Course.CHOICES).map(([k, c]) => [k, c[2]]));
+try {
+    const old = JSON.parse(localStorage.getItem('rowflow-race')) || {};
+    for (const k in chosen) if (Object.hasOwn(Course.CHOICES[k][1], old[k])) chosen[k] = old[k];
+} catch (e) { /* no storage: the first answers */ }
+// the test row is always the same, so that you can compare
+const today = () => career && career.test ? {...chosen, wind: 'calm', crabs: 'none'} : chosen;
+
+const out = () => falseStarts > 1;      // the first false start is a warning
+// a rower on the water of today
+function onWater(lane, params = P, start = 1) {
+    const s = new Sculler(distance, Math.random, params, start);
     s.water = weather; s.lane = lane;
-    if (crabs) s.animals = Course.crabs(level, distance);
+    s.animals = Course.crabs(today().crabs, distance);
     return s;
 }
 // after a false start: a fresh body, the same crabs
@@ -51,8 +54,9 @@ function again() {
 
 function newRace() {
     if (career) return careerBoats();
-    weather = new Course.Conditions(level);
-    const {error: errors, skill} = LEVELS[level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
+    distance = Number(chosen.distance);
+    weather = new Course.Conditions(chosen.wind, chosen.from);
+    const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     boats = [];
     for (let lane = 0; lane < 6; lane++) {
@@ -73,14 +77,14 @@ function fresh() {
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
 }
-const careerSculler = () => onWater(PLAYER_LANE, career.params, career.start, career.rivals.length > 0);
+const careerSculler = () => onWater(PLAYER_LANE, career.params, career.start);
 function careerBoats() {
     distance = career.distance;
-    weather = new Course.Conditions(level);
+    weather = new Course.Conditions(today().wind, today().from);
     player = {prompt: CRAB_PROMPT, ...career.look, s: careerSculler(), lane: PLAYER_LANE};
     boats = [player];
     const lanes = [0, 1, 2, 4, 5].sort(() => Math.random() - 0.5);
-    for (const r of career.rivals) {
+    for (const r of career.rivals(chosen.level)) {
         const lane = lanes.pop(), s = onWater(lane, r.params);
         boats.push({...r, s, lane, crew: new Crew(s, {error: r.error, plan: r.plan, openingFocus: r.openingFocus})});
     }
@@ -101,7 +105,7 @@ try { tips = localStorage.getItem('rowflow-tips') === 'on'; } catch (e) { /* no 
 function say(words) { if (state === 'recall' || !tips) return; player.call = words; player.callAge = 0; }
 
 function press() {
-    if (held || state === 'shed') return;
+    if (held || state === 'shed' || state === 'home' || state === 'help') return;
     held = true;
     if (state === 'menu') return go('start');
     if (state === 'result') { if (stateTime > 1.5) next(); return; }
@@ -126,7 +130,7 @@ function falseStart() {
 // your boat runs until the referee has stopped you, then it is brought back to the line
 function recall(dt) {
     if (stateTime > REACTION) {
-        $('call').textContent = out() ? 'False start. You are out' : falseStarts < warnings() ? 'False start. Wait for green' : 'False start. One more and you are out';
+        $('call').textContent = out() ? 'Second false start' : 'False start. One more and you are out';
     }
     if (stateTime < STOPPED) {
         left += Math.min(dt, 0.1);
@@ -167,7 +171,7 @@ function lift() {
 
 addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
-    if (e.code === 'Escape') { if (career) leave(); else if (state === 'menu') toShed(); else toMenu(); return; }
+    if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
@@ -195,15 +199,22 @@ for (const type of ['pointerup', 'pointercancel']) {
 addEventListener('blur', () => { pushers.clear(); document.body.classList.remove('pushing'); player.s.unpush(); lift(); });
 $('course').addEventListener('contextmenu', e => e.preventDefault());
 
-// the difficulty can be chosen in the shed too, which is drawn later
-document.addEventListener('click', e => {
-    const b = e.target.closest('[data-distance],[data-level]');
-    if (!b) return;
-    if (b.dataset.distance) distance = Number(b.dataset.distance);
-    if (b.dataset.level) setLevel(b.dataset.level);
-    markChoices();
-    if (state === 'menu') newRace();
-});
+for (const [key, [question, answers]] of Object.entries(Course.CHOICES)) {
+    const box = document.createElement('div'), title = document.createElement('h2'), row = document.createElement('div');
+    box.id = 'choose-' + key; title.textContent = question;
+    row.className = 'choice'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', question);
+    for (const k of Object.keys(answers)) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.dataset.choice = key; b.value = k; b.textContent = answers[k].name;
+        b.addEventListener('click', () => {
+            chosen[key] = k;
+            try { localStorage.setItem('rowflow-race', JSON.stringify(chosen)); } catch (e) { /* only for this visit */ }
+            markChoices(); newRace();
+        });
+        row.append(b);
+    }
+    box.append(title, row); $('choices').append(box);
+}
 $('tips').addEventListener('click', () => {
     tips = !tips;
     try { localStorage.setItem('rowflow-tips', tips ? 'on' : 'off'); } catch (e) { /* only for this visit */ }
@@ -212,25 +223,43 @@ $('tips').addEventListener('click', () => {
 function markChoices() {
     $('tips').setAttribute('aria-pressed', tips);
     $('tips').textContent = 'Stroke tips: ' + (tips ? 'on' : 'off');
-    for (const b of document.querySelectorAll('[data-distance]')) b.setAttribute('aria-pressed', Number(b.dataset.distance) === distance);
-    for (const b of document.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed', b.dataset.level === level);
+    for (const b of document.querySelectorAll('[data-choice]')) b.setAttribute('aria-pressed', chosen[b.dataset.choice] === b.value);
+    $('choose-distance').hidden = career !== null;         // story races have their own distance
+    $('choose-from').hidden = chosen.wind === 'calm';
+    $('race-name').textContent = career ? career.name : 'Quick race';
 }
 $('row').addEventListener('click', () => go('start'));
 $('again').addEventListener('click', next);
-$('home').addEventListener('click', toShed);
+$('home').addEventListener('click', back);
+$('quick').addEventListener('click', toMenu);
+$('story').addEventListener('click', () => { go('shed'); window.regatta.onShed(); });
+// the explanation, from wherever you are
+let before = 'home';
+function help() { before = state; go('help'); document.querySelector('.card.help').scrollTop = 0; }
+$('understood').addEventListener('click', back);
+document.addEventListener('click', e => { if (e.target.closest('[data-help]')) help(); });
+function back() {
+    if (state === 'help') { state = before; document.body.dataset.state = before; }
+    else if (career) leave();
+    else if (state === 'menu') toHome();
+    else if (state !== 'home') toMenu();
+}
+function toHome() {
+    $('story-now').textContent = window.regatta.story ? window.regatta.story() : '';
+    go('home');
+}
 function next() { if (career) leave(); else go('start'); }
-function toMenu() { newRace(); $('call').textContent = ''; go('menu'); }
-$('change').addEventListener('click', toMenu);
-$('menu').addEventListener('click', () => career ? leave() : toMenu());
+function toMenu() { markChoices(); newRace(); $('call').textContent = ''; go('menu'); }
+$('change').addEventListener('click', back);
+$('menu').addEventListener('click', back);
 // back to the shed; a race that was not finished can still be rowed
 function leave() {
-    const done = career.onLeave;
-    career = null; distance = 500; held = false;
+    const done = career.onLeave, started = state !== 'menu';
+    career = null; held = false;
     $('call').textContent = ''; $('again').textContent = AGAIN;
     markChoices(); newRace(); go('shed');
-    done();
+    done(started);
 }
-function toShed() { go('shed'); if (window.regatta.onShed) window.regatta.onShed(); }
 
 function time(t) {
     t = Math.round(t * 10) / 10;   // before splitting, or 59.96 becomes 0:60.0
@@ -387,22 +416,27 @@ function frame(now) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
+    if (state !== 'shed') render(dt);
+    requestAnimationFrame(frame);
+}
+function render(dt) {
+    const now = last || 0;
     const flag = state === 'recall' && stateTime > REACTION ? 'red' :
         state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
-    if (state === 'shed') { requestAnimationFrame(frame); return; }
     view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time);
     panel();
-    requestAnimationFrame(frame);
 }
 
 for (let lane = 0; lane < 6; lane++) {
     const dot = document.createElement('i'); dot.id = 'dot' + lane; $('strip').append(dot);
 }
-new ResizeObserver(() => view.resize()).observe($('course'));
+// a new size empties the canvas, so draw right away
+new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render(0); }).observe($('course'));
 $('again').textContent = AGAIN;
-view.resize(); markChoices(); newRace(); go('shed');
+view.resize(); markChoices(); newRace(); go('home');
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get level() { return level; }, get weather() { return weather; }, press, lift, RIVALS, time, markChoices, toMenu() { go('menu'); },
-    // config: {distance, params, start, look, rivals, onResult(result) -> note, onLeave()}
-    race(config) { career = config; go('start'); }};
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, press, lift, RIVALS, time, toHome, help,
+    // story races. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
+    prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
+    race(config) { career = config; markChoices(); go('start'); }};
 }

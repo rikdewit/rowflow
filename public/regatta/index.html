@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="regatta.css">
 <link rel="stylesheet" href="shed.css">
 </head>
-<body data-state="shed">
+<body data-state="home">
 <div id="career"></div>
 <main>
   <div class="water">
@@ -22,18 +22,32 @@
     <div class="zones" aria-hidden="true"><span>Catch</span><span>Push</span></div>
     <div id="wind"><svg id="wind-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-10 0H8M2-6 9 0 2 6"/></svg><span id="wind-words"></span></div>
 
+    <section class="card home">
+      <h1>Rowflow</h1>
+      <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan. You choose the distance, opponents, wind and crabs.</span></button>
+      <button type="button" class="mode" id="story"><b>Story mode</b><span id="story-now"></span></button>
+      <button type="button" class="plain" data-help>How to row</button>
+    </section>
+
     <section class="card menu">
-      <h1>Quick race</h1>
+      <h1 id="race-name"></h1>
+      <div id="choices"></div>
+      <button id="row" class="go"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></button>
+      <div class="links"><button id="home" class="plain" type="button">Back</button><button type="button" class="plain" data-help>How to row</button></div>
+    </section>
+
+    <section class="card help">
+      <h1>How to row</h1>
       <dl class="keys">
         <dt><kbd class="mouse">Space</kbd><kbd class="touch">Left thumb</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
         <dt><kbd class="mouse">Space</kbd><kbd class="touch">Left thumb</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
         <dt><kbd class="mouse">Any letter</kbd><kbd class="touch">Right thumb</kbd> hold</dt><dd>Push: extra power for the part that is working. First legs, then back, then arms.</dd>
-        <dt class="mouse"><kbd>Esc</kbd></dt><dd class="mouse">Stop and return to this menu.</dd>
+        <dt class="mouse"><kbd>Esc</kbd></dt><dd class="mouse">Stop the race.</dd>
       </dl>
-      <p>At the start your blades wait in the water. Catch on green to go. Before green is a false start: once is a warning, twice and you are out. On Easy you get two warnings.</p>
+      <p>At the start your blades wait in the water. Catch on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
       <p><b>Crabs in the water:</b> don’t put your blade on one, or it grabs your oar. A red ring means your next stroke will hit it. Catch a moment earlier or later, so your blades are in the air when you pass.</p>
       <p class="touch">On a phone: left thumb on the left half to catch, right thumb on the right half to push.</p>
-      <details><summary>How to row fast</summary>
+      <h3>How to row fast</h3>
       <p><b>Read your puddles.</b> Big and dark: a good stroke. White: you pushed too hard and pulled air down. Small: too little water moved. Splashes: you caught too early. A white streak: you pushed before the blades were in.</p>
       <p><b>Crab:</b> release far too late and the water grabs an oar, sooner when your arms are tired. Asking more of your arms while their bar blinks can do it too. Tap Push as fast as you can to get it back.</p>
       <p><b>Push a moment after the catch,</b> when the blades are in: ta-dam. Your legs lift the boat, and in a lifted boat your back and then your arms do more. Hold until the release and let go of both: the lift bar turns yellow, the perfect stroke. Push together with the catch and you waste your legs.</p>
@@ -44,16 +58,8 @@
       <p><b>Wind:</b> dark patches are gusts, and the arrow shows where the wind blows to. A headwind slows you down, a tailwind helps. Trees shelter the lanes beside the bank the wind comes from. Waves leave less room in your timing.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate: striped bars are recovering.</p>
       <p><b>Stroke rate:</b> catch a little early to raise it, wait to lower it.</p>
-      </details>
-      <div class="choice" role="group" aria-label="Distance">
-        <button data-distance="500">500 m</button><button data-distance="1000">1000 m</button><button data-distance="2000">2000 m</button>
-      </div>
-      <div class="choice" role="group" aria-label="Difficulty">
-        <button type="button" data-level="easy">Easy</button><button type="button" data-level="normal">Normal</button><button type="button" data-level="hard">Hard</button><button type="button" data-level="extreme">Extreme</button>
-      </div>
       <button id="tips" class="plain" type="button"></button>
-      <button id="row" class="go"><span class="mouse">Press space to race</span><span class="touch">Start the race</span></button>
-      <button id="home" class="plain" type="button">Back to the shed</button>
+      <button id="understood" class="go" type="button">Got it</button>
     </section>
 
     <section class="card result">

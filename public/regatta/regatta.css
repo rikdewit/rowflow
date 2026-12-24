@@ -18,7 +18,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #light[data-on=green]{background:#36c26a}
 #call:empty,.start:has(#call:empty){display:none}
 .card{position:absolute;left:50%;top:calc(50% + 14px);transform:translate(-50%,-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - 50px);overflow:auto;padding:20px 24px;background:var(--paper);border-radius:6px;display:none}
-[data-state=menu] .menu,[data-state=result] .result{display:block}
+[data-state=home] .home,[data-state=help] .help,[data-state=menu] .menu,[data-state=result] .result{display:block}
 h1,h2{margin:0 0 8px;font-size:36px;line-height:1.05;font-weight:700}
 h2{font-size:30px}
 p{margin:0 0 10px}
@@ -34,7 +34,7 @@ kbd{display:inline-block;font:inherit;font-weight:700;font-size:.9em;line-height
   p.touch{display:block}kbd.touch{display:inline-block}span.touch{display:inline}.mouse{display:none!important}
   body:is([data-state=recall],[data-state=start],[data-state=race]) .zones{display:flex}
 }
-details{margin:0 0 10px}summary{cursor:pointer;font-weight:700;padding:6px 0}
+h3{margin:14px 0 6px;font-size:22px}
 .choice{display:flex;gap:6px;margin-bottom:8px}
 .choice button{flex:1}
 .choice button[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -82,3 +82,22 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #wind svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 [data-state=start] #wind,[data-state=recall] #wind,[data-state=race] #wind{display:flex}
 @media(max-width:800px){#wind{top:88px;left:12px;font-size:15px}.start{padding-left:0!important;justify-content:flex-start;margin-left:14px}[data-state=recall] .start{padding:0 90px 0 0}}
+/* main menu and race screen: nothing to read off yet, so no numbers under the water */
+:is([data-state=home],[data-state=menu],[data-state=help]) :is(.panel,#strip){display:none}
+.home h1{font-size:52px}
+.mode{display:block;width:100%;text-align:left;padding:12px 16px;margin-bottom:8px;line-height:1.25}
+.mode b{display:block;font-size:26px}.mode span{font-weight:500}
+#quick{background:var(--yellow)}.mode:hover{background:#dff1f4}#quick:hover{background:#ffe15c}
+#choices h2{font-size:18px;margin:0 0 3px}
+#choices .choice button{padding:0 2px;line-height:1.1}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-height:560px) and (min-width:640px){
+  .card{width:min(780px,calc(100% - 24px));max-height:calc(100% - 16px);top:50%;padding:10px 18px}
+  .home h1{font-size:32px}.home .plain{margin-top:0}.menu h1{font-size:22px;margin:0;line-height:1}.links .plain{margin:0;min-height:38px}.menu .go{min-height:46px;margin-top:2px}
+  #choices{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#choices h2{font-size:16px;margin:0}#choices .choice{margin-bottom:5px}
+}
+@media(max-height:500px){
+  main{min-height:0}
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px 14px}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
+  #wind{top:28px}#menu{top:28px}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
+}

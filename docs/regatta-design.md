@@ -176,19 +176,22 @@ Simulated, no timing errors, 500 m: full start, legs midway, everything for the 
 
 Push is now the only way to add power. The Z, X, C keys are gone, and the rivals push with the same button (`Crew` in `sim.js`).
 
-### Difficulty (`course.js`)
+### Main menu and race screen
 
-One setting for quick races and the career, remembered in `rowflow-level`.
+The game opens with two choices: Quick race, or Story mode (the shed with training, boat parts and three races). Both go through the same race screen before the start. Answers are in `CHOICES` in `course.js` and are remembered in `rowflow-race`.
 
-| | Rivals | Wind | Crabs per 500 m | Your timing |
-|---|---|---|---|---|
-| Easy | skill 7, sloppy | 0.5-2 m/s | 1 | more room, extra warning at the start |
-| Normal | full strength, some errors | 1-4 m/s | 1 | normal |
-| Hard | few errors | 2-5.5 m/s | 2 | normal |
-| Extreme | hardly any errors | 3-7 m/s | 3 | less room, more risk of getting stuck |
+| Question | Answers |
+|---|---|
+| Distance (quick race only) | 500, 1000, 2000 m |
+| Opponents | Easy, Normal, Hard, Extreme |
+| Wind | Calm, Light 1.5-3, Fresh 3.5-5, Strong 5.5-7 m/s, Surprise |
+| Wind direction | Tailwind, Side wind, Headwind, Surprise |
+| Crabs in the water | None, A few (1 per 500 m in every lane), Many (3) |
 
-In the career the skill of the rivals changes by -2, 0, +3 and +7. The leniency counts for rivals too.
-Winner over 500 m, simulated: 120.5, 114.3, 113.0 and 109.3 s. A simulated player with 45 ms of timing noise wins 100, 100, 54 and 8% of the races (24 races each).
+- **Opponents only changes the skill of the rivals**: their timing errors and, on Easy, their strength. In story mode it adds -2, 0, +3 or +7 to their skill. Your own rowing, the timing margins and the false start rule are the same everywhere.
+- Waves follow from the wind and do leave less room in your timing; choose Calm to row without them.
+- The test row in story mode is always calm and without crabs, so that times can be compared.
+- Winner over 500 m in light wind with a few crabs, simulated: 123.1, 115.1, 112.1 and 110.0 s. A simulated player with 45 ms of timing noise wins 100, 100, 58 and 0% (24 races each).
 
 ### Wind and waves
 

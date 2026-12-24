@@ -40,20 +40,12 @@ function hub(note = '') {
     show('hub', `${status()}<div class="room">${Art.shed(game)}</div>
         <div class="desk"><section class="race"><h2>${race.name}</h2><p>${race.distance} m against ${race.rivals.map(r => r[0]).join(', ')}. First prize ${race.pay[0]} coins.</p>
             <p>${note || (none ? 'Your week is full. Time to race.' : game.tired > 60 ? 'You are very tired. Rest before you race, or you start with empty arms and legs.' : 'Use your week well, then race.')}</p>
-            <div class="choice" role="group" aria-label="Difficulty">${Object.entries(Course.LEVELS).map(([k, l]) => `<button type="button" data-level="${k}" aria-pressed="${regatta.level === k}">${l.name}</button>`).join('')}</div>
             <button class="go" data-do="race">Go to the race</button>
             <div class="two"><button data-do="test">Test row</button><button data-do="boat">Your boat</button></div></section>
         <section class="acts"><h2>This week</h2>${act('erg', 'Erg', 'A bit of everything')}${act('gym', 'Weights', 'Legs, back or arms')}${act('cardio', 'Run', 'Stamina')}${act('job', 'Repair job', 'Earns coins')}${act('rest', 'Rest', 'Less tired')}</section>
-        <section><h2>${esc(myName())}</h2>${statBars()}<div class="two"><button data-do="look">Mirror</button><button data-do="help">How to row</button><button data-do="quick">Quick race</button><button data-do="new">Start over</button></div></section></div>
+        <section><h2>${esc(myName())}</h2>${statBars()}<div class="two"><button data-do="look">Mirror</button><button data-do="help">How to row</button><button data-do="quick">Main menu</button><button data-do="new">Start over</button></div></section></div>
         ${saved ? '' : '<p class="warn">Your browser doesn’t let this page save, so your progress is lost when you close it.</p>'}`);
 }
-// the same explanation as in the quick race menu
-function help() {
-    const from = document.querySelector('.card.menu');
-    show('help', `<section class="paper middle"><h1>How to row</h1><dl class="keys">${from.querySelector('.keys').innerHTML}</dl>${[...from.querySelectorAll(':scope > p, details p')].map(p => p.outerHTML).join('')}
-        <button class="go" data-do="hub">Back to the shed</button></section>`);
-}
-
 // ---- the mirror: what your rower looks like ----
 const CHOICES = {
     skin: ['Skin', ['#f6d3b5', '#f3c7a2', '#d9a077', '#c98a5e', '#8a5a3c', '#6e4530']],
@@ -263,24 +255,24 @@ function dragPart(e, el) {
 const BEAM = {wide: 1.2, round: 1, narrow: 0.8};
 function config(more) {
     const l = game.look;
-    return {params: Career.params(game), start: Career.freshness(game), rivals: [], look: {...l, name: myName(), color: l.boat, shade: Art.shade(l.boat, 0.7), beam: BEAM[game.boat.hull]}, ...more};
+    return {params: Career.params(game), start: Career.freshness(game), rivals: () => [], look: {...l, name: myName(), color: l.boat, shade: Art.shade(l.boat, 0.7), beam: BEAM[game.boat.hull]}, ...more};
 }
 function race() {
     const r = Career.RACES[game.race]; let ended = false, note = '';
-    regatta.race(config({distance: r.distance,
-        rivals: r.rivals.map(([name, level, error]) => ({...people[name], name, error, params: Career.rivalParams(Math.max(0, level + Course.LEVELS[regatta.level].career)), beam: BEAM.wide})),
+    regatta.prepare(config({name: r.name, distance: r.distance,
+        rivals: level => r.rivals.map(([name, skill, error]) => ({...people[name], name, error, params: Career.rivalParams(Math.max(0, skill + Course.LEVELS[level].career)), beam: BEAM.wide})),
         onResult(result) {
             ended = true;
             const o = Career.finishRace(game, result); save();
             note = result.out ? 'Two false starts, so no prize. Wait for the green light.' : `Last race: place ${result.place}, ${o.pay} coins.`;
             return (o.pay ? `You earn ${o.pay} coins. ` : 'No prize money. ') + (o.prize === 'glass' ? 'And you win a fibreglass hull!' : o.prize ? 'And 150 extra from Vos.' : '');
         },
-        onLeave() { hub(ended ? note : 'You left before the finish. The race is still waiting for you.'); }}));
+        onLeave(started) { hub(ended ? note : !started ? '' : 'You left before the finish. The race is still waiting for you.'); }}));
 }
 function test() {
     const from = screen === 'workshop' ? workshop : hub;
     let note = '';
-    regatta.race(config({distance: 250,
+    regatta.race(config({name: 'Test row', distance: 250, test: true,
         onResult(r) {
             if (r.out) return 'Two false starts. Nobody saw it.';
             const t = regatta.time(r.time), before = game.lastTest;
@@ -291,7 +283,7 @@ function test() {
         onLeave() { from(note); }}));
 }
 
-const DO = {new: askNew, begin, quick() { regatta.toMenu(); }, hub: () => hub(), help, look: mirror,
+const DO = {new: askNew, begin, quick() { regatta.toHome(); }, hub: () => hub(), help() { regatta.help(); }, look: mirror,
     looked() { game.look.name = root.querySelector('#name').value.trim(); save(); hub(); },
     boat: () => workshop(), race, test, erg, gym: gymMenu, cardio, job,
     rest() { Career.rest(game); save(); hub('You sleep in, and wake up fresher.'); },
@@ -312,7 +304,8 @@ root.addEventListener('pointerdown', e => { const p = e.target.closest('[data-pa
 const inShed = () => regatta.state === 'shed';
 addEventListener('keydown', e => {
     if (!inShed() || e.target.tagName === 'INPUT') return;
-    if (e.code === 'Escape' && game && ['scene', 'workshop', 'help', 'ask', 'gym', 'done'].includes(screen)) return hub();
+    if (e.code === 'Escape' && screen === 'hub') return regatta.toHome();
+    if (e.code === 'Escape' && game && ['scene', 'workshop', 'ask', 'gym', 'done'].includes(screen)) return hub();
     if (e.code !== 'Space' || !play) return;
     e.preventDefault();
     if (e.repeat) return;
@@ -324,5 +317,7 @@ for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () =
 regatta.onShed = () => { game = load() || game; hub(); };
 game = load() || Career.newGame();
 hub();
+regatta.story = () => { const g = load(); return g ? `Week ${g.week}. Next race: ${Career.RACES[g.race].name}.` : 'Start with a wooden boat in an old shed. Train, build your boat and beat the village favourite.'; };
+regatta.toHome();
 window.shed = {get game() { return game; }, get screen() { return screen; }, get play() { return play; }};
 }
