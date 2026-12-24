@@ -377,3 +377,7 @@ A look is one character for each choice (`rowflow-look`), so new answers go at t
 ## The numbers at the bottom
 
 They lie on the water without a background. The page is fixed to the visible part of the screen and stays clear of the notch and the bar at the bottom (`env(safe-area-inset-…)`); `view.foot` keeps the boats above the numbers.
+
+## A new version
+
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=20` behind every file and "Version 20" at the bottom of the main menu.

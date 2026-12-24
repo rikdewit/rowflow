@@ -322,6 +322,12 @@ $('course').addEventListener('pointerdown', e => {
     press();
 });
 // Safari on an iPhone selects text and shows its magnifier on a double tap, unless the touch itself is stopped
+document.addEventListener('selectstart', e => { if (e.target.nodeName !== 'INPUT') e.preventDefault(); });
+document.addEventListener('dblclick', e => { if (e.target.nodeName !== 'INPUT') e.preventDefault(); });
+document.addEventListener('selectionchange', () => {
+    const s = getSelection();
+    if (s && !s.isCollapsed && document.activeElement?.tagName !== 'INPUT') s.removeAllRanges();
+});
 for (const type of ['touchstart', 'touchend']) document.querySelector('main').addEventListener(type, e => {
     if (e.cancelable && (e.target.closest('#ten') || !e.target.closest('button, a, input, .card, .order'))) e.preventDefault();
 }, {passive: false});

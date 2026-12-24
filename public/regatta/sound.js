@@ -61,8 +61,24 @@ function motor(f) {
     return {set(loud, freq) { g.gain.setTargetAtTime(loud, ctx.currentTime, 0.15); for (const [o, k] of parts) o.frequency.setTargetAtTime(freq * k, ctx.currentTime, 0.2); }};
 }
 
+// An iPhone on silent also mutes Web Audio, but not a page that says it plays something, like a video does.
+// Older ones only listen to a real audio element, so there one plays silence.
+let silence = null;
+function speakUp() {
+    try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) { /* the old way */ }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+    if (!silence) {
+        const n = 8000, wav = new Uint8Array(44 + n).fill(128), v = new DataView(wav.buffer), word = (at, w) => [...w].forEach((c, i) => { wav[at + i] = c.charCodeAt(0); });
+        word(0, 'RIFF'); v.setUint32(4, 36 + n, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); word(36, 'data'); v.setUint32(40, n, true);
+        silence = new Audio(URL.createObjectURL(new Blob([wav], {type: 'audio/wav'})));
+        silence.loop = true; silence.setAttribute('playsinline', '');
+    }
+    silence.play().catch(() => {});
+}
 function wake() {
     if (!on.sound && !on.music) return;
+    speakUp();
     if (!ctx) {
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!Context) return;
@@ -80,12 +96,19 @@ function wake() {
         loops = {hull: loop('bandpass', 400, 0.5), push: loop('lowpass', 300, 0.7), seat: loop('bandpass', 300, 5), drag: loop('bandpass', 700, 1.2),
             skim: loop('highpass', 2500, 0.5), wind: loop('bandpass', 380, 0.9), crowd: loop('bandpass', 850, 0.8), launch: motor(48)};
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') {
+        ctx.resume().catch(() => {});
+        const n = ctx.createBufferSource(); n.buffer = ctx.createBuffer(1, 1, 22050); n.connect(ctx.destination); n.start();       // Safari wants to hear something in the tap itself
+    }
 }
-for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => { if (!document.hidden && !ready()) wake(); }, true);
+// Safari allows sound when a finger comes off the screen, not when it lands
+for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, e => {
+    if (type === 'pointerdown' && e.pointerType !== 'mouse') return;
+    if (!document.hidden && !ready()) wake();
+}, true);
 document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {});
+    if (document.hidden) { ctx.suspend(); if (silence) silence.pause(); } else { ctx.resume().catch(() => {}); if (silence && (on.sound || on.music)) silence.play().catch(() => {}); }
 });
 
 // ---- water and oars ----
