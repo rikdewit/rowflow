@@ -280,7 +280,7 @@ class View {
         const depth = skims ? 0.8 : s.phase === 'ready' ? 1 : inWater ? s.stroke.depth : 0;
         const bladeZ = inWater ? 0.26 - 0.3 * depth - up : 0.3;
         // the shaft bends under load, so the blade trails the handle
-        const bent = angle + (inWater ? 0.22 * s.push : 0);
+        const bent = angle + (inWater ? 0.22 * s.load : 0);
         const oars = [-1, 1].map(side => {
             const px = 0, py = side * rig, z = gate;
             if (crab && crab.side === side) {
@@ -377,7 +377,7 @@ class View {
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
         const flushed = this.mix(b.skin, '#e8503a', 0.6 * smooth((tired - 0.25) / 0.65));
         // the part of the body that is working lights up with the power it gives
-        const lit = (color, on) => inWater && on ? this.mix(color, '#fff36b', clamp(s.push, 0, 1) * 0.85) : color;
+        const lit = (color, on, focus) => inWater && on ? this.mix(color, '#fff36b', focus ? 0.95 : 0.4) : color;
         const legsOn = s.legs < 1, backOn = s.legs > 0.72 && s.back < 1, armsOn = s.back > 0.72 && s.arms < 1;
         const arm = o => {
             const sh = [shoulder[0], o.side * 0.22, shoulder[2] - 0.05];

@@ -1,7 +1,7 @@
-# Regatta: how real rowing became a two-key game
+# Regatta: how real rowing became a game with a few keys
 
 Play it at `/regatta/`. Hold space: blades in (catch and drive). Let go: blades out (release).
-Tap any other key while holding: power. Everything else follows from that. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
+Z, X and C while holding: extra power from legs, back or arms. Everything else follows from that. `sim.js` holds the model, `view.js` the picture, `game.js` the race.
 
 The research figures come from abstracts and search summaries of the papers below; the full papers
 have not been read. Numbers marked *tuned* were chosen for play, not taken from a source.
@@ -27,26 +27,24 @@ All numbers are in `P` at the top of `sim.js`.
 
 - **Drive order.** Legs first; the back joins at 72% of the leg drive, the arms at 72% of the back swing.
   `TRAVEL` is each part's share of the stroke length, `STRENGTH` its force.
-- **Power.** Each tap adds `TAP`, and power fades with `TAP_FADE`. Without tapping, `IDLE` force remains.
-  Above `HARD_FROM` the muscles get less economical (`HARD_COST`). Power goes to the part that is moving.
+- **Pressure and focus.** Holding space rows with normal pressure (`PRESSURE`). Z, X and C put the focus of that stroke on
+  legs, back or arms: more strength (`FOCUS`), more energy (`FOCUS_COST`), as long as that part has something in reserve
+  (`FOCUS_NEEDS`). It works best from the moment the part starts to move. Pressed earlier it hardly helps but costs the
+  same (`FOCUS_EARLY`). Once per part per stroke. In a normal stroke the back joins after about 0.28 s, the arms after 0.55 s.
 - **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`). Work above `CRITICAL` x `ENGINE` drains it, work
   below refills it (`REFILL`): legs slowly, back and arms fast, and an empty part faster than a nearly full one. Below `TIRED_FROM` that part gets weaker, down to `EMPTY`.
-- **Flow.** Average of the last strokes: catch and release timing, times 0.7 to 1 for how even the taps are.
-  It sets the grip of the blades between the two `GRIP` values.
+- **Flow.** Average of the last strokes: catch, release and not pushing before the blades are in. It sets the grip of
+  the blades between the two `GRIP` values.
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
-  The first tap is the leg drive and gives the most (`FIRST_TAP`).
-- **Pressure to the end.** In the second half of the stroke, power below `HOLD` lets the water overtake the blade,
-  which brakes the boat (`TRAIL`).
 - **Lift.** A long stroke with pressure that does not dip raises the hull (`RISE_UP`, `DIP`) and it settles again
   during the recovery (`RISE_DOWN`), and fast when the blades stay in after the stroke is done (`RISE_STUCK`). A fully lifted hull has `RISE_DRAG` less drag. How much a real hull rises was not
   researched; this is tuned.
-- **Burst.** Above `BURST_FROM` back and arms give extra strength (`BURST`), as long as they have something in reserve
-  (`BURST_NEEDS`). A search for the fastest 500 m uses them up in the start, rests them to over 90% halfway and empties
-  them again in the finish: 106.8 s, against 107.9 s for the best even race and 110.1 s for sprinting all the way.
+- **Where to spend it.** A search for the fastest 500 m uses X and C in the start, nothing halfway and Z, X and C from 80%:
+  2.7 s faster than no focus at all, and 3.6 s faster than all three keys in every stroke.
 - **Moving yourself.** The slide costs energy with the cube of the rate, mostly from the legs (`MOVE`, `MOVE_COST`).
 - **Catch.** The water missed is timing error x boat speed. In a slow boat a hasty catch costs nothing.
-- **Start.** The blades wait in the water at half slide; the first tap moves the boat. The water can only hold so much
+- **Start.** The blades wait in the water at half slide; space moves the boat. The water can only hold so much
   force on the blades, and more at speed (`HOLDS`). Beyond that they tear loose (`TEAR`), so each start stroke can take
   more power than the one before. In a boat lying still, crouched legs are nearly stuck (`CROUCH`) and a blade far from
   square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and full length wins.
@@ -54,7 +52,7 @@ All numbers are in `P` at the top of `sim.js`.
 
 - **Crab.** From `CRAB_FROM` seconds after the end of the stroke the water can grab a blade. The risk grows with every
   moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`). The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
-  back: `CRAB_SLOW` seconds on its own, and each tap does `CRAB_TAP` of the work.
+  back: `CRAB_SLOW` seconds on its own, and each press of Z, X or C does `CRAB_TAP` of the work.
 
 ## Reading the water
 

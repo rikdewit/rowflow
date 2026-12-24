@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rowflow regatta</title>
-<meta name="claude:search" content="A single sculls rowing race game played with the space bar and a tap key: hold to put the blades in the water, tap for power, let go to take them out. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
+<meta name="claude:search" content="A single sculls rowing race game played with the space bar and Z, X and C: hold to put the blades in the water, let go to take them out, and press Z, X or C for extra power from legs, back or arms. Six lanes with buoys seen from diagonally above, animated scullers who tire and sweat, computer rivals, a start light, and a report on catch and release timing after the finish.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="regatta.css">
 </head>
@@ -17,22 +17,26 @@
 
     <button id="menu" type="button">Menu <kbd>Esc</kbd></button>
 
+    <div class="focus">
+      <button type="button" data-focus="legs">Legs</button><button type="button" data-focus="back">Back</button><button type="button" data-focus="arms">Arms</button>
+    </div>
+
     <section class="card menu">
       <h1>Rowflow regatta</h1>
       <dl class="keys">
         <dt><kbd>Space</kbd> hold</dt><dd>Catch: blades in, and drive. Do it when the rower is fully forward.</dd>
         <dt><kbd>Space</kbd> let go</dt><dd>Release: blades out. Do it when the hands reach the body.</dd>
-        <dt><kbd>J</kbd> tap</dt><dd>Push. First tap just after the catch, when the blades are under water. Keep tapping evenly to the release. Faster is harder. Any letter or arrow key works.</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Stop and return to this menu.</dd>
+        <dt><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd></dt><dd>Extra power from legs, back or arms in this stroke. Press when that part starts to work. It tires faster.</dd>
+        <dt class="mouse"><kbd>Esc</kbd></dt><dd class="mouse">Stop and return to this menu.</dd>
       </dl>
-      <p>At the start, hold space: your blades wait in the water. Push on green, calmly at first. Pushing before green is a false start: once is a warning, twice and you are out.</p>
-      <p>On a phone: hold one thumb on the water, tap with the other.</p>
+      <p>At the start your blades wait in the water. Press space on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
+      <p class="touch">On a phone: hold one thumb on the water and use the three buttons with the other.</p>
       <details><summary>How to row fast</summary>
       <p><b>Read your puddles.</b> Big and dark: a good stroke. White: you pushed too hard and pulled air down. Small: too little water moved. Splashes: you caught too early. A white streak: you pushed before the blades were in.</p>
-      <p><b>Crab:</b> release far too late and the water grabs an oar, sooner when your arms are tired. Tap as fast as you can to get it back.</p>
-      <p>Too early wastes your legs, easing off early brakes the boat. Long strokes with steady pressure lift the hull, and it runs faster.</p>
-      <p><b>Start:</b> push too hard in a slow boat and the blades slip. Push harder each stroke as the boat picks up speed, and keep the first three short by catching before you are fully forward.</p>
-      <p><b>Save your back and arms.</b> Tap fast in the second half of the stroke and they give a burst, but they empty quickly. Use that in the start and the finish. In between, tap calmly there and take long strokes at a lower rate: striped bars are recovering.</p>
+      <p><b>Crab:</b> release far too late and the water grabs an oar, sooner when your arms are tired. Hit Z, X and C as fast as you can to get it back.</p>
+      <p><b>Roll Z, X, C</b> through the stroke: legs, then back, then arms. Z before the blades are in wastes your legs. Long strokes with pressure that keeps building lift the hull, and it runs faster.</p>
+      <p><b>Start:</b> Z in a slow boat is too hard, and the blades slip. Add power as the boat picks up speed, and keep the first three strokes short by catching before you are fully forward.</p>
+      <p><b>Choose where to spend it.</b> A tired part gives little extra. Back and arms recover quickly when you leave them alone: striped bars are recovering.</p>
       <p><b>Stroke rate:</b> catch a little early to raise it, wait to lower it.</p>
       </details>
       <div class="choice" role="group" aria-label="Distance">
@@ -64,9 +68,9 @@
       <div><dt>Drive : recovery</dt><dd id="ratio"></dd></div>
     </dl>
     <div class="body">
-      <span>Legs</span><div class="bar"><i id="legs"></i></div>
-      <span>Back</span><div class="bar"><i id="back"></i></div>
-      <span>Arms</span><div class="bar"><i id="arms"></i></div>
+      <span>Legs <kbd>Z</kbd></span><div class="bar"><i id="legs"></i></div>
+      <span>Back <kbd>X</kbd></span><div class="bar"><i id="back"></i></div>
+      <span>Arms <kbd>C</kbd></span><div class="bar"><i id="arms"></i></div>
       <span>Flow</span><div class="bar flow"><i id="flow"></i></div>
       <span>Lift</span><div class="bar flow"><i id="lift"></i></div>
     </div>
