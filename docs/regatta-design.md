@@ -32,9 +32,11 @@ All numbers are in `P` at the top of `sim.js`.
   (`FOCUS_NEEDS`). It works best from the moment the part starts to move. Pressed earlier it hardly helps but costs the
   same (`FOCUS_EARLY`). It lasts while the key is held, once per part per stroke. In a normal stroke the back joins after about 0.28 s, the arms after 0.55 s.
 - **Fatigue.** Each part has its own reserve (`RESERVE` x `TANK`) and gets a steady `SUPPLY` of energy. What it uses
-  comes off that. At rate 32 every part without focus recovers 2% of its reserve per second in a 500 m race, empty or
-  nearly full. At rate 28 that is about 3%, at rate 36 about 0.3 to 1%, and at rate 40 even resting parts get tired.
-  With focus, back and arms lose 4 to 5% per second at rate 32. Below `TIRED_FROM` a part gets weaker, down to `EMPTY`.
+  comes off that. The reserve is the same for every distance, so
+  you tire and recover at the same speed in a 250 m sprint and in a full race. The distance only changes the plan. (It used to
+  be smaller for a short race: after 10 s of pushing the arms had 37% left over 500 m and 74% over 2000 m.) A lower rate recovers
+  faster, and at rate 40 even resting parts get tired.
+  Below `TIRED_FROM` a part gets weaker, down to `EMPTY`.
 - **Flow** (`FLOW`). Every clean stroke adds 17% of what is missing, up to 80%. Strokes with a well-timed push add up to
   2.2 times as much and go on to 100%. What you have stays until a miss. A tiny miss is free (0.04 s
   beyond the free margin); from there the loss grows evenly to 85% at 0.24 s. In full flow a catch 0.10 s early leaves 93%,
@@ -201,7 +203,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 ### Length of the course (`SCALE` in `course.js`)
 
-A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 2.9 and 5.5 on Easy to Extreme over 500 m; with 20 ms about 2.4 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
+A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 3.0 and 5.6 on Easy to Extreme over 500 m, and 1.0, 1.0, 3.4 and 5.9 over 2000 m; with 20 ms 2.7 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
 
 ### Speed
 
@@ -292,6 +294,9 @@ A second course, for quick races. Rowing works exactly the same; the place and t
 
 **What stands there**: the temple of 1771 on the island, booms with white posts, timing huts, Remenham Club, marquees and striped stands, bandstand, the stand with two decks at the finish, boat tents, Leander Club, St Mary's church and Henley Bridge. Along the booms lie moored boats. Spectators wear blazers in club colours, ties, boaters and summer dresses; there are 90 different ones, each drawn once and copied. Positions between the named points are approximate.
 
-`RESERVE` in `sim.js` only had 250, 500, 1000 and 2000 m. Other distances now lie on the line between them.
+`RESERVE` is one number for all distances. No timing errors, seconds over 500 / 1000 / 2000 m: never pushing 47.1 / 90.3 / 176.6,
+one stroke in three 44.8 / 84.7 / 166.9, one in two 43.2 / 83.1 / 165.5, always 40.3 / 80.8 / 165.3. So over 500 m you can go all out,
+and over 2000 m half the pushes give the same time. Rivals start their final sprint when they have 38 to 52 s to go with fresh back and arms,
+later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.

@@ -58,7 +58,7 @@ const P = {
     MOVE: {legs: 0.7, back: 0.2, arms: 0.1},        // who pays for moving the body up and down the slide
     MOVE_COST: 200,               // W for that at rate 34; it grows with the cube of the rate
     SLIDE: {legs: 0.55, back: 0.20, arms: 0.02},     // m the rower's mass moves
-    RESERVE: {250: 11000, 500: 18000, 1000: 28000, 2000: 42000},  // J that can be spent above the supply
+    RESERVE: 26000,               // J that can be spent above the supply. The same body for every distance: a short race only asks for another plan
     TIRED_FROM: 0.45,             // part of the reserve where strength starts to drop
     EMPTY: 0.52,                  // strength that is left with nothing in reserve
     CATCH_FREE: 0.04,             // s of catch error that costs nothing
@@ -119,21 +119,13 @@ const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const glide = x => 0.5 * smooth(x) + 0.5 * clamp(x, 0, 1);
 const timingScore = (error, free) => Math.exp(-Math.pow(Math.max(0, Math.abs(error) - free) / 0.11, 2));
 
-// the table has a few distances; others lie on the line through the two nearest (Henley is 2112 m)
-function reserveFor(table, distance) {
-    if (table[distance]) return table[distance];
-    const known = Object.keys(table).map(Number).sort((a, b) => a - b);
-    const above = known.findIndex(d => d > distance), k = above < 0 ? known.length - 1 : Math.max(1, above), a = known[k - 1], b = known[k];
-    return table[a] + (table[b] - table[a]) * (distance - a) / (b - a);
-}
-
 class Sculler {
     // params: this rower's own numbers (see setup.js); start: how rested, 0-1
     constructor(distance, random = Math.random, params = P, start = 1) {
         this.p = params;
         this.random = random;
         this.goal = distance;
-        this.reserveMax = reserveFor(this.p.RESERVE, distance);
+        this.reserveMax = this.p.RESERVE;
         this.reserve = {};        // J left per part of the body
         this.trend = {legs: 0, back: 0, arms: 0};   // W leaving the reserve over the last strokes, negative = recovering
         this.power = {};          // W per part, smoothed
@@ -623,6 +615,7 @@ class Crew {
     constructor(sculler, {error, plan, opening = [0.8, 0.8], openingFocus = ['', 'x', 'xc']}, random = Math.random) {
         this.s = sculler; this.error = error; this.plan = plan; this.random = random;
         this.opening = opening; this.openingFocus = openingFocus;
+        this.dares = 38 + 14 * random();          // s before the finish that a fresh rower starts the final sprint
         this.next();
     }
     noise() {
@@ -637,6 +630,8 @@ class Crew {
         const wantedPace = 60 / rate - (s.strokes.length ? s.strokes[s.strokes.length - 1].time : 0.8);
         // steers the rhythm by catching a little early or late
         this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.07, 0.07) + this.noise();
+        // everything out when the back and arms can make it to the line. In a short race that is right after the start
+        if ((s.goal - s.distance) / Math.max(3, s.speed) < this.dares * (s.fresh('back') + s.fresh('arms')) / 2) this.keys = 'zxc';
         this.keys = this.openingFocus[s.strokes.length] ?? this.keys;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());

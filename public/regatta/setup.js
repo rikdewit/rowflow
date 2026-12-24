@@ -56,7 +56,7 @@ function build({stats, boat, tired = 0} = {}) {
             p.TANK[part] *= weaker(stats[part], 0.15);
         }
         p.SUPPLY = scale(P.SUPPLY, weaker(stats.stamina, 0.16));
-        p.RESERVE = scale(P.RESERVE, weaker(stats.stamina, 0.3));
+        p.RESERVE = P.RESERVE * weaker(stats.stamina, 0.3);
     }
     if (tired) p.SUPPLY = scale(p.SUPPLY, 1 - 0.14 * tired);
     if (boat) {
