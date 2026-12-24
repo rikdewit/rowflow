@@ -66,7 +66,7 @@ All numbers are in `P` at the top of `sim.js`.
 
 - **Crab.** Only a late release can cause one, and then it is a chance. From `CRAB_FROM` seconds after the end of the stroke the risk grows with
   every moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`).
-  Fresh: about 5% at 0.25 s late and 40% at 0.35 s. Empty arms: about 50% and 85%. Up to 0.12 s late there is none, however tired you are. The arms
+  From the formula: fresh 17% at 0.25 s late and 44% at 0.35 s; everything empty 37% and 77%. Up to 0.12 s late there is none, however tired you are. The arms
   bar blinks from `CRAB_WARN` times the normal risk. (A crab in the water that you hit is something else.) The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
   back: `CRAB_SLOW` seconds on its own, and each press of Z, X or C does `CRAB_TAP` of the work.
 
