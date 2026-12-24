@@ -187,6 +187,51 @@ function cheer(loud) {
 }
 const click = (high) => { if (ready()) { tone({f: high ? 620 : 460, to: high ? 520 : 330, attack: 0.001, length: 0.06, loud: 0.16, type: 'triangle'}); hiss({f: 2200, q: 3, attack: 0.001, length: 0.02, loud: 0.1}); } };
 
+// ---- your coach, with the megaphone: coach.mp3 ----
+// He shouts when you pass somebody or somebody passes you, and counts the strokes of a power ten. Each line: [where in the file, length] in s
+const LINES = {up1: [0.1, 1.337], up2: [1.587, 1.717], up3: [3.454, 1.44], down1: [5.045, 1.735], down2: [6.929, 1.134], down3: [8.213, 1.951], ten: [10.314, 1.145], n2: [11.609, 0.432], n3: [12.191, 0.539], n4: [12.88, 0.649], n5: [13.679, 0.655], n6: [14.484, 0.72], n7: [15.354, 0.731], n8: [16.235, 0.351], n9: [16.736, 0.812], last: [17.698, 0.929]};
+const coach = {voice: null, s: null, rank: 0, seen: 0, since: 0, until: 0, rest: 0, turn: 0, driving: false};
+function loadCoach() {
+    if (coach.voice || !on.sound || !ctx) return;
+    coach.voice = 'loading';
+    fetch('coach.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(data => new Promise((yes, no) => ctx.decodeAudioData(data, yes, no)))
+        .then(sound => { coach.voice = sound; }).catch(() => { coach.voice = 'failed'; });
+}
+function call(line, now, loud = 1) {
+    const [from, length] = LINES[line];
+    coach.until = now + length; coach.said = line;
+    if (!ready() || !on.sound) return;
+    if (!coach.voice || typeof coach.voice === 'string') { shout(line === 'ten' ? [[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]] : VOICE.hup, 0.45, -0.3); return; }
+    const n = ctx.createBufferSource(); n.buffer = coach.voice;
+    n.connect(gainNode(0.62 * loud, panned(-0.3, sfx))); n.start(0, from - 0.03, length + 0.1);
+    // the music makes room
+    if (on.music) { music.gain.setTargetAtTime(LOUD.music * 0.5, ctx.currentTime, 0.05); music.gain.setTargetAtTime(LOUD.music, ctx.currentTime + length, 0.2); }
+}
+// also runs without sound: then you still see him shout
+function coaching(state, boats, player) {
+    const s = player.s, now = s.time, drives = s.phase === 'drive' && !coach.driving;
+    coach.driving = s.phase === 'drive';
+    // half a metre in front counts, so two boats side by side don't make him shout all the time
+    const rank = boats.filter(b => b !== player && !b.gone && b.s.distance > s.distance + (coach.ahead?.has(b) ? -0.5 : 0.5));
+    if (coach.s !== s) Object.assign(coach, {s, rank: 0, until: 0, rest: 0, tens: s.tens});
+    coach.ahead = new Set(rank);
+    if (state !== 'race' || s.finishTime !== null) return;
+    if (s.tens > coach.tens) { coach.tens = s.tens; call('ten', now); if (ready()) tone({f: 90, to: 40, length: 0.4, loud: 0.5}); return; }
+    // in the first seconds everybody changes places
+    if (now < 7) { coach.rank = coach.seen = rank.length; return; }
+    if (rank.length !== coach.seen) { coach.seen = rank.length; coach.since = now; }
+    if (coach.rank !== coach.seen && now - coach.since > 0.5 && now > coach.until + 0.1 && now > coach.rest) {
+        const up = coach.seen < coach.rank;
+        coach.rank = coach.seen; coach.rest = now + 4; coach.turn++;
+        const line = (up ? 'up' : 'down') + (coach.turn % 3 + 1);
+        call(line === 'up2' && coach.rank === 0 ? 'up1' : line, now);       // in front there is no next one
+        return;
+    }
+    const stroke = 11 - s.ten;       // of the power ten
+    if (drives && s.ten && stroke > 1 && now > coach.until - 0.1) call(stroke >= 10 ? 'last' : 'n' + stroke, now, 0.85);
+}
+
 // ---- the music of the race: race.mp3 ----
 // 104 bars at 176 beats per minute. After the last one it goes on at bar 9, past the quiet beginning, right on the beat
 const BAR = 240 / 176, TRACK = {file: 'race.mp3', loud: 0.55, from: 0.023 + 8 * BAR, to: 0.023 + 104 * BAR};
@@ -274,7 +319,6 @@ function rower(b, me, loud, pan) {
         else if (s.phase === 'recovery' && old.phase === 'drive' && s.strokes.length) releaseSound(s.strokes[s.strokes.length - 1], loud, pan);
         else if (s.phase === 'recovery' && old.phase === 'crab') hiss({f: 1500, q: 5, attack: 0.001, length: 0.05, loud: 0.5 * loud, pan});
         if (me) {
-            if (s.phase === 'drive' && s.ten) shout(VOICE.hup, 0.35, -0.3);
             if (s.phase === 'drive' || s.phase === 'recovery') breath(1 - s.freshness, s.phase === 'recovery');
         }
         old.phase = s.phase;
@@ -283,6 +327,8 @@ function rower(b, me, loud, pan) {
 }
 const audible = new Set(['start', 'recall', 'race', 'finish', 'result']);
 function update(dt, {state, boats, player, distance, view, weather, launch, called, split}) {
+    coaching(state, boats, player);
+    view.shouts = state === 'race' && player.s.time < coach.until;
     if (!ready()) { was = {state, called, ten: false, tens: player.s.tens, split}; return; }
     const s = player.s, racing = audible.has(state), changed = was.state !== state;
     if (racing) {
@@ -326,12 +372,11 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         if (state === 'race' && was.state === 'start') { beep(880, 0.55, 0.13); shout(VOICE.go, 0.5); }
         if (state === 'recall' && called && !was.called) for (let i = 0; i < 6; i++) bell(0.16, i * 0.22);
         if (s.tenReady && !was.ten) chime([74, 78, 81]);
-        if (s.tens > (was.tens || 0) && was.s === s) { shout([[190, 640, 1150, 0.16], [240, 640, 1150, 0.26]], 0.5, -0.3); tone({f: 90, to: 40, length: 0.4, loud: 0.5}); }
         if (split && !was.split) chime([69, 74], 0.09, 0.14);
         if (state === 'finish' && was.state === 'race') cheer(0.8);
     } else if (changed) quiet();
     // music: every race starts the track from the beginning; only a false start lets it run on
-    loadTrack();
+    loadTrack(); loadCoach();
     if (racing) {
         if (state === 'start' && changed && was.state !== 'recall') stopTrack(0.15);
         startTrack();
@@ -363,5 +408,5 @@ document.addEventListener('click', e => {
     click(b.classList.contains('go') || b.classList.contains('mode'));
 });
 show();
-const api = window.Sound = {update, toggle, on, get ctx() { return ctx; }, out: null};
+const api = window.Sound = {coach, update, toggle, on, get ctx() { return ctx; }, out: null};
 }

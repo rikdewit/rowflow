@@ -227,8 +227,7 @@ Object.assign(View, {
             if (mine) {
                 this.line([p(0, 1.55), p(0.35, 1.8)], coat, 0.15);
                 this.poly([p(0.3, 1.88), p(0.3, 1.74), p(0.8, 1.6), p(0.8, 2.02)], C.white, C.ink);
-                const shout = moving ? (this.now * 0.5) % 1 : 0.2;
-                if (shout < 0.35) for (const r of [1, 1.2]) this.line([p(r, 1.65), p(r + 0.08, 1.81), p(r, 1.97)], C.white, 0.08);
+                if (this.shouts) for (const r of moving && this.now * 5 % 1 < 0.4 ? [1] : [1, 1.2, 1.4]) this.line([p(r, 1.65), p(r + 0.08, 1.81), p(r, 1.97)], C.white, 0.08);
             }
         }
     },

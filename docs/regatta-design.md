@@ -52,7 +52,7 @@ All numbers are in `P` at the top of `sim.js`.
 - **As an app**: `manifest.webmanifest`, the icons and the `apple-` tags let a phone put the game on the home screen without toolbars. This only works from its own address, such as GitHub Pages (`.nojekyll` is for that), not from the artifact page. A phone without full screen (iPhone) gets a button in the main menu that explains it.
 - **Overlap, and one push after the other** (`JOIN`, `TURN`). The back joins at 45% of the leg drive and the arms at 35% of the back swing, so in a pushed stroke of 0.76 s the legs work until 0.45 s
   and the arms from 0.33 s. A push goes to one part at a time: legs until 83% down, then the back until 76%, then the arms. That gives windows of about 0.23, 0.18 and 0.23 s.
-  The part you push gets a soft red tint on the rower, which fades in about a second after you let go (`glow` in `view.js`). That is why only the face gets redder from fatigue, not the arms and legs. It tells what you did, not whether it was good.
+  The part you push gets a red tint on the rower, which fades in about a second after you let go (`glow` in `view.js`). That is why only the face gets redder from fatigue, not the arms and legs. It tells what you did, not whether it was good.
   Before this the legs were half done when the blades were in, which left 0.09 s for a leg push. Each part has its own use: legs lift most and last longest, arms give the most speed for one push
   and raise the rate (`RUSH.part`), but empty in about 40 s. Steady speed: no push 4.6 m/s, legs 4.9, back 4.9, arms 5.1, legs and back 5.2, back and arms 5.4, everything 5.8.
 - **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
@@ -334,6 +334,8 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
   at the right moment: that would make it a rhythm game.
 - **Crabs**: claws snap as long as the red ring is there, and louder when one grabs your oar. A crab from tired arms has only the thud and the splash.
 - **Around you**: rivals left and right as on the screen, launch, wind and gusts, ducks, bicycle bells, the crowd from 130 m before the finish, umpire, bell for a false start, a horn for every boat on the line.
+- **Coach** (`coaching` in `sound.js`, `coach.mp3`): shouts when you pass a boat or are passed, once it has lasted half a second and at most every 4 s, not in the first 7 s; opens a power ten and counts its strokes.
+  The music gets softer meanwhile, and the megaphone on the cycle road shows it. The words come from the free speech program Flite (Carnegie Mellon, voice `rms`), made into a megaphone with SoX.
 - **Music**: in a race `race.mp3`, "Game 8 bit" by inono777, chosen by the owner of the game (128 kbit/s, 3.5 dB softer than the original). It starts with the race, also when you race again, and loops
   on the beat from bar 104 to bar 9 (176 bpm). It loads after your first click, so it is ready before a race. The menu has its own upbeat song of two minutes in D, made in `sound.js`; that also plays
   in a race if the file doesn't load. Neither follows the rowing: a first version that started a bar at every catch was not liked.
@@ -380,4 +382,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=24` behind every file and "Version 24" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=25` behind every file and "Version 25" at the bottom of the main menu.

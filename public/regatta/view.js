@@ -14,7 +14,7 @@ const C = {water: '#1f7f95', deep: '#1a7188', ripple: '#5fb4c2', foam: '#eafaf7'
     grass: '#94c25f', path: '#e6d3a3', tree: '#3f7a43', treeLight: '#5b9a50', wood: '#80562f', ink: '#12303a',
     red: '#e2412f', white: '#ffffff', yellow: '#ffd21f', skin: ['#f3c7a2', '#c98a5e', '#8a5a3c', '#e8b48c', '#6e4530', '#d9a077']};
 
-const PUSHED = '#ff3b2a';
+const PUSHED = '#ff2f20';
 // the blades, seen flat: [m from the neck, m to the side]. Larger than life, or you couldn't tell them apart
 const BLADES = {
     cleaver: [[-0.05, -0.03], [0.14, -0.12], [0.66, -0.13], [0.7, -0.09], [0.7, 0.24], [0.66, 0.28], [0.2, 0.26], [0.08, 0.14], [-0.05, 0.03]],      // a hatchet: straight, and lower on one side
@@ -388,8 +388,8 @@ class View {
         // the part you push gets a red tint, which fades in about a second after you let go. The part that is working lights up a little.
         // It counts from about 0.04 s, so letting go a moment late doesn't add the next part.
         const glow = b.glow ||= {legs: 0, back: 0, arms: 0};
-        for (const part of PARTS) glow[part] = s.phase === 'drive' && s.held[part] && s.stroke.on[part] > 0.5 ? Math.min(1, glow[part] + dt * 9) : glow[part] * Math.exp(-dt * 2.4);
-        const lit = (color, on, part) => { const c = inWater && on ? this.mix(color, '#fff36b', 0.4 * (1 - glow[part])) : color; return glow[part] > 0.03 ? this.mix(c, PUSHED, 0.5 * glow[part]) : c; };
+        for (const part of PARTS) glow[part] = s.phase === 'drive' && s.held[part] && s.stroke.on[part] > 0.5 ? Math.min(1, glow[part] + dt * 9) : glow[part] * Math.exp(-dt * 2);
+        const lit = (color, on, part) => { const c = inWater && on ? this.mix(color, '#fff36b', 0.4 * (1 - glow[part])) : color; return glow[part] > 0.03 ? this.mix(c, PUSHED, 0.78 * glow[part]) : c; };
         const fat = {slim: 0.84, sturdy: 1.2, big: 1.5}[b.build] || 1, strong = {thin: 0.78, strong: 1.35, huge: 1.75}[b.muscles] || 1, legs = 0.4 + 0.6 * fat;
         const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
