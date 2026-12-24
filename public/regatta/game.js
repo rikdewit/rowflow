@@ -98,7 +98,7 @@ function go(next, again = false) {
     state = next; stateTime = 0;
     document.body.dataset.state = next;
     if (next === 'start') { if (!again) newRace(); startIn = 2.6 + Math.random() * 1.2; }  // the real start is unpredictable too
-    if (next === 'result') showResult();
+    if (next === 'finish') settle();
 }
 
 // words about each stroke; off by default, because the water already shows it
@@ -111,6 +111,7 @@ function press() {
     held = true;
     if (state === 'menu') return go('start');
     if (state === 'result') { if (stateTime > 1.5) next(); return; }
+    if (state === 'finish') return;           // you are probably still rowing: only the button opens the report
     if (state === 'start') return falseStart();
     if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     if (player.s.phase === 'crab') { player.s.push(); if (!pushers.size) player.s.unpush(); return; }
@@ -140,7 +141,7 @@ function recall(dt) {
         stoppedAt = player.s.distance;
         return;
     }
-    if (out()) return go('result');
+    if (out()) { settle(); return go('result'); }       // nothing to see on the water
     const back = (stateTime - STOPPED) / 1.2;
     player.s.distance = stoppedAt * (1 - Rowing.smooth(back));
     if (back >= 1) {
@@ -165,7 +166,7 @@ function pushUp(by) {
 }
 function lift() {
     held = false;
-    if (state !== 'race' && state !== 'result' && state !== 'recall') return;
+    if (state !== 'race' && state !== 'finish' && state !== 'result' && state !== 'recall') return;
     if (!player.s.release()) return;
     const s = player.s.strokes[player.s.strokes.length - 1];
     say(s.releaseScore > 0.93 && s.rise > PERFECT ? 'Perfect stroke' : s.releaseScore > 0.93 ? 'Clean release' : s.releaseError < 0 ? 'Released early' : 'Released late');
@@ -175,6 +176,7 @@ addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
+    if (state === 'finish' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) go('result'); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -252,6 +254,7 @@ function toHome() {
 }
 function next() { if (career) leave(); else go('start'); }
 function toMenu() { markChoices(); newRace(); $('call').textContent = ''; go('menu'); }
+$('full').addEventListener('click', () => go('result'));
 $('change').addEventListener('click', back);
 $('menu').addEventListener('click', back);
 // back to the shed; a race that was not finished can still be rowed
@@ -274,7 +277,7 @@ const ranking = () => boats.slice().sort((a, b) =>
 function panel() {
     const s = player.s, strokes = s.strokes, stroke = strokes[strokes.length - 1];
     $('time').textContent = time(s.finishTime ?? clock);
-    $('place').textContent = state === 'race' && clock > 2 ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
+    $('place').textContent = (state === 'race' && clock > 2) || (state === 'finish' && boats.length > 1) ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
     $('rate').textContent = s.rate ? Math.round(s.rate) : '–';
     $('split').textContent = s.speed > 1 ? time(500 / s.speed) : '–';
     $('ratio').textContent = stroke && stroke.ratio ? '1 : ' + stroke.ratio.toFixed(1) : '–';
@@ -319,6 +322,7 @@ function showStandings() {
         return;
     }
     const order = ranking(), place = order.indexOf(player) + 1;
+    fillOrder($('order'), order);
     if (boats.length === 1) {
         $('title').textContent = 'Test row: ' + time(player.s.finishTime ?? clock);
         $('standings').textContent = '';
@@ -326,7 +330,10 @@ function showStandings() {
     }
     $('title').textContent = place === 1 ? 'You won the race' :
         `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][place]}`;
-    const list = $('standings');
+    fillOrder($('standings'), order);
+}
+// places and times; whoever is not there yet is still rowing
+function fillOrder(list, order) {
     list.textContent = '';
     for (const b of order) {
         const li = document.createElement('li'), name = document.createElement('span'), t = document.createElement('span');
@@ -337,7 +344,8 @@ function showStandings() {
     }
 }
 
-function showResult() {
+// the race is over for you: count it and write the report, which waits behind the button
+function settle() {
     const s = player.s;
     showStandings();
     $('note').textContent = '';
@@ -394,7 +402,7 @@ function update(dt) {
         return;
     }
     if (state === 'recall') return recall(dt);
-    if ((state !== 'race' && state !== 'result') || out()) return;
+    if ((state !== 'race' && state !== 'finish' && state !== 'result') || out()) return;
     if (state === 'race' && stateTime > 1.2) $('call').textContent = '';
     const now = player.s.phase === 'drive' && player.s.stroke;
     if (now && now.torn > 0.3 && !now.told) { now.told = true; say('Blades slip, too hard'); }
@@ -410,10 +418,9 @@ function update(dt) {
         launch.step(STEP, boats);
     }
     const finished = boats.filter(b => b.s.finishTime !== null).length;
-    if (state === 'result' && finished !== shown) showStandings();
+    if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
-    const done = player.s.finishTime !== null && clock > player.s.finishTime + 2.5;
-    if (state === 'race' && (done || clock > distance)) go('result');   // at 1 m/s you have given up
+    if (state === 'race' && (player.s.finishTime !== null || clock > distance)) go('finish');   // at 1 m/s you have given up
 }
 
 function frame(now) {

@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
 .keys dt{white-space:nowrap}.keys dd{font-weight:500}
 kbd{display:inline-block;font:inherit;font-weight:700;font-size:.9em;line-height:1.3;padding:0 7px;border:2px solid currentColor;border-radius:4px}
 #menu{position:absolute;top:34px;right:16px;display:none;padding:0 12px;background:#fff}
-[data-state=start] #menu,[data-state=recall] #menu,[data-state=race] #menu{display:block}
+[data-state=start] #menu,[data-state=recall] #menu,[data-state=race] #menu,[data-state=finish] #menu{display:block}
 .touch{display:none}
 @media(pointer:coarse){
   p.touch{display:block}kbd.touch{display:inline-block}span.touch{display:inline}.mouse{display:none!important}
@@ -46,6 +46,12 @@ ol li{display:flex;gap:10px;padding:3px 8px;counter-increment:n}
 ol li::before{content:counter(n);width:1em;font-weight:700}
 ol li span:first-of-type{flex:1}
 ol .you{background:var(--yellow);font-weight:700}
+/* see-through, and clicks go to the water except on the button */
+.order{position:absolute;top:36px;left:16px;width:220px;display:none;padding:6px;border-radius:6px;background:#12303a99;color:#fff;font-weight:600;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums}
+[data-state=finish] .order{display:block}
+.order ol{margin:0 0 6px}.order li{border-radius:4px}.order .you{color:var(--ink)}
+.order button{width:100%;pointer-events:auto;background:#fff;color:var(--ink)}
+.order button:hover{background:#dff1f4}
 #report{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:0 0 6px;border-top:2px solid var(--ink);padding-top:8px}
 dt{font-weight:500}dd{margin:0;font-weight:600}
 #report dd{text-align:right}
@@ -99,5 +105,5 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(max-height:500px){
   main{min-height:0}
   .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px 14px}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
-  #wind{top:28px}#menu{top:28px}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
+  #wind{top:28px}#menu{top:28px}.order{top:28px;font-size:16px;line-height:1.15}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
 }

@@ -193,6 +193,10 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 - The test row in story mode is always calm and without crabs, so that times can be compared.
 - Winner over 500 m in light wind with a few crabs, simulated: 123.1, 115.1, 112.1 and 110.0 s. A simulated player with 45 ms of timing noise wins 100, 100, 58 and 0% (24 races each).
 
+### After the finish
+
+Crossing the line shows a see-through list of places and times in the upper left corner, which fills in as the others finish. The water stays visible. The full race report opens only with the Race report button or Enter; Space does nothing there, because you are often still rowing. Prizes are counted at the line.
+
 ### Wind and waves
 
 - The course runs west to east and the wind is mostly south-west, so more than half of the races have it from behind and from the near bank.
