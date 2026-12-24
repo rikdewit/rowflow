@@ -45,6 +45,12 @@ All numbers are in `P` at the top of `sim.js`.
   Flow sets the grip of the blades (`GRIP`) and the energy a stroke costs (8% more without, 16% less in full flow).
   Full flow against none: about 3 s over 500 m and 14 s over 2000 m. The bar turns yellow above 82%, and red for a
   moment when you lose some. The rivals have it too.
+- **Sprint strokes** (`SPRINT`). A catch before you are fully forward gives a shorter stroke at a higher rate. The blades then hold less all the way and it costs lift
+  and flow, unless you push: a push within about 0.1 s after the blades are in, with fresh legs, wins back up to 90% of that (`makeUp`). From 0.12 s early it is a full
+  sprint stroke, with more power and more hold on the water. Beyond 0.2 s early that fades, and at 0.36 s nothing is left. Steady speed: no push 4.7 m/s, push 5.65,
+  sprint 6.2, which takes 44% of the reserve in 20 s against 27%. 500 m without timing errors: a push every second stroke 102.5 s, pushing
+  all of the last 100 m 101.5 s, sprinting there 99.9 s, over the last 200 m 98.9 s, all race 103.1 s. Over 1000 m: 206.1, 205.4, 203.9, 203.6 and 216.6 s.
+  Rivals sprint at the end, as long as their back and arms allow (`dares`).
 - **Pushing at the right moment.** The blades need `BURY` seconds to sink in. A push before that shoots the legs down
   without moving the boat (`SHOOT`). The legs stay fresh, but the back and arms pay for it (`STRAIN`).
 - **Clean release.** At the release the blades drag water along: it brakes the boat (`WASH`) and the lift settles faster
