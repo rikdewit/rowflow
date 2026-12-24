@@ -233,7 +233,7 @@ The direction is set with a dial on the race screen (degrees: 0 from behind, 90 
 
 ### The finish (`FINISH`)
 
-The oars go from 55 degrees at the catch to 50 degrees past square at the finish (`ANGLE`; the drawing uses the same). Seat and foot stretcher sit towards the bow to match.
+The oars go from 50 degrees at the catch to 58 degrees past square at the finish (`ANGLE`; the drawing uses the same). Seat and foot stretcher sit towards the bow to match.
 
 After the arms have done their work the hands travel on to the body for 0.08 s, and the oars keep moving. A perfect release is the moment they stop. Early costs nothing up to 0.07 s, late only up to 0.035 s, half of that with a strong wind behind you; then the blades brake and the lift drops.
 

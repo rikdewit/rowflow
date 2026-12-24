@@ -18,7 +18,7 @@ const P = {
     WORK: {legs: 0.43, back: 0.285, arms: 0.285},    // part of the work: TRAVEL x STRENGTH
     JOIN: 0.72,                   // the back joins at this part of the leg drive
     JOIN_ARMS: 0.55,              // the arms join at this part of the back swing
-    ANGLE: [55, -50],             // degrees of the oar at the catch and at the finish
+    ANGLE: [50, -58],             // degrees of the oar at the catch and at the finish
     LIFT_SPEED: 4.5,               // m/s where the blade works fully as a wing
     LIFT: 0.65,                   // how much of the lost angle that wing gives back
     STILL_GRIP: 0.25,             // grip in still water, as part of the grip at speed
@@ -205,7 +205,7 @@ class Sculler {
         if (this.phase === 'recovery' && this.slide < 0.45) return false;
         const s = this.stroke = {start: this.handle, first: this.phase === 'ready', dragged: 0, catchError: 0,
             pressed: {}, timed: {}, off: {}, offError: null, on: {legs: 0, back: 0, arms: 0}, work: {legs: 0, back: 0, arms: 0}, useful: 0,
-            pull: 0, depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
+            pull: 0, entry: this.bladeAt, depth: 0, lost: 0, peak: 0, dip: 0, rise: 0, torn: 0, tearing: false};
         if (this.phase === 'recovery') {
             // seconds: negative is early, positive is late
             const raw = this.waiting > 0 ? this.waiting : -(1 - this.slide) * this.recoveryLength();
@@ -424,7 +424,7 @@ class Sculler {
         const s = this.stroke;
         // Only where the blades go in. During the stroke they sweep 2 m back, but a crab you have passed is safe.
         if (this.phaseTime <= this.bury) for (const a of this.animals) {
-            if (a.hit || Math.abs(this.bladeAt - a.x) > this.p.PINCH) continue;
+            if (a.hit || Math.abs(this.bladeAt - a.x) > this.p.PINCH || s.entry > a.x + this.p.PINCH) continue;
             a.hit = true; a.by = this.lane;          // it hangs on this oar now, so the other lane is rid of it
             this.catchCrab(a.line > this.lane ? 1 : -1);
             this.crab.animal = true;

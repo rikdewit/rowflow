@@ -350,11 +350,11 @@ class View {
         // rower: faces the stern, slides to the bow during the drive
         const breath = still ? 0 : Math.sin(time * (3 + 5 * tired)) * 0.02 * (1 + 3 * tired);
         const slump = 0.1 * smooth((tired - 0.4) / 0.6);
-        const hip = [-0.22 + 0.62 * s.legs, 0, sit];             // seat and foot stretcher sit well towards the bow, seen from the oarlocks
+        const hip = [-0.14 + 0.62 * s.legs, 0, sit];             // seat and foot stretcher sit well towards the bow, seen from the oarlocks
         const lean = -0.42 + 0.85 * s.back + 0.35 * swung;      // radians, to the stern at the catch
         const tall = 0.62 - slump + breath;
         const shoulder = [hip[0] + Math.sin(lean) * tall, 0, hip[2] + Math.cos(lean) * tall];
-        const foot = [-0.92, 0, 0.36];
+        const foot = [-0.84, 0, 0.36];
         const reach = Math.hypot(hip[0] - foot[0], hip[2] - foot[2]);
         const bend = Math.sqrt(Math.max(0, 0.69 * 0.69 - reach * reach / 4));
         const knee = [(hip[0] + foot[0]) / 2, 0, (hip[2] + foot[2]) / 2 + bend];
