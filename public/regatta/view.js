@@ -108,6 +108,7 @@ class View {
         if (launch) this.trail(launch);
         this.wash(dt);
         for (let k = 0; k < this.lanes; k++) this.buoys(k, goal);   // they float on top of the puddles
+        if (this.wild) this.wildWater(boats, player);
         this.animals(boats, player, dt);
         let followed = !launch;
         for (const boat of boats) {
@@ -120,8 +121,10 @@ class View {
         this.cables(goal);
         this.spray(dt);
         this.birds();
+        if (this.wild) this.wildAir(boats, player);
         if (this.onTop) this.onTop();
         this.onTop = null;
+        if (this.wild) this.splat(player);
     }
 
     lines(goal) {
@@ -417,7 +420,7 @@ class View {
 
 View.LANE = LANE;
 // the shape of the water; other courses change these
-Object.assign(View.prototype, {lanes: 6, middle: 3 * LANE, edge: -2.2, near: 6 * LANE + 5.5, traffic: []});
+Object.assign(View.prototype, {wild: null, lanes: 6, middle: 3 * LANE, edge: -2.2, near: 6 * LANE + 5.5, traffic: []});
 window.RegattaView = View;
 window.RegattaColors = C;
 })();

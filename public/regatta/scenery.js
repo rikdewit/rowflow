@@ -7,7 +7,7 @@ const WIDE = 6 * LANE, EDGE = -2.2, ROAD = -4.9, NEAR = WIDE + 5.5;
 const COATS = [C.red, C.yellow, C.white, '#2b5fa8', '#f08a3c', '#7a3f8c'];
 const ZINC = '#c3ccd0', ZINC_DARK = '#9aa7ad', GLASS = '#9fd3e6', BRICK = '#a65a3c';
 // where things stand, in metres from the finish
-const BRIDGE = View.BRIDGE = -200 * SCALE, GREEN = [-146, -98], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
+const BRIDGE = View.BRIDGE = -200 * SCALE, GREEN = [-164, -116], BOATHOUSE = [-54, -16], TOWER = [-3.5, 3.5], STAND = [9, 37];
 const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
 
 Object.assign(View, {
@@ -171,6 +171,8 @@ Object.assign(View, {
         }
         for (let i = 0; i < 5; i++) this.pennant(x0 + i * (x1 - x0) / 4, -14.8, 4.5, 3, COATS[i]);
     },
+    // where the crowd is that shouts in a Wild race, in m
+    stands(goal) { return [[goal + GREEN[0], goal + GREEN[1]], [goal + BOATHOUSE[0], goal]]; },
     // a yellow square with black figures; the words lean with the sign
     sign(x, y, z, size, words, fill = C.yellow, ink = '#111', long = 1) {
         const h = size / 2, g = this.g, [a, b] = this.at(x, y, z), [c, d] = this.at(x + 1, y, z);

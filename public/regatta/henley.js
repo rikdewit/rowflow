@@ -188,6 +188,7 @@ class HenleyView extends RegattaView {
     }
 
     // ---- the Berkshire bank ----
+    stands(goal) { const z = this.zones(goal); return [z.club, [z.enclosure, goal]]; }
     zones(goal) {
         const enclosure = goal - Math.min(430, Math.max(92, 0.34 * goal));
         const club = Math.min(0.63 * goal - 16, enclosure - 35);

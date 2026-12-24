@@ -64,9 +64,10 @@ All numbers are in `P` at the top of `sim.js`.
   square slips (`STILL_GRIP`, `STILL_ANGLE`). At speed the blade works as a wing (`LIFT`), and full length wins.
   Nothing in the code rewards short strokes as such.
 
-- **Crab.** Only a late release causes one, never chance. Fresh arms hold on for `CRAB_FROM` + `CRAB_ROOM` seconds after the end of the
-  stroke, tired arms shorter (`CRAB_TIRED`), and shortest when they are worse off than legs and back (`CRAB_ARMS`); waves shorten it too
-  (`crabAfter`). The arms bar blinks below `CRAB_WARN`. (A crab in the water that you hit is something else.) The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
+- **Crab.** Only a late release can cause one, and then it is a chance. From `CRAB_FROM` seconds after the end of the stroke the risk grows with
+  every moment longer (`CRAB_RISK`), with tired arms (`CRAB_TIRED`), and most when the arms are worse off than legs and back (`CRAB_ARMS`).
+  Fresh: about 5% at 0.25 s late and 40% at 0.35 s. Empty arms: about 50% and 85%. Up to 0.12 s late there is none, however tired you are. The arms
+  bar blinks from `CRAB_WARN` times the normal risk. (A crab in the water that you hit is something else.) The stuck oar brakes the boat (`CRAB_BRAKE`) until it is
   back: `CRAB_SLOW` seconds on its own, and each press of Z, X or C does `CRAB_TAP` of the work.
 
 ## Reading the water
@@ -202,7 +203,7 @@ The game opens with two choices: Quick race, or Story mode (the shed with traini
 
 ### Length of the course (`SCALE` in `course.js`)
 
-A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 3.0 and 5.6 on Easy to Extreme over 500 m, and 1.0, 1.0, 3.4 and 5.9 over 2000 m; with 20 ms 2.7 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves.
+A real 2000 m took 7.5 minutes, which is too long: a full race should be about 3 minutes and 500 m a quarter of that. A metre on a sign is now 0.4 m of water, on both courses and in story mode. All signs, cables, marks and landmarks are there, only closer together. The clock shows real seconds and "Per 500 m" counts the metres on the signs. The rowing itself (speed, strokes, gaps in boat lengths) is unchanged, and the energy budget fits the water you really row. Simulated in light wind: 500 m in 0:48, 1000 m in 1:32, 2000 m in 3:05. A simulated player with 45 ms of timing noise ends on average 1.0, 1.3, 3.0 and 5.6 on Easy to Extreme over 500 m, and 1.0, 1.0, 3.4 and 5.9 over 2000 m; with 20 ms 2.7 on Extreme. Times and metres elsewhere in this document are from before this change, unless they are about the boats themselves. Later made 20% longer again: 0.48 m, about 53 s for 500 m and 3.5 minutes for 2000 m.
 
 ### Speed
 
@@ -299,3 +300,22 @@ and over 2000 m half the pushes give the same time. Rivals start their final spr
 later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
+
+## Wild race
+
+Its own mode in the main menu, so Quick race and story mode stay realistic. Same rowing, same choices, both courses. Rules in `wild.js` (`RULES`, also runs
+in node), drawing in `wildview.js`. Rivals pick up and use items by the same rules.
+
+- **? boxes.** Two per lane, every 38 m of water. You get an item when your blades go in within 1 m of one. Without aiming that is about half of the rows.
+  White rings show your next three catches at this rhythm. You hold one item; Enter or the button uses it. The chance of each item goes from the front
+  of the field to the back (`CHANCE`): waves and drinks in front, tailwind, power ten and the seagull at the back.
+- **Tailwind** (+5 m, simulated), **energy drink** (35% of every reserve), **power ten** (ten strokes in which a push costs nothing extra, about +4 m).
+- **Crab.** Goes to the boat just ahead, or the one behind when you lead. It lands where that boat would catch at its rhythm, so a change of rhythm dodges it.
+- **Big wake.** Five strokes send out rings; whoever they reach rocks, about 4 m lost in the next lane.
+- **Seagull.** Flies to the leader. You: white over the screen for 5.5 s. A rival: 0.1 s more timing noise. At most one every 17 s.
+- **Slipstream.** 2 to 15 m behind a boat in the next lane: 13% less drag and no trouble from its puddles. After 3 s you are thrown past: 32% less for 3 s.
+- **Crowd.** Along the stands the fastest boat of that moment gets flow.
+- **Ducks.** A family swims across every 110 m or so. Blades on them: 60% of your flow is left and the start of the stroke misses water.
+
+Simulated, normal level: gap between first and last 4.4 s in a plain 500 m and 3.5 s here; 6.3 and 1.8 s at Henley over 1000 m. A good rower still wins most
+(place 1.3 and 1.8). Ideas left out for now: current strips, an umbrella against attacks.

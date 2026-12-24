@@ -25,6 +25,7 @@ let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, 
 let weather = null;                    // wind and waves of this race
 let launch = new Course.Launch();
 let career = null;                     // a race from story mode: see prepare() at the end
+let wild = false, party = null;        // the Wild race: chosen in the main menu; items and mischief of this race (wild.js)
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
 const AGAIN = matchMedia('(pointer: coarse)').matches ? 'Race again' : 'Press space to race again';
 
@@ -99,6 +100,8 @@ function fresh() {
     launch = new Course.Launch(place.lanes);
     // a short race has room for one
     traffic = place.openings.slice(0, distance < 600 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
+    party = wild && !career ? new WildRace.Wild(boats, distance, {lanes: place.lanes, crabs, stands: view.stands(distance)}) : null;
+    view.wild = party; showItem();
     splits = []; callUntil = 0; delete document.body.dataset.split;
     view.camera = null; view.puddles = []; view.particles = [];
     clock = 0; left = 0; falseStarts = 0;
@@ -188,6 +191,7 @@ addEventListener('keydown', e => {
     if (state === 'shed') return;       // shed.js has its own keys
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
+    if (party && state === 'race' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) useItem(); return; }
     if (state === 'finish' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) go('result'); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
@@ -199,6 +203,8 @@ addEventListener('keyup', e => {
     if (state === 'shed') { held = false; return; }
     if (e.code === 'Space') { e.preventDefault(); lift(); }
 });
+// pointerdown: your left thumb is usually still on the water
+$('item').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); useItem(); });
 let thumb = null;
 $('course').addEventListener('pointerdown', e => {
     e.preventDefault();
@@ -270,12 +276,13 @@ function markChoices() {
     for (const b of $('choose-distance').querySelectorAll('button')) b.textContent = (Course.COURSES[chosen.course].metres[b.value] || b.value) + ' m';
     $('choose-from').hidden = chosen.wind === 'calm';
     showDial();
-    $('race-name').textContent = career ? career.name : 'Quick race';
+    $('race-name').textContent = career ? career.name : wild ? 'Wild race' : 'Quick race';
 }
 $('row').addEventListener('click', () => go('start'));
 $('again').addEventListener('click', next);
 $('home').addEventListener('click', back);
-$('quick').addEventListener('click', toMenu);
+$('quick').addEventListener('click', () => { wild = false; toMenu(); });
+$('wild').addEventListener('click', () => { wild = true; toMenu(); });
 $('story').addEventListener('click', () => { go('shed'); window.regatta.onShed(); });
 // the explanation, from wherever you are
 let before = 'home';
@@ -371,7 +378,7 @@ function windSign(s) {
     $('wind-arrow').style.transform = `rotate(${view.direction(weather.x, weather.y)}deg)`;
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
-    const words = s.wake > 0.15 ? player.swell ? 'Waves from a pleasure boat' : 'Waves from the launch' : stirred ? 'Puddles of others' : '';
+    const words = s.wake > 0.15 ? party && player.wild.rock >= s.wake ? 'Waves from a rival' : player.swell ? 'Waves from a pleasure boat' : 'Waves from the launch' : stirred ? 'Puddles of others' : '';
     if (words) $('wind-words').textContent = words;
     $('wind').dataset.gust = words !== '' || now > weather.speed * 1.1;
 }
@@ -489,12 +496,61 @@ function update(dt) {
             b.swell = waves > b.s.wake;
             if (b.swell) b.s.wake = waves;
         }
+        if (party) party.step(STEP);
         intermediate();
     }
+    if (party) mischief();
     const finished = boats.filter(b => b.s.finishTime !== null).length;
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
     if (state === 'race' && (player.s.finishTime !== null || clock > distance)) go('finish');   // at 1 m/s you have given up
+}
+
+// a short message at the top
+function say(words, seconds = 2.2) {
+    $('call').textContent = words;
+    document.body.dataset.split = true;     // smaller, without the light
+    callUntil = clock + seconds;
+}
+// what just happened in a Wild race, as far as it concerns you
+function mischief() {
+    for (const {kind, boat, by, item} of party.events.splice(0)) {
+        if (kind === 'ducks') view.splash(boat.s.distance - 7, (boat.lane + 0.5) * Course.LANE + 3.5, 14);
+        if (boat !== player && by !== player || state !== 'race') continue;
+        const me = boat === player;
+        if (kind === 'thrown') say(me ? `${by.name} throws a crab at you!` : `Crab for ${boat.name}!`);
+        if (kind === 'gull') say(me ? 'A seagull is after you!' : `Seagull after ${boat.name}!`);
+        if (kind === 'splat' && me) say('Splat! Row by feel', 3);
+        if (kind === 'sling') say('Slingshot!');
+        if (kind === 'roar') say('The crowd cheers for you!');
+        if (kind === 'ducks') say('Mind the ducks!');
+        if (kind === 'used' && (item === 'gust' || item === 'drink' || item === 'ten' || item === 'wake')) say(WildRace.ITEMS[item].what);
+    }
+    showItem();
+}
+function useItem() {
+    if (!party || state !== 'race') return;
+    if (player.wild.item && !party.use(player)) say('Nobody to aim at yet');
+    mischief();
+}
+let itemShown;
+const ICONS = {
+    gust: '<path d="M4 16h22a6 6 0 1 0-6-6M4 24h32a6 6 0 1 1-6 6M4 32h16a5 5 0 1 1-5 5"/>',
+    drink: '<path d="M13 10h18v28a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4ZM17 4h10v6H17Z"/><path d="m24 17-6 9h8l-6 9"/>',
+    ten: '<path d="M10 14l6-5v28M10 37h12"/><path d="M34 9c-5 0-7 6-7 14s2 14 7 14 7-6 7-14-2-14-7-14Z"/>',
+    crab: '<path d="M12 28c0-7 5-10 12-10s12 3 12 10-5 10-12 10-12-3-12-10ZM13 22l-7-5 1-9 6 5M35 22l7-5-1-9-6 5M12 32l-7 3M13 36l-6 5M36 32l7 3M35 36l6 5M20 26v1M28 26v1"/>',
+    wake: '<path d="M3 17q5-8 10 0t10 0 10 0 10 0M3 28q5-8 10 0t10 0 10 0 10 0M3 39q5-8 10 0t10 0 10 0 10 0"/>',
+    gull: '<path d="M3 15q12-7 21 6 9-13 21-6M24 21v5M24 33c-3 4-4 5-4 8a4 4 0 0 0 8 0c0-3-1-4-4-8Z"/>'
+};
+function showItem() {
+    const item = party ? player.wild.item : null, now = party ? item || 'none' : 'off';
+    $('item').hidden = !party;
+    if (now === itemShown) return;
+    itemShown = now;
+    $('item').dataset.has = Boolean(item);
+    $('item-icon').innerHTML = item ? ICONS[item] : '<path d="M17 17a7 7 0 1 1 9 7c-2 1-2 3-2 5M24 36v1"/>';
+    $('item-name').textContent = item ? WildRace.ITEMS[item].name : 'Hit a ? box';
+    $('item').setAttribute('aria-label', item ? `Use ${WildRace.ITEMS[item].name}. ${WildRace.ITEMS[item].what}` : 'No item yet');
 }
 
 // an intermediate time, and how far you are in front or behind
@@ -534,7 +590,7 @@ new ResizeObserver(() => { view.resize(); if (state !== 'shed' && view.w) render
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get launch() { return launch; }, get traffic() { return traffic; }, get party() { return party; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
     // story races. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
     prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
     race(config) { career = config; markChoices(); go('start'); }};

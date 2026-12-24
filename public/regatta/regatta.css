@@ -130,3 +130,16 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 /* intermediate times */
 [data-split] #light{display:none}[data-split] #call{font-size:28px}
 @media(max-width:800px){[data-split] #call{font-size:22px;padding:0 10px}}
+
+/* Wild race: the item you hold */
+#item{position:absolute;right:16px;top:96px;width:112px;padding:6px 4px;display:none;flex-direction:column;align-items:center;gap:2px;background:#12303a99;border-color:#ffffff80;color:#fff;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none}
+[data-state=start] #item:not([hidden]),[data-state=race] #item:not([hidden]){display:flex}
+#item[data-has=true]{background:var(--yellow);border-color:var(--ink);color:var(--ink)}
+#item[data-has=false] kbd{display:none}
+#item svg{width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#item[data-has=true] svg{animation:got .35s ease-out}
+@keyframes got{from{transform:scale(1.7)}}
+@media(prefers-reduced-motion:reduce){#item[data-has=true] svg{animation:none}}
+/* on a phone between your thumbs, off the water in front of you */
+@media(pointer:coarse){#item{top:auto;bottom:8px;right:auto;left:50%;transform:translateX(-50%);width:88px;font-size:15px}#item svg{width:40px;height:40px}}
+@media(max-height:500px){#item svg{width:28px;height:28px}#item{padding:3px;gap:0}}

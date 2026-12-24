@@ -22,8 +22,8 @@ const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from)
 // per 500 m (on the signs) in every lane
 const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 1}, many: {name: 'Many', count: 2}};
 // Real distances take too long to row. Every metre on a sign is this much water, so all signs are there, only closer together.
-// 0.4 makes a full race about 3 minutes.
-const SCALE = 0.4;
+// 0.48 makes a full race about 3.5 minutes.
+const SCALE = 0.48;
 // Where you race. lanes; metres: what each distance really is there; marks: places with an intermediate time and
 // openings where pleasure boats cross, both as part of the course; stations: the names of the lanes.
 const COURSES = {

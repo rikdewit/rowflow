@@ -73,10 +73,10 @@ const P = {
     WASH_MAX: 0.5,                // s, the longest it can last
     WASH_SINK: 0.45,              // s for the lift to settle meanwhile
     CRAB_FROM: 0.12,              // s after the end of the stroke where the water can grab the blade
-    CRAB_ROOM: 0.25,              // s longer that fresh arms still hold on. After that you catch a crab: no chance involved
-    CRAB_TIRED: 1.5,              // how much sooner with empty arms: they hold the oars
-    CRAB_ARMS: 3,                 // and when the arms are more tired than legs and back
-    CRAB_WARN: 0.285,             // s: with less than this the arms bar blinks
+    CRAB_RISK: 22,                // how fast that risk grows with every moment longer. Without a late release there is none
+    CRAB_TIRED: 1.5,              // extra risk with empty arms: they hold the oars
+    CRAB_ARMS: 3,                 // extra risk when the arms are more tired than legs and back
+    CRAB_WARN: 2.3,               // from this much more risk the arms bar blinks
     CRAB_SLOW: 3.2,               // s to get the oar back without help
     CRAB_TAP: 0.09,               // part of that done by one press
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
@@ -170,6 +170,10 @@ class Sculler {
         this.neighbours = [];     // the boats next to this one
         this.dirt = 0;            // blades in their puddles, averaged over the last strokes
         this.strokes = [];        // report per stroke
+        // only in the Wild race (wild.js)
+        this.fair = 0;            // m/s of wind behind this boat alone
+        this.draft = 0;           // part of the drag that is gone
+        this.freePush = false;    // a push costs no more than a normal stroke
     }
 
     get handle() {
@@ -197,15 +201,13 @@ class Sculler {
         return empty + (1 - empty) * smooth(this.fresh(part) / (this.p.TIRED_FROM + this.p.BREEZE.tired[1] * against));
     }
 
-    // how much sooner a crab comes; what counts most is arms that are worse off than the rest
+    // how much more likely a crab is; what counts most is arms that are worse off than the rest
     get crabFactor() {
         const arms = this.fresh('arms'), rest = (this.fresh('legs') + this.fresh('back')) / 2;
         return 1 + this.p.CRAB_TIRED * (1 - arms) + this.p.CRAB_ARMS * Math.max(0, rest - arms);
     }
 
-    // s that the blades can drag after the end of the stroke before the water grabs one. Only a late release gets there
-    get crabAfter() { return this.p.CRAB_FROM + this.p.CRAB_ROOM / Math.sqrt(this.crabFactor * (1 + this.p.WAVES.crab * this.chop)); }
-    get weakGrip() { return this.crabAfter < this.p.CRAB_WARN; }
+    get weakGrip() { return this.crabFactor > this.p.CRAB_WARN; }
 
     // blades in
     takeCatch() {
@@ -361,7 +363,7 @@ class Sculler {
     step(dt) {
         this.time += dt;
         this.phaseTime += dt;
-        this.wind = this.water ? this.water.head(this.lane, this.distance, this.time) : 0;
+        this.wind = (this.water ? this.water.head(this.lane, this.distance, this.time) : 0) - this.fair;
         const full = this.p.BREEZE.full, side = this.water ? this.water.side(this.lane, this.distance, this.time) : 0;
         this.lean += (clamp(this.wind / full, -1, 1) - this.lean) * Math.min(1, dt / 0.8);
         this.cross += (clamp(side / full, 0, 1) - this.cross) * Math.min(1, dt / 0.8);
@@ -388,7 +390,7 @@ class Sculler {
         const total = this.p.ROWER + this.p.BOAT;
         this.hull = this.speed - this.p.ROWER / total * (this.massPosition() - before) / dt;
         const air = this.hull + this.wind;
-        const drag = this.p.DRAG * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop + this.p.WAVES.wake * this.wake) * this.hull * Math.abs(this.hull) +
+        const drag = this.p.DRAG * (1 - this.draft) * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop + this.p.WAVES.wake * this.wake) * this.hull * Math.abs(this.hull) +
             this.p.AIR * (air * Math.abs(air) - this.hull * Math.abs(this.hull));    // DRAG counts still air already
         this.speed = Math.max(0, this.speed + (blade - drag) / total * dt);
         this.distance += this.hull * dt;
@@ -460,7 +462,8 @@ class Sculler {
             s.dragged += dt;
             // blades left in the water pull the hull down
             if (s.dragged > this.p.RELEASE_FREE * this.late) this.rise *= Math.exp(-dt / this.p.RISE_STUCK);
-            if (this.speed > 1.5 && s.dragged > this.crabAfter) { this.catchCrab(); return 0; }
+            const risk = this.p.CRAB_RISK * (1 + this.p.WAVES.crab * this.chop) * this.crabFactor * Math.max(0, s.dragged - this.p.CRAB_FROM);
+            if (this.speed > 1.5 && this.random() < risk * dt) { this.catchCrab(); return 0; }
             return -(4 + 90 * clamp((s.dragged - this.p.RELEASE_FREE * this.late) / 0.2, 0, 1)) * this.speed;
         }
         // at the start the blades are already buried
@@ -510,7 +513,7 @@ class Sculler {
         const missing = this.handle - s.start < s.miss, puddles = this.inPuddles;
         s.puddles = Math.max(s.puddles || 0, puddles);
         this.dirt += (puddles - this.dirt) * dt / 1.5;
-        let blade = force * s.depth * (missing ? 0.15 : 1) * this.p.GEAR * (1 - this.p.PUDDLE.loss * puddles);    // stirred water holds less
+        let blade = force * s.depth * (missing ? 0.15 : 1) * this.p.GEAR * (1 - this.p.PUDDLE.loss * puddles * (this.draft ? 0 : 1));    // stirred water holds less
         // pushing harder than the water can hold tears the blades loose: more slip, less force
         const upper = moving.includes('legs') ? 0 : Math.max(s.on.back, s.on.arms);
         const holds = (this.p.HOLDS[0] + this.p.HOLDS[1] * this.speed) * (1 + this.p.BITE_HOLD * this.bite * upper);
@@ -531,6 +534,7 @@ class Sculler {
             // a lifted hull, or a slow boat at a high rate, gives more for the same energy
             work[part] *= boost[part][0] / boost[part][2] * (1 + this.p.BREEZE.strain[part] * against) * (1 - (this.held[part] ? 0 : this.p.BREEZE.ease * behind));
             spent[part] = work[part] * (this.p.FLOW.effort[0] + (this.p.FLOW.effort[1] - this.p.FLOW.effort[0]) * this.flow) * (1 + (this.held[part] ? this.p.FOCUS_COST[part] * (part === 'legs' ? 1 - this.p.BREEZE.brace * against : 1) : 0));
+            if (this.freePush && this.held[part]) spent[part] = work[part] / boost[part][0];
             s.work[part] += work[part] * dt;
         }
         s.pull += blade / this.p.GEAR * (step - first) / this.p.FORCE;    // force on the blades x length of the stroke
@@ -615,11 +619,12 @@ class Crew {
         this.s = sculler; this.error = error; this.plan = plan; this.random = random;
         this.opening = opening; this.openingFocus = openingFocus;
         this.dares = 38 + 14 * random();          // s before the finish that a fresh rower starts the final sprint
+        this.blur = 0;            // extra error while it can't see (wild.js)
         this.next();
     }
     noise() {
         const tired = 1 + (1 - this.s.freshness) * 0.6;
-        return (this.random() + this.random() + this.random() - 1.5) * 2 * this.error * tired;
+        return (this.random() + this.random() + this.random() - 1.5) * 2 * (this.error + this.blur) * tired;
     }
     next() {
         const s = this.s, done = s.distance / s.goal, p = s.p;
@@ -631,6 +636,7 @@ class Crew {
         this.catchAt = clamp(wantedPace - s.recoveryLength(), -0.07, 0.07) + this.noise();
         // everything out when the back and arms can make it to the line. In a short race that is right after the start
         if ((s.goal - s.distance) / Math.max(3, s.speed) < this.dares * (s.fresh('back') + s.fresh('arms')) / 2) this.keys = 'zxc';
+        if (s.freePush) this.keys = 'zx';
         this.keys = this.openingFocus[s.strokes.length] ?? this.keys;
         const short = this.opening[s.strokes.length - 1];
         if (short) this.catchAt = Math.min(0, -(1 - short) * s.recoveryLength() + this.noise());
@@ -640,7 +646,7 @@ class Crew {
         // waits for the blades with the legs, and feels when back and arms take over
         this.pushAt = {z: s.bury + 0.02 + this.noise(), x: p.JOIN + 0.05 + this.noise() * 2, c: p.JOIN_ARMS + 0.08 + this.noise() * 3}[this.keys[0]];
         this.pushed = false;
-        this.sees = this.random() > this.error * 3;             // a crab ahead; a sloppy rower looks less well
+        this.sees = this.random() > (this.error + this.blur) * 3;             // a crab ahead; a sloppy rower looks less well
     }
     // rows for the wind: the better the rower, the more so
     readWind() {
@@ -653,7 +659,7 @@ class Crew {
     // would a stroke from here put a blade on a crab?
     get crabThere() {
         const at = this.s.bladeAt, p = this.s.p;
-        return this.s.animals.some(a => !a.hit && at > a.x - p.PINCH - 0.15 && at < a.x + p.PINCH + 0.1);
+        return this.s.animals.some(a => !a.hit && !a.unseen && at > a.x - p.PINCH - 0.15 && at < a.x + p.PINCH + 0.1);
     }
     step(dt) {
         const s = this.s, first = this.keys[0], last = this.keys[this.keys.length - 1];
