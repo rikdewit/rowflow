@@ -32,7 +32,10 @@ class View {
         this.canvas.height = Math.round(box.height * ratio);
         this.g.setTransform(ratio, 0, 0, ratio, 0, 0);
         // six lanes and a strip of the far bank always fit in the height
-        this.scale = this.base = Math.max(8, (this.h - this.foot) / this.tall());
+        // on a phone a little closer: the outer lanes may touch the numbers and the bank
+        const phone = this.w < 700 || this.h < 500;
+        const fits = (this.h - this.foot) / this.tall();
+        this.scale = this.base = Math.max(8, phone ? Math.min(fits * 1.12, this.w / 18.5) : fits);     // a narrow screen still shows whole boats
     }
 
     // how many metres of screen fit in the height

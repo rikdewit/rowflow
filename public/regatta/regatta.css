@@ -78,7 +78,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #flow[data-is=full]{background:#fff}
 @media(max-width:800px){
   .start{padding-left:90px!important}#call{font-size:32px}
-  .panel{grid-template-columns:1fr;gap:10px;padding:10px 14px calc(20px + var(--b))}
+  .panel{grid-template-columns:1fr;gap:4px;padding:2px 12px calc(6px + var(--b)*.6)}
   .numbers dd{font-size:19px}.numbers dt{font-size:13px}
   .card{padding:12px 14px;font-size:16px}#menu kbd{display:none}h1{font-size:30px}h2{font-size:25px}
 }
@@ -109,7 +109,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
   #choices{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:0 18px}#choices h2{font-size:16px;margin:0}#choices .choice{margin-bottom:5px}
 }
 @media(max-height:500px) and (min-width:560px){
-  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:5px calc(14px + var(--r)) calc(12px + var(--b)) calc(14px + var(--l))}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:2px calc(12px + var(--r)) calc(5px + var(--b)*.6) calc(12px + var(--l))}.numbers dd{font-size:17px}.numbers dt{font-size:12px}.body{font-size:13px}
   #wind{top:28px}#menu{top:28px}.order{top:28px;font-size:16px;line-height:1.15}.start{top:28px;padding-left:0!important;justify-content:center;margin:0}#call{font-size:24px}
 }
 #wind-tip{display:block;font-size:.85em;font-weight:600;line-height:1.1}#wind-tip:empty{display:none}
