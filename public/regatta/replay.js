@@ -3,7 +3,7 @@
 (function() {
 const {clamp, smooth} = Rowing;
 const View = RegattaView, {LANE, BOAT} = View;
-const CLOSE = {win: 0.3, you: 0.25, medal: 0.15};       // s between two boats
+const CLOSE = {win: 0.6, you: 0.5, medal: 0.3};       // s between two boats
 const KEYS = ['distance', 'hull', 'speed', 'freshness', 'chop', 'wake', 'surf', 'surfing', 'rise', 'oar', 'legs', 'back', 'arms', 'load', 'phaseTime', 'inPuddles', 'lean', 'hung'];
 const mix = (a, b, k) => a + (b - a) * k;
 
@@ -144,7 +144,9 @@ class Cinema extends View {
         } else {                                 // on the finish line itself: there you really see who is first
             const done = shot.over ? 1 : clamp((race - p.T1 + 0.6) / 0.6, 0, 1);
             wide = mix(tall ? 10 : 18, tall ? 7 : 12.5, smooth(done));
-            cam = {x: p.goal, z: tall ? 15 : 8, away: 32, sx: tall ? 0.68 : 0.64, sy: 0};
+            // the winner's bow stays in the picture until the second one is there
+            const past = (p.T2 - p.T1) * 6 + 1.2; wide = Math.max(wide, past / 0.55);
+            cam = {x: p.goal, z: tall ? 15 : 8, away: 32, sx: Math.min(tall ? 0.68 : 0.64, 1 - past / wide), sy: 0};
         }
         cam.y = focusY + cam.away; cam.f = w / wide * cam.away; cam.tilt = clamp(cam.z / cam.away, 0.12, 0.6);
         // what it looks at sits in the middle of the height: a face, or everything between the outer boats (at the line only the two)

@@ -333,7 +333,7 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 
 ## Close finish in slow motion (`replay.js`)
 
-Within 0.3 s for the win, 0.25 s around your own boat or 0.15 s for third place, the finish is shown again before the podium: from the side, over the whole screen, about 16 s, with Skip (or Enter or space). Every 1/60 s the last 60 m of
+Within 0.6 s for the win, 0.5 s around your own boat or 0.3 s for third place, the finish is shown again before the podium: from the side, over the whole screen, about 16 s, with Skip (or Enter or space). Every 1/60 s the last 60 m of
 all boats are recorded (`Replay.note`). `Cinema` is a `View` with a perspective camera, so the boats are drawn by the same code. Shots: along with the boats, the faces of both rowers, and then the camera exactly on the finish line:
 only there perspective can't lie about who is first. The place of a boat is worked out from its speed, counted from the line at its official time, so jumps in a friend's boat don't show. With reduced motion only the photo is shown. The music (`drama` in `sound.js`) is timed on the shots.
 If a friend stops rowing, the ceremony starts 60 s after your own finish.
@@ -404,4 +404,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=36` behind every file and "Version 36" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=37` behind every file and "Version 37" at the bottom of the main menu.
