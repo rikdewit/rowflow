@@ -335,16 +335,51 @@ const PROUD = 60 / 126 / 4;            // s, a sixteenth: a bar takes 1.9 s
 const FANFARE = [['D', 69, 3, 69, 1, 69, 4, 74, 8], ['G', 74, 3, 74, 1, 74, 4, 79, 8], ['D', 81, 6, 79, 2, 78, 4, 81, 4], ['A', 76, 3, 76, 1, 81, 12]];
 const MARCH = [['D', 78, 4, 76, 2, 78, 2, 81, 8], ['G', 83, 6, 81, 2, 79, 8], ['A', 81, 4, 79, 2, 81, 2, 76, 8], ['D', 78, 6, 76, 2, 74, 8],
     ['Bm', 78, 4, 79, 2, 81, 2, 83, 8], ['G', 86, 6, 83, 2, 79, 4, 83, 4], ['A', 81, 3, 81, 1, 81, 4, 85, 8], ['D', 86, 12, 0, 4]];
-function brass(n, wait, length, loud, pan = 0) {
+function brass(n, wait, length, loud, pan = 0, out = hall) {
     const at = ctx.currentTime + wait, b = ctx.createBiquadFilter(), g = ctx.createGain(), f = pitch(n);
     b.type = 'lowpass'; b.Q.value = 0.8; b.frequency.setValueAtTime(f * 1.2, at); b.frequency.linearRampToValueAtTime(Math.min(9000, f * 6), at + 0.05); b.frequency.setTargetAtTime(f * 3.2, at + 0.06, 0.12);
     loud *= 1.7;
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + 0.025); g.gain.setTargetAtTime(loud * 0.7, at + 0.05, 0.1); g.gain.setTargetAtTime(0, at + length * 0.88, 0.035);
-    b.connect(g); g.connect(panned(pan, hall));
+    b.connect(g); g.connect(panned(pan, out));
     for (const k of [0.997, 1.003]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * k; o.connect(b); o.start(at); o.stop(at + length + 0.3); }
 }
 const drum = (wait, f, loud) => { tone({f: f * 1.25, to: f, wait, attack: 0.003, length: 0.45, loud, out: hall}); hiss({f: 220, wait, attack: 0.002, length: 0.07, loud: loud * 0.4, out: music}); };
 const snare = (wait, loud) => hiss({f: 2300, q: 0.6, wait, attack: 0.002, length: 0.09, loud, out: music});
+// ---- music of the slow motion: a drone, a heart and strings that climb to the line, one blow, and then silence ----
+let film = null;                 // its own gain, so it can stop at once
+function stopDrama() {
+    if (!film) return;
+    film.gain.setTargetAtTime(0, ctx.currentTime, 0.12); const old = film; film = null; setTimeout(() => old.disconnect(), 1500);
+}
+function drama({shots, line, second, end}, skip) {
+    if (!ready()) return;
+    stopDrama();
+    const out = film = gainNode(0.8, hall), low = (n, wait, length, loud) => brass(n, wait, length, loud, 0, out), from = 0.08 - skip;
+    const boom = (wait, loud) => { tone({f: 95, to: 32, wait, attack: 0.004, length: 1.5, loud, out, glide: 0.5}); hiss({f: 160, kind: 'lowpass', wait, attack: 0.003, length: 0.5, loud: loud * 0.8, out}); };
+    if (!skip) {
+        // the drone, and a big low chord at every cut
+        for (const [n, loud] of [[26, 0.3], [38, 0.16], [45, 0.07]]) tone({f: pitch(n), wait: from, attack: 1.2, length: line + 1.5, loud, type: n > 26 ? 'triangle' : 'sine', out});
+        const chords = [[26, 33, 38, 41], [22, 34, 38, 46], [31, 34, 43, 46], [33, 40, 45, 49]];
+        shots.slice(0, 4).forEach((s, i) => { boom(from + s.at, 0.5 + 0.08 * i); chords[i].forEach((n, j) => low(n, from + s.at, 1.5, 0.075 - j * 0.01)); });
+        // the heart: slow, then faster
+        for (let t = 1; t < line - 0.3;) { const fast = t / line; tone({f: 62, to: 40, wait: from + t, length: 0.16, loud: 0.5, out}); tone({f: 55, to: 36, wait: from + t + 0.17, length: 0.18, loud: 0.34, out}); t += 1.05 - 0.55 * fast; }
+        // short strings, higher after every cut and louder all the way
+        const steps = [[62, 65, 69, 65], [62, 65, 70, 65], [67, 70, 74, 70], [69, 73, 76, 73]];
+        for (let i = 0, t = 0.6; t < line - 0.12; i++, t += 0.135) {
+            const part = shots.slice(0, 4).filter(s => t >= s.at).length - 1, k = t / line, n = steps[part][i % 4] + (part === 3 && t > shots[3].at + shots[3].long / 2 ? 12 : 0);
+            for (const [m, l] of [[n, 1], [n - 12, 0.8]]) tone({f: pitch(m), wait: from + t, attack: 0.008, length: 0.14, loud: (0.03 + 0.07 * k * k) * l * (i % 4 ? 0.75 : 1.15), type: 'sawtooth', pan: i % 2 ? 0.3 : -0.3, out});
+        }
+        // the air is sucked away before the line
+        hiss({f: 350, to: 7000, q: 1.4, wait: from + line - 2.6, attack: 2.45, length: 2.6, loud: 0.3, out});
+        boom(from + line, 1.1); hiss({f: 5000, kind: 'highpass', wait: from + line, attack: 0.002, length: 2.6, loud: 0.26, out});
+        [26, 38, 45, 50].forEach(n => low(n, from + line, 2.2, 0.09));
+        boom(from + second, 0.6);
+    }
+    // the answer: the light comes in, in major
+    const at = Math.max(0, from + second + 0.35), long = end - second - 0.4;
+    [38, 45, 50, 54, 57, 62].forEach((n, j) => { low(n, at + j * 0.05, long, 0.06); tone({f: pitch(n + 12), wait: at, attack: 0.6, length: long, loud: 0.03, out}); });
+    hiss({f: 1000, to: 1400, q: 1, wait: Math.max(0, from + line + 0.1), attack: 0.5, length: 3.4, loud: 0.2});         // the crowd
+}
 const honour = {step: 0, at: 0, time: 0, on: false};
 function proudStep(step, wait) {
     const bar = Math.floor(step / 16), k = step % 16, march = bar >= FANFARE.length, [name, ...tune] = march ? MARCH[(bar - FANFARE.length) % MARCH.length] : FANFARE[bar];
@@ -469,8 +504,9 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         if (state === 'start' && changed && was.state !== 'recall') stopTrack(0.15);
         startTrack();
     } else stopTrack(0.8);
+    if (state !== 'replay') stopDrama();
     if (proud) celebrate(dt, state); else honour.on = false;
-    if (!proud && (!racing || track === 'failed')) play();
+    if (!proud && state !== 'replay' && (!racing || track === 'failed')) play();
     else band.step = 0;
     was = {state, called, hunts: was.hunts, dropped: was.dropped, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
 }
@@ -497,5 +533,5 @@ document.addEventListener('click', e => {
     click(b.classList.contains('go') || b.classList.contains('mode'));
 });
 show();
-const api = window.Sound = {coach, others, update, toggle, on, get ctx() { return ctx; }, out: null};
+const api = window.Sound = {drama, coach, others, update, toggle, on, get ctx() { return ctx; }, out: null};
 }

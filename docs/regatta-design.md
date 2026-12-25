@@ -331,9 +331,16 @@ later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
 
+## Close finish in slow motion (`replay.js`)
+
+Within 0.3 s for the win, 0.25 s around your own boat or 0.15 s for third place, the finish is shown again before the podium: from the side, over the whole screen, about 16 s, with Skip (or Enter or space). Every 1/60 s the last 60 m of
+all boats are recorded (`Replay.note`). `Cinema` is a `View` with a perspective camera, so the boats are drawn by the same code. Shots: along with the boats, the faces of both rowers, and then the camera exactly on the finish line:
+only there perspective can't lie about who is first. The place of a boat is worked out from its speed, counted from the line at its official time, so jumps in a friend's boat don't show. With reduced motion only the photo is shown. The music (`drama` in `sound.js`) is timed on the shots.
+If a friend stops rowing, the ceremony starts 60 s after your own finish.
+
 ## Podium (`podium.js`)
 
-About two seconds after you and the first three are over the line the game goes to the podium by itself (`ceremony` in `game.js`): third, second and first hop onto their steps at 0.15, 1.9 and 3.8 s, on the bars of the
+When every boat is over the line the game goes to the podium by itself (`ceremony` in `game.js`): third, second and first hop onto their steps at 0.15, 1.9 and 3.8 s, on the bars of the
 fanfare, and get bronze, silver and gold. They wear the looks of the race, so it is the same for friends. With two boats (Henley) there are two places. Then the race report. The fanfare and the march after it (D, 126 bpm) are made in `sound.js`.
 
 Swans that chased you and a plane from Schiphol with a gust were in one version (commit c55aa7f) and removed on request.
@@ -395,4 +402,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=34` behind every file and "Version 34" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=35` behind every file and "Version 35" at the bottom of the main menu.

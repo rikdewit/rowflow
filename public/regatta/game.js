@@ -169,7 +169,7 @@ function fresh() {
     traffic = place.openings.slice(0, distance < 600 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
     splits = []; callUntil = 0; delete document.body.dataset.split; delete document.body.dataset.gull;
     view.camera = null; view.puddles = []; view.particles = [];
-    clock = 0; left = 0; falseStarts = 0; wait = 0; settled = 0;
+    clock = 0; left = 0; falseStarts = 0; wait = 0; settled = 0; Replay.clear();
 }
 const careerSculler = () => onWater(playerLane, career.params, career.start);
 function careerBoats() {
@@ -199,6 +199,7 @@ function press() {
     held = true;
     if (state === 'menu') return row();
     if (state === 'result') { if (stateTime > 1.5) next(); return; }
+    if (state === 'replay') { if (stateTime > 1.5) podium(); return; }
     if (state === 'podium') { if (stateTime > 2) go('result'); return; }
     if (state === 'finish') return;           // you are probably still rowing: only the button opens the report
     if (state === 'start') return falseStart();
@@ -262,6 +263,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
     if (state === 'race' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) player.s.powerTen(); return; }
+    if (state === 'replay' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) podium(); return; }
     if ((state === 'finish' || state === 'podium') && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) go('result'); return; }
     if (e.code !== 'Space') return;
     e.preventDefault();
@@ -627,18 +629,28 @@ function showStandings() {
         boats.length === 2 ? `${order[0].name} wins` : `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][rank]}`;
     fillOrder($('standings'), order);
 }
-// the podium, a moment after you and the first three are over the line
+// when everybody is in: a close finish again in slow motion, then the podium
 let settled = 0;
 function ceremony(dt) {
     const there = boats.filter(b => !b.gone || b.s.finishTime !== null), needs = Math.min(3, there.length);
-    const first = ranking().filter(b => b.s.finishTime !== null).slice(0, 3);
-    settled = needs > 1 && first.length >= needs && player.s.finishTime !== null ? settled + dt : 0;
-    if (settled < 2.2) return;
-    const rank = ranking().indexOf(player);
-    $('podium-title').textContent = rank === 0 ? 'You won!' : rank < needs ? `You are ${['', 'second', 'third'][rank]}!` : `${first[0].name} wins`;
+    // a friend who stopped rowing doesn't keep the others here for ever
+    const all = there.every(b => b.s.finishTime !== null) || (player.s.finishTime !== null && stateTime > 60 && there.filter(b => b.s.finishTime !== null).length >= needs);
+    settled = needs > 1 && all ? settled + dt : 0;
+    if (settled < 1.4) return;
+    const close = Replay.plan(ranking(), player, distance, view.w < view.h);
+    if (!close) return podium();
+    go('replay');           // first, so the canvas has a size
+    Replay.start(close, $('film'), still);
+    Sound.drama(close, close.skip);
+}
+function podium() {
+    Replay.stop();
+    const first = ranking().filter(b => b.s.finishTime !== null).slice(0, 3), rank = first.indexOf(player);
+    $('podium-title').textContent = rank === 0 ? 'You won!' : rank > 0 ? `You are ${['', 'second', 'third'][rank]}!` : `${first[0].name} wins`;
     Podium.show($('podium-scene'), first.map(b => ({look: b, name: b.name, time: time(b.s.finishTime), you: b === player})));
     go('podium');
 }
+$('skip').addEventListener('click', () => { if (state === 'replay') podium(); });
 // places and times; whoever is not there yet is still rowing
 function fillOrder(list, order) {
     list.textContent = '';
@@ -699,6 +711,7 @@ function settle() {
     }
 }
 
+let taped = 0;
 function update(dt) {
     stateTime += dt;
     if (state === 'start') {
@@ -715,7 +728,7 @@ function update(dt) {
         return;
     }
     if (state === 'recall') return recall(dt);
-    if (!['race', 'finish', 'podium', 'result'].includes(state) || out()) return;
+    if (!['race', 'finish', 'replay', 'podium', 'result'].includes(state) || out()) return;
     if (state === 'race' && stateTime > 1.2 + wait && clock > callUntil) { $('call').textContent = ''; delete document.body.dataset.split; delete document.body.dataset.gull; }
     // against friends the race goes on while your phone is busy; then this catches up
     if (online) { left = Math.min(Friends.now() - online.green - clock, 5); takeOver(); } else left += Math.min(dt, 0.1);
@@ -728,6 +741,7 @@ function update(dt) {
             if (b.crew) b.crew.step(STEP); else b.s.step(STEP);
             if (b.log) b.log.note();
         }
+        if (state === 'race' || state === 'finish') { if (++taped % 2 === 0) Replay.note(boats, clock, distance); }
         launch.step(STEP, boats);
         for (const t of traffic) t.step(STEP, boats);
         for (const b of boats) {
@@ -769,7 +783,7 @@ function frame(now) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
-    if (state !== 'shed') render(dt);
+    if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
     requestAnimationFrame(frame);
 }

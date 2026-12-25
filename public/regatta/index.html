@@ -6,7 +6,7 @@
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="regatta.css?v=34">
+<link rel="stylesheet" href="regatta.css?v=35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -52,7 +52,7 @@
       <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="face">Face</button><button type="button" data-look-tab="body">Body</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
       <div id="look-choices"></div>
       <button type="button" class="go" data-back>Done</button>
-      <p id="version">Version 34</p>
+      <p id="version">Version 35</p>
     </section>
 
     <section class="card friends">
@@ -139,6 +139,12 @@
       <button id="full" type="button">Race report <kbd class="mouse">Enter</kbd></button>
     </section>
 
+    <!-- a close finish again, in slow motion -->
+    <section class="replay" aria-label="Photo finish in slow motion">
+      <canvas id="film"></canvas>
+      <button id="skip" type="button">Skip <kbd class="mouse">Enter</kbd></button>
+    </section>
+
     <!-- medals for the first three; the whole report comes after it -->
     <section class="podium" aria-labelledby="podium-title">
       <div id="podium-scene"></div>
@@ -174,17 +180,18 @@
     </div>
   </div>
 </main>
-<script src="sim.js?v=34"></script>
-<script src="setup.js?v=34"></script>
-<script src="course.js?v=34"></script>
-<script src="view.js?v=34"></script>
-<script src="scenery.js?v=34"></script>
-<script src="henley.js?v=34"></script>
-<script src="sound.js?v=34"></script>
-<script src="friends.js?v=34"></script>
-<script src="art.js?v=34"></script>
-<script src="podium.js?v=34"></script>
-<script src="look.js?v=34"></script>
-<script src="game.js?v=34"></script>
+<script src="sim.js?v=35"></script>
+<script src="setup.js?v=35"></script>
+<script src="course.js?v=35"></script>
+<script src="view.js?v=35"></script>
+<script src="scenery.js?v=35"></script>
+<script src="henley.js?v=35"></script>
+<script src="sound.js?v=35"></script>
+<script src="friends.js?v=35"></script>
+<script src="art.js?v=35"></script>
+<script src="podium.js?v=35"></script>
+<script src="replay.js?v=35"></script>
+<script src="look.js?v=35"></script>
+<script src="game.js?v=35"></script>
 </body>
 </html>

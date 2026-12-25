@@ -403,7 +403,7 @@ class View {
         // It counts from about 0.04 s, so letting go a moment late doesn't add the next part.
         const glow = b.glow ||= {legs: 0, back: 0, arms: 0};
         for (const part of PARTS) glow[part] = s.phase === 'drive' && s.held[part] && s.stroke.on[part] > 0.5 ? Math.min(1, glow[part] + dt * 9) : glow[part] * Math.exp(-dt * 2);
-        const lit = (color, on, part) => { const c = inWater && on ? this.mix(color, '#fff36b', 0.4 * (1 - glow[part])) : color; return glow[part] > 0.03 ? this.mix(c, PUSHED, 0.78 * glow[part]) : c; };
+        const lit = (color, on, part) => { if (this.plain) return color; const c = inWater && on ? this.mix(color, '#fff36b', 0.4 * (1 - glow[part])) : color; return glow[part] > 0.03 ? this.mix(c, PUSHED, 0.78 * glow[part]) : c; };
         const fat = {slim: 0.84, sturdy: 1.2, big: 1.5}[b.build] || 1, strong = {thin: 0.78, strong: 1.35, huge: 1.75}[b.muscles] || 1, legs = 0.4 + 0.6 * fat;
         const legsOn = s.legs < 1, backOn = s.legs > P.JOIN && s.back < 1, armsOn = s.back > P.JOIN_ARMS && s.arms < 1;
         const arm = o => {
@@ -429,6 +429,16 @@ class View {
         if (b.style !== 'bald') this.dot(...p(head[0] + 0.05, 0, head[2] + 0.08), b.style === 'curls' ? 0.27 : 0.21, b.style === 'cap' ? b.trim : b.hair);
         this.dot(...p(head[0] - 0.08, 0, head[2] - 0.03), 0.16, flushed);
         if (b.beard === 'full' || b.beard === 'goatee') this.dot(...p(head[0] - 0.13, 0, head[2] - 0.12), b.beard === 'full' ? 0.12 : 0.08, b.hair);
+        // only in the close-up of the replay: a face that works hard
+        if (this.close) {
+            const f = (x, z, r, color) => this.dot(...p(head[0] - 0.08 + x, 0, head[2] - 0.03 + z), r, color), skin = this.mix(flushed, C.ink, 0.22), e = b.extra;
+            f(-0.09, -0.012, 0.045, flushed); f(0.055, -0.01, 0.042, skin);
+            if (e === 'sunglasses' || e === 'glasses') { this.line([p(head[0] - 0.14, 0, head[2]), p(head[0] - 0.02, 0, head[2] - 0.01)], C.ink, 0.025); f(-0.05, 0.022, 0.05, e === 'glasses' ? '#d8eef2' : C.ink); if (e === 'glasses') f(-0.055, 0.022, 0.018, C.ink); }
+            else { f(-0.05, 0.018, 0.034, C.white); f(-0.057, 0.018, 0.018, b.eye || C.ink); }
+            this.line([p(head[0] - 0.155, 0, head[2] + 0.012), p(head[0] - 0.105, 0, head[2] + 0.024)], b.hair, 0.026);
+            this.line([p(head[0] - 0.145, 0, head[2] - 0.082), p(head[0] - 0.105, 0, head[2] - 0.078)], C.ink, 0.05);
+            this.line([p(head[0] - 0.142, 0, head[2] - 0.081), p(head[0] - 0.108, 0, head[2] - 0.079)], C.white, 0.026);        // teeth
+        }
         arm(oars[1]);
         oar(oars[1]);
         if (crab && crab.animal) { const o = oars.find(o => o.stuck), [x, y] = onWater(...o.blade); this.crabAt(x, y, 0.5, true); }
@@ -453,9 +463,8 @@ class View {
     }
 }
 
-View.LANE = LANE;
 // the shape of the water; other courses change these
 Object.assign(View.prototype, {lanes: 6, middle: 3 * LANE, edge: -2.2, near: 6 * LANE + 5.5, traffic: []});
-window.RegattaView = View;
+View.LANE = LANE; View.BOAT = BOAT; window.RegattaView = View;
 window.RegattaColors = C;
 })();
