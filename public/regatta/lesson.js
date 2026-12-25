@@ -2,25 +2,25 @@
 (function() {
 const {Sculler, Crew} = Rowing, KEY = 'rowflow-lesson', $ = id => document.getElementById(id);
 const CATCH = '<kbd class="mouse">Space</kbd><kbd class="touch"><i data-thumb="catch">Right</i> thumb</kbd>', PUSH = '<kbd class="mouse">Any letter</kbd><kbd class="touch"><i data-thumb="push">Left</i> thumb</kbd>';
-const RATE = 45, MOST = 14;              // strokes a minute that count as a sprint; and after this many strokes you may always go on
+const RATE = 45, MOST = 24;              // strokes a minute that count as a sprint; and after this many strokes you may always go on
 const has = (x, part) => part in x.pressed, any = x => Object.keys(x.pressed).length > 0;
 // need: good strokes. good: was this one. hint: what the coach shouts when it wasn't. push: this one is about both buttons together
 const pushHint = x => !any(x) ? 'Now push!' : x.lost >= 0.15 ? 'First catch, then push!' : null;
 const STEPS = [
     {title: 'Welcome', words: `Your blades are in the water. Press and hold ${CATCH} to pull them through`, use: 'catch', say: 'Off you go!'},
-    {title: 'Full strokes', words: `Hold ${CATCH} for the whole pull. Let go when the hands reach the body: the rower slides forward again. Then hold for the next stroke`, use: 'catch', need: 4, say: 'Long, full strokes!',
+    {title: 'Full strokes', words: `Hold ${CATCH} for the whole pull. Let go when the hands reach the body: the rower slides forward again. Then hold for the next stroke`, use: 'catch', need: 8, say: 'Long, full strokes!',
         good: x => x.length > 0.7, hint: () => 'Hold on, all the way to the body!'},
-    {title: 'The release', words: `Now the timing. Let go of ${CATCH} at the moment the hands touch the body. Too late, and your oars get stuck`, use: 'catch', need: 3, say: 'Watch the hands!',
+    {title: 'The release', words: `Now the timing. Let go of ${CATCH} at the moment the hands touch the body. Too late, and your oars get stuck`, use: 'catch', need: 6, say: 'Watch the hands!',
         good: x => x.releaseScore > 0.6, hint: x => x.releaseError < 0 ? 'Hold on a bit longer!' : 'Let go a bit sooner!'},
-    {title: 'The catch', words: `Hold ${CATCH} again at the moment the rower is fully forward, with bent knees`, use: 'catch', need: 3, say: 'Slide forward, then catch!',
+    {title: 'The catch', words: `Hold ${CATCH} again at the moment the rower is fully forward, with bent knees`, use: 'catch', need: 6, say: 'Slide forward, then catch!',
         good: x => !x.first && x.catchScore > 0.6, hint: x => x.catchError < 0 ? 'Wait until you are forward!' : 'Catch a bit sooner!'},
-    {title: 'Full push', words: `Use both together. Hold ${CATCH}, and right after it hold ${PUSH} too. Keep both down until the hands reach the body, then let go of both`, use: 'push', push: true, need: 4, say: 'Catch, then push! Hold both!',
+    {title: 'Full push', words: `Use both together. Hold ${CATCH}, and right after it hold ${PUSH} too. Keep both down until the hands reach the body, then let go of both`, use: 'push', push: true, need: 8, say: 'Catch, then push! Hold both!',
         good: x => has(x, 'legs') && has(x, 'arms') && x.lost < 0.15, hint: x => pushHint(x) || (has(x, 'legs') ? 'Keep both down, to the end!' : 'Push sooner, right after the catch!')},
-    {title: 'Only legs', words: `Again hold ${CATCH} and then ${PUSH}. When the legs are straight, let go of ${PUSH} but keep ${CATCH} down. That saves your back and arms`, use: 'push', push: true, need: 4, say: 'Push with the legs only!',
+    {title: 'Only legs', words: `Again hold ${CATCH} and then ${PUSH}. When the legs are straight, let go of ${PUSH} but keep ${CATCH} down. That saves your back and arms`, use: 'push', push: true, need: 8, say: 'Push with the legs only!',
         good: x => has(x, 'legs') && !has(x, 'arms') && x.lost < 0.15, hint: x => pushHint(x) || (has(x, 'arms') ? 'Only the legs! Stop pushing sooner!' : 'Push sooner, right after the catch!')},
-    {title: 'Catch your breath', words: 'Pushing makes you tired. Row on without it, and see the bars of legs, back and arms fill up', use: 'catch', need: 4, say: 'Easy! Long and relaxed!',
+    {title: 'Catch your breath', words: 'Pushing makes you tired. Row on without it, and see the bars of legs, back and arms fill up', use: 'catch', need: 6, say: 'Easy! Long and relaxed!',
         good: x => !any(x), hint: () => 'No pushing now!'},
-    {title: 'Sprint', words: `Hold ${CATCH} a bit <b>before</b> you are fully forward, and ${PUSH} right after it. Get above ${RATE} strokes a minute`, use: 'push', push: true, need: 4, say: 'Sprint! Short and fast!', live: s => `Rate ${Math.round(s.rate || 0)}`,
+    {title: 'Sprint', words: `Hold ${CATCH} a bit <b>before</b> you are fully forward, and ${PUSH} right after it. Get above ${RATE} strokes a minute`, use: 'push', push: true, need: 6, say: 'Sprint! Short and fast!', live: s => `Rate ${Math.round(s.rate || 0)}`,
         good: x => any(x) && x.rate >= RATE, hint: x => pushHint(x) || 'Catch earlier! Shorter!'},
     {title: 'Power ten', words: 'Ten strokes as hard as you can: that is how crews overtake. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the yellow button</span>', use: '', last: true, say: 'Power ten! Press the button!', live: s => s.ten ? `${s.ten} to go` : ''}
 ];
@@ -118,6 +118,7 @@ function update(dt, s) {
         const x = s.strokes[strokes++], ok = step.good(x);
         if (any(x) || !step.push) tries++; else idle++;        // without a push you never get past an exercise with pushing
         if (ok) count++;
+        if (tries > 1 && !$('swap').hidden) { $('swap').hidden = true; room(); }       // you know your thumbs by now
         pips();
         if (count >= step.need || tries >= MOST) {
             say(count >= step.need ? 'Great! Next one!' : 'Good enough, on we go!'); $('lesson').className = 'done'; pause = 1.4;
