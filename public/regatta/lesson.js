@@ -10,7 +10,7 @@ const STEPS = [
     {title: 'Welcome', words: `Your blades are in the water. Press and hold ${CATCH} to pull them through`, use: 'catch', say: 'Off you go!'},
     {title: 'Full strokes', words: `Hold ${CATCH} for the whole pull. Let go when the hands reach the body: the rower slides forward again. Then hold for the next stroke`, use: 'catch', need: 4, say: 'Long, full strokes!',
         good: x => x.length > 0.7, hint: () => 'Hold on, all the way to the body!'},
-    {title: 'The release', words: `Now the timing. Let go of ${CATCH} at the moment the hands touch the body. Too late, and the blades slow you down`, use: 'catch', need: 3, say: 'Watch the hands!',
+    {title: 'The release', words: `Now the timing. Let go of ${CATCH} at the moment the hands touch the body. Too late, and your oars get stuck`, use: 'catch', need: 3, say: 'Watch the hands!',
         good: x => x.releaseScore > 0.6, hint: x => x.releaseError < 0 ? 'Hold on a bit longer!' : 'Let go a bit sooner!'},
     {title: 'The catch', words: `Hold ${CATCH} again at the moment the rower is fully forward, with bent knees`, use: 'catch', need: 3, say: 'Slide forward, then catch!',
         good: x => !x.first && x.catchScore > 0.6, hint: x => x.catchError < 0 ? 'Wait until you are forward!' : 'Catch a bit sooner!'},
@@ -26,10 +26,12 @@ const STEPS = [
 ];
 // what the card explains when you push without the blades in the water
 const EARLY = `You pushed before the catch. With the blades out of the water there is nothing to push against. First hold ${CATCH}, then hold ${PUSH} as well`;
+// without crabs in the water and in calm weather there is only one way to get stuck: holding on after the end of the stroke
+const CRAB = `Your oar got stuck: that is called a crab. You held on too long. Tap ${PUSH} fast to free it. Next time, let go of ${CATCH} just before the end of the stroke`;
 const TEN = [`This is your power ten. For ten strokes pushing hardly tires you, so hold ${PUSH} in every stroke, right after the catch`,
     'That was your power ten. In a race you earn one when you pass a 250 m sign in good flow. Now row on to the bridge'];
 const PRAISE = ['Yes!', 'Nice one!', 'That’s it!', 'Beautiful!', 'Good stroke!'];
-let on = false, at = 0, count = 0, tries = 0, strokes = 0, pause = 0, ended = 0, nextTrainer = 0, hooks = null, wasLive = '', told = '', pushed = false;
+let on = false, at = 0, count = 0, tries = 0, strokes = 0, pause = 0, ended = 0, nextTrainer = 0, hooks = null, wasLive = '', told = '', pushed = false, crab = 0;       // crab: strokes that the explanation of a crab still stays
 
 const done = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } };
 const finished = () => { try { localStorage.setItem(KEY, 'done'); } catch (e) { /* only for this visit */ } };
@@ -57,12 +59,12 @@ function room() { if (hooks) hooks.view.card = matchMedia('(max-height:500px) an
 addEventListener('resize', room);
 function pips() { [...$('lesson-pips').children].forEach((p, i) => p.classList.toggle('on', i < count)); }
 function begin(h) {
-    hooks = h; on = true; at = count = tries = strokes = pause = ended = 0; nextTrainer = 95;
+    hooks = h; on = true; at = count = tries = strokes = pause = ended = crab = 0; nextTrainer = 95;
     document.body.dataset.lesson = true; $('lesson').hidden = false; card();
 }
 function end() { on = false; delete document.body.dataset.lesson; document.body.dataset.tip = ''; $('lesson').hidden = true; }
 function goOn(s) {
-    at++; count = tries = 0; strokes = s.strokes.length; card();
+    at++; count = tries = crab = 0; strokes = s.strokes.length; card();
     say(STEPS[at].say, 3);
     if (STEPS[at].last) {
         s.tenReady = true;
@@ -96,12 +98,21 @@ function update(dt, s) {
     }
     const step = STEPS[at];
     if (step.live) { const t = step.live(s); if (t !== wasLive) $('lesson-live').textContent = wasLive = t; }
+    if (s.phase === 'crab') {
+        if (strokes >= s.strokes.length && crab) return;        // still stuck
+        if (pause > 0) { pause = 0; goOn(s); }
+        strokes = s.strokes.length; tries++; crab = 3;          // the stroke that got stuck is never a good one
+        tell(CRAB, true); document.body.dataset.tip = 'push'; say('Let go before the end!', 3.5);
+        return;
+    }
+    if (crab && document.body.dataset.tip !== STEPS[at].use) document.body.dataset.tip = STEPS[at].use;       // free again
+    if (crab && step.last && s.strokes.length > strokes) { strokes = s.strokes.length; if (!--crab) tell(step.words); }
     // Push goes down while the blades are still in the air: say so right away
     const early = s.pushing && !pushed && s.phase === 'recovery'; pushed = s.pushing;
-    if (step.push && early && pause <= 0) { tell(EARLY, true); say('First catch, then push!'); }
+    if (step.push && early && pause <= 0 && !crab) { tell(EARLY, true); say('First catch, then push!'); }
     if (pause > 0) { if ((pause -= dt) <= 0) goOn(s); return; }
     if (at === 0) { if (s.phase === 'drive') goOn(s); return; }
-    if (step.last) { if (s.tens) tell(TEN[s.ten ? 0 : 1]); return; }       // what it is, while you do it
+    if (step.last) { if (s.tens && !crab) tell(TEN[s.ten ? 0 : 1]); return; }       // what it is, while you do it
     while (strokes < s.strokes.length) {
         const x = s.strokes[strokes++], ok = step.good(x);
         tries++; if (ok) count++;
@@ -110,7 +121,8 @@ function update(dt, s) {
             say(count >= step.need ? 'Great! Next one!' : 'Good enough, on we go!'); $('lesson').className = 'done'; pause = 1.4;
             return;
         }
-        if (step.push) tell(any(x) && x.lost >= 0.15 ? EARLY : step.words, any(x) && x.lost >= 0.15);
+        if (crab && !--crab) tell(step.words);
+        if (step.push && !crab) tell(any(x) && x.lost >= 0.15 ? EARLY : step.words, any(x) && x.lost >= 0.15);
         if (ok) say(PRAISE[(count + at) % PRAISE.length], 1.2); else if (tries > 1 || at > 2) say(step.hint(x), 1.9);
     }
 }
