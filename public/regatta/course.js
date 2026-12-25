@@ -21,8 +21,8 @@ const WIND = {
 const angleOf = (from, random) => from === 'any' ? random() * 360 : Number(from);
 // per 500 m (on the signs) in every lane
 const CRABS = {none: {name: 'None', count: 0}, few: {name: 'A few', count: 3}, many: {name: 'Many', count: 6}};
-// m of water per metre on a sign. 1 = real distances, so a race takes as long as a real one. Smaller moves all signs closer together.
-const SCALE = 1;
+// m of water per metre on a sign. 1 = real distances. Smaller moves all signs closer together, so a race is shorter than its name.
+const SCALE = 0.8;
 // Where you race. lanes; metres: what each distance really is there; marks: places with an intermediate time and
 // openings where pleasure boats cross, both as part of the course; stations: the names of the lanes.
 const COURSES = {

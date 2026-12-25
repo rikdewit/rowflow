@@ -225,8 +225,8 @@ The game opened with two choices: Quick race, or Story mode (the shed with train
 
 ### Length of the course (`SCALE` in `course.js`)
 
-The distances are real again: `SCALE` in `course.js` is 1, so 500 m takes about 1:49 and 2000 m about 7.5 minutes for a decent rower.
-For a while a metre on a sign was 0.4 and later 0.48 m of water (a full race in 3 to 3.5 minutes). Everything still follows `SCALE`, so one number
+A metre on a sign is 0.8 m of water (`SCALE` in `course.js`), so races are 20% shorter than their name: 500 m takes about 1:24, 1000 m 2:50 and 2000 m 5:50 for a decent rower.
+Pace per 500 m is in metres of the signs. Crabs and power tens keep their number per race. Before this it was 1 for a while (real distances), and earlier 0.4 and 0.48. Everything still follows `SCALE`, so one number
 brings that back; only `GREEN` in `scenery.js` then has to move clear of the bridge. Times in older sections and tables below belong to those shorter courses.
 
 ### Speed
@@ -388,4 +388,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=31` behind every file and "Version 31" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=32` behind every file and "Version 32" at the bottom of the main menu.
