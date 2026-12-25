@@ -21,17 +21,18 @@ const STEPS = [
     {title: 'Catch your breath', words: 'Pushing makes you tired. Row on without it, and see the bars of legs, back and arms fill up', use: 'catch', need: 4, say: 'Easy! Long and relaxed!',
         good: x => !any(x), hint: () => 'No pushing now!'},
     {title: 'Sprint', words: `Hold ${CATCH} a bit <b>before</b> you are fully forward, and ${PUSH} right after it. Get above ${RATE} strokes a minute`, use: 'push', push: true, need: 4, say: 'Sprint! Short and fast!', live: s => `Rate ${Math.round(s.rate || 0)}`,
-        good: x => x.rate >= RATE, hint: x => pushHint(x) || 'Catch earlier! Shorter!'},
+        good: x => any(x) && x.rate >= RATE, hint: x => pushHint(x) || 'Catch earlier! Shorter!'},
     {title: 'Power ten', words: 'Ten strokes as hard as you can: that is how crews overtake. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the yellow button</span>', use: '', last: true, say: 'Power ten! Press the button!', live: s => s.ten ? `${s.ten} to go` : ''}
 ];
 // what the card explains when you push without the blades in the water
 const EARLY = `You pushed before the catch. With the blades out of the water there is nothing to push against. First hold ${CATCH}, then hold ${PUSH} as well`;
+const NO_PUSH = `You are not pushing yet. Keep ${CATCH} down, and hold ${PUSH} at the same time. You go on when you have used both`;
 // without crabs in the water and in calm weather there is only one way to get stuck: holding on after the end of the stroke
 const CRAB = `Your oar got stuck: that is called a crab. You held on too long. Tap ${PUSH} fast to free it. Next time, let go of ${CATCH} just before the end of the stroke`;
 const TEN = [`This is your power ten. For ten strokes pushing hardly tires you, so hold ${PUSH} in every stroke, right after the catch`,
     'That was your power ten. In a race you earn one when you pass a 250 m sign in good flow. Now row on to the bridge'];
 const PRAISE = ['Yes!', 'Nice one!', 'That’s it!', 'Beautiful!', 'Good stroke!'];
-let on = false, at = 0, count = 0, tries = 0, strokes = 0, pause = 0, ended = 0, nextTrainer = 0, hooks = null, wasLive = '', told = '', pushed = false, crab = 0;       // crab: strokes that the explanation of a crab still stays
+let on = false, at = 0, count = 0, tries = 0, strokes = 0, pause = 0, ended = 0, nextTrainer = 0, hooks = null, wasLive = '', told = '', pushed = false, idle = 0, crab = 0;       // crab: strokes that the explanation of a crab still stays
 
 const done = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } };
 const finished = () => { try { localStorage.setItem(KEY, 'done'); } catch (e) { /* only for this visit */ } };
@@ -64,7 +65,7 @@ function begin(h) {
 }
 function end() { on = false; delete document.body.dataset.lesson; document.body.dataset.tip = ''; $('lesson').hidden = true; }
 function goOn(s) {
-    at++; count = tries = crab = 0; strokes = s.strokes.length; card();
+    at++; count = tries = idle = crab = 0; strokes = s.strokes.length; card();
     say(STEPS[at].say, 3);
     if (STEPS[at].last) {
         s.tenReady = true;
@@ -101,7 +102,7 @@ function update(dt, s) {
     if (s.phase === 'crab') {
         if (strokes >= s.strokes.length && crab) return;        // still stuck
         if (pause > 0) { pause = 0; goOn(s); }
-        strokes = s.strokes.length; tries++; crab = 3;          // the stroke that got stuck is never a good one
+        strokes = s.strokes.length; if (!step.push) tries++; crab = 3;          // the stroke that got stuck is never a good one
         tell(CRAB, true); document.body.dataset.tip = 'push'; say('Let go before the end!', 3.5);
         return;
     }
@@ -115,14 +116,17 @@ function update(dt, s) {
     if (step.last) { if (s.tens && !crab) tell(TEN[s.ten ? 0 : 1]); return; }       // what it is, while you do it
     while (strokes < s.strokes.length) {
         const x = s.strokes[strokes++], ok = step.good(x);
-        tries++; if (ok) count++;
+        if (any(x) || !step.push) tries++; else idle++;        // without a push you never get past an exercise with pushing
+        if (ok) count++;
         pips();
         if (count >= step.need || tries >= MOST) {
             say(count >= step.need ? 'Great! Next one!' : 'Good enough, on we go!'); $('lesson').className = 'done'; pause = 1.4;
             return;
         }
         if (crab && !--crab) tell(step.words);
-        if (step.push && !crab) tell(any(x) && x.lost >= 0.15 ? EARLY : step.words, any(x) && x.lost >= 0.15);
+        if (any(x)) idle = 0;
+        const wrong = any(x) ? x.lost >= 0.15 && EARLY : idle > 1 && NO_PUSH;          // the first stroke you may still be reading
+        if (step.push && !crab) tell(wrong || step.words, !!wrong);
         if (ok) say(PRAISE[(count + at) % PRAISE.length], 1.2); else if (tries > 1 || at > 2) say(step.hint(x), 1.9);
     }
 }

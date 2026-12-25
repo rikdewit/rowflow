@@ -336,7 +336,7 @@ Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-cour
 Whoever opens the game for the first time starts here, and goes to the main menu afterwards. "First time" means: no lesson done or skipped (`rowflow-lesson`), and no race settings, tips, name or look saved. A room link goes to the room. It is always there under Learn to row and How to row.
 
 - No rivals, lights, launch, gull, crabs or wind. You go when you want.
-- Exercises (`STEPS`): row away, full strokes (4), the release (3 good strokes), the catch (3), full push with both buttons (4), only legs (4), rest without pushing (4), sprint above 45 a minute (4), a power ten to the last bridge. The card says what a power ten is while you row it, and explains it when you push before the catch. After a crab it explains that you have to let go before the end of the stroke; that stays for the next three strokes. After 14 strokes you always go on. The rest comes before the sprint on purpose: it brings the rate down again and shows that the bars fill up.
+- Exercises (`STEPS`): row away, full strokes (4), the release (3 good strokes), the catch (3), full push with both buttons (4), only legs (4), rest without pushing (4), sprint above 45 a minute (4), a power ten to the last bridge. The card says what a power ten is while you row it, and explains it when you push before the catch. After a crab it explains that you have to let go before the end of the stroke; that stays for the next three strokes. After 14 strokes you go on anyway, but in the exercises with pushing only strokes with a push count for that: without the button you don't get past them. The rest comes before the sprint on purpose: it brings the rate down again and shows that the bars fill up.
 - The coach on the cycle path shouts what to change, in a balloon, with the same voice as in a race.
 - Club members row home the other way. They are normal rowers that are drawn in a mirror (`mirror` in `theta.js`).
 - No names on the water: anybody has to understand it, also who doesn't know the club. Its colours are yellow and a little brown.
@@ -421,4 +421,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=41` behind every file and "Version 41" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=42` behind every file and "Version 42" at the bottom of the main menu.
