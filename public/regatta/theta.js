@@ -5,7 +5,7 @@ const C = RegattaColors, {LANE} = RegattaView, {clamp, smooth} = Rowing;
 const chance = n => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5) % 1;
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 const FAR = -10, NEAR = 9.8, WHITE = 64, CLUB = [-34, 8], RAFT = [-31, 5], TRUCK = 13;      // m
-const LEAVES = ['#c8742a', '#d99a2b', '#b4502a', '#94893a', '#e0b33c', '#7f8440', '#a8622c'], TEAL = '#23827f', WOOD = '#6e5d4d', WOOD_DARK = '#4c4036', BLACK = '#1b1d20', YELLOW = '#f5cf12';
+const LEAVES = ['#c8742a', '#d99a2b', '#b4502a', '#94893a', '#e0b33c', '#7f8440', '#a8622c'], TEAL = '#23827f', WOOD = '#6e5d4d', WOOD_DARK = '#4c4036', BROWN = '#5b3a22', YELLOW = '#f5cf12';
 const GRASS = '#8d9f4a', DECK = '#b39a78';
 
 class ThetaView extends RegattaView {
@@ -143,34 +143,32 @@ class ThetaView extends RegattaView {
             for (const d of [0.9, 2, 3]) this.person(x + d, y + 0.02, 0.55, x * 3 + d);
             for (const d of [0, 1.8, 3.6]) this.line([[x + d, y, 0.5], [x + d, y, 2.8]], WOOD_DARK, 0.14);
         }
-        this.sign(x1 - 15, y + 0.03, h + 0.75, 1.5, 'E.S.R. THÊTA', BLACK, YELLOW, 5.6);
-        this.pennant(x1 + 1, y + 0.6, 0, 6.4, YELLOW); this.pennant(x1 + 1, y + 0.6, 0, 5.6, BLACK);
+        this.pennant(x1 + 1, y + 0.6, 0, 6.4, YELLOW); this.pennant(x1 + 1, y + 0.6, 0, 5.6, BROWN);
     }
     // the black boat truck, loaded with white boats and boats in yellow covers
     truck(x) {
         const y = -17.4, w = 2.2;
         for (const d of [1.6, 9.8, 11]) this.dot(x + 14 - d, y + 0.05, 0.5, 0.5, '#111');
-        this.box(x, x + 11, y - w, y, 0.5, 1.5, BLACK, '#0c0d0f', '#3a3d42');
+        this.box(x, x + 11, y - w, y, 0.5, 1.5, BROWN, '#432a18', '#7a5233');
         this.line([[x + 0.2, y, 0.7], [x + 10.8, y, 0.7]], YELLOW, 0.12);
-        this.sign(x + 5.4, y + 0.02, 1.1, 0.95, 'THÊTA', BLACK, YELLOW, 3.4);
         for (const d of [0.8, 5.4, 10.4]) this.line([[x + d, y - 1, 1.4], [x + d, y - 1, 4.6]], '#6d747a', 0.18);
         for (let k = 0; k < 4; k++) {
             const z = 1.95 + k * 0.78;
-            for (const d of [0.8, 5.4, 10.4]) this.line([[x + d, y - w, z - 0.25], [x + d, y, z - 0.25]], BLACK, 0.1);
+            for (const d of [0.8, 5.4, 10.4]) this.line([[x + d, y - w, z - 0.25], [x + d, y, z - 0.25]], BROWN, 0.1);
             for (const [s, off] of [[-w + 0.4, 0.7], [-0.4, 0]]) { const c = (k + (s < -1 ? 1 : 0)) % 2 ? YELLOW : C.white; this.hull(x - 1.8 + off, x + 13.2 + off, y + s, z, c); }
         }
-        this.box(x + 11.2, x + 14, y - w, y, 0.5, 3.1, BLACK, '#0c0d0f', '#2c2f33');
+        this.box(x + 11.2, x + 14, y - w, y, 0.5, 3.1, BROWN, '#432a18', '#7a5233');
         this.poly([[x + 12, y, 1.8], [x + 13.7, y, 1.8], [x + 13.7, y, 2.8], [x + 12, y, 2.8]], '#9fd3e6');
         this.poly([[x + 11.4, y, 0.8], [x + 11.9, y, 0.8], [x + 11.9, y, 2.9], [x + 11.4, y, 2.9]], YELLOW);
     }
     hull(x0, x1, y, z, color) {
         const d = x1 - x0, shape = [[0, 0.18], [0.1, 0.02], [0.3, -0.16], [0.7, -0.16], [0.9, 0.02], [1, 0.18]];
         this.poly([...shape.map(([k, h]) => [x0 + k * d, y, z + h]), [x1, y, z + 0.24], [x0, y, z + 0.24]], color, 'rgba(18,48,58,.35)');
-        if (color === YELLOW) for (const k of [0.2, 0.4, 0.6, 0.8]) this.line([[x0 + k * d, y, z - 0.15], [x0 + k * d, y, z + 0.22]], BLACK, 0.07);
+        if (color === YELLOW) for (const k of [0.2, 0.4, 0.6, 0.8]) this.line([[x0 + k * d, y, z - 0.15], [x0 + k * d, y, z + 0.22]], BROWN, 0.07);
     }
     // somebody of the club, now and then with a drink
     member(x, y, z, seed, sits = false) {
-        const r = chance(seed), r2 = chance(seed * 1.9 + 4), coat = r < 0.34 ? YELLOW : r < 0.6 ? BLACK : pick([C.white, '#c0392b', '#2b5fa8', '#7a8c5a', '#d98a3c'], r2), skin = pick(C.skin, r2);
+        const r = chance(seed), r2 = chance(seed * 1.9 + 4), coat = r < 0.45 ? YELLOW : r < 0.6 ? BROWN : pick([C.white, '#c0392b', '#2b5fa8', '#7a8c5a', '#d98a3c'], r2), skin = pick(C.skin, r2);
         const lift = !this.still && r2 > 0.55 ? 0.14 * Math.max(0, Math.sin(this.now * 1.3 + seed)) : 0, h = sits ? -0.35 : 0;
         if (!sits) this.line([[x, y, z + 0.1], [x, y, z + 0.55]], '#33404d', 0.32);
         this.line([[x, y, z + 0.65 + h], [x, y, z + 1.05 + h]], coat, 0.5);
@@ -313,7 +311,6 @@ class ThetaView extends RegattaView {
         this.box(x0 - 2, x0 + 2, FAR - 4, b + 6, z - 0.45, z, '#8f8c83', '#77746c', '#a39f94');
         for (const [y, s] of [[-0.5, 31], [1, 77], [2.1, 9], [6.4, 50]]) this.member(x0 - 0.6, y, z, s);
         rail(x0 - 1.9);
-        this.sign(x0 - 2.1, 3.9, z - 0.15, 1, 'GELDROP', '#1f5fae', C.white, 3.6);
     }
     birds() {
         // leaves come down all the time

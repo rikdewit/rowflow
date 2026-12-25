@@ -261,6 +261,6 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 [data-lesson] .numbers>:is(:nth-child(1),:nth-child(2),:nth-child(4),:nth-child(6)){display:none}
 @media(pointer:coarse){#lesson #swap:not([hidden]){display:inline-block}#lesson{bottom:calc(var(--foot,0px) + 46px);padding:7px 12px 9px}#lesson-title{font-size:22px}#lesson-words{font-size:17px;line-height:1.25}#lesson-top{font-size:15px}#lesson button{margin-top:6px;min-height:40px}}
 @media(pointer:coarse) and (orientation:portrait){#lesson[data-use=""]{bottom:calc(var(--foot,0px) + 112px)}}      /* above the button of the power ten */
-#lesson.going #lesson-words{display:none}
+#lesson-words.wrong{color:#b3261a}#lesson.done #lesson-words{color:#fff}
 @media(max-height:620px) and (orientation:portrait){#lesson[data-use=""] #lesson-top{display:none}}
 @media(max-height:500px) and (min-width:560px){#lesson{bottom:auto;top:10px;left:12px;transform:none;width:232px}#lesson-title{font-size:20px}#lesson-words{font-size:16px}}
