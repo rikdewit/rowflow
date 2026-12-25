@@ -6,7 +6,7 @@
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="regatta.css?v=33">
+<link rel="stylesheet" href="regatta.css?v=34">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -52,7 +52,7 @@
       <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="face">Face</button><button type="button" data-look-tab="body">Body</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
       <div id="look-choices"></div>
       <button type="button" class="go" data-back>Done</button>
-      <p id="version">Version 33</p>
+      <p id="version">Version 34</p>
     </section>
 
     <section class="card friends">
@@ -125,8 +125,6 @@
       <p><b>Power ten.</b> Pass a distance marker with more than 60% flow (the line in the Flow bar) and you earn a power ten: ten strokes in which a push costs no extra energy. You can earn one every 250 m. Start it with <kbd class="mouse">Enter</kbd><span class="touch">the button between your thumbs</span> before the next marker, and push hard on every stroke. The others can do it too: you see their strokes counting down above the boat.</p>
       <p><b>Read your bars.</b> The yellow piece shows what this stroke does to your legs, back, arms and flow. Arrow down: the yellow part is what you are losing. Arrow up: it is what you have gained. It starts again at every catch.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
-      <p><b>Swans</b> swim in your lane. They make way for the boat, but not for your blades: when they lift their wings, your next catch would land among them. Hold the catch a moment and glide through. Disturb them and one comes after you. Row harder than you did, or it bites, and that costs you speed and flow. A power ten is a good way out.</p>
-      <p><b>A plane</b> from Schiphol comes over the Bosbaan now and then. It is so loud that you have to row by eye. A few seconds later its gust rolls over the lanes: the dark band of ripples. Catch and release cleanly while it is over you and it carries you. A sloppy stroke costs flow, and a really bad one can cost you the oar.</p>
       <p><b>The white bird</b> picks a boat every now and then and drops something on it. When it is yours, your screen is covered for a few seconds: row by feel. The further in front you are, the more it likes you.</p>
       <p><b>Your coach</b> cycles along with a megaphone. You hear shouting when you pass somebody or lose a place, and on every stroke of a power ten. The other coaches shout for their own rower, further away.</p>
       <p><b>Racing friends:</b> everybody gets the same wind, crabs and green light. Start too early and you wait 2 seconds. If your phone loses its connection for a moment, just row on.</p>
@@ -139,6 +137,13 @@
     <section class="order" aria-label="Finish order">
       <ol id="order"></ol>
       <button id="full" type="button">Race report <kbd class="mouse">Enter</kbd></button>
+    </section>
+
+    <!-- medals for the first three; the whole report comes after it -->
+    <section class="podium" aria-labelledby="podium-title">
+      <div id="podium-scene"></div>
+      <h2 id="podium-title"></h2>
+      <button id="to-report" class="go" type="button">Race report <kbd class="mouse">Enter</kbd></button>
     </section>
 
     <section class="card result">
@@ -169,16 +174,17 @@
     </div>
   </div>
 </main>
-<script src="sim.js?v=33"></script>
-<script src="setup.js?v=33"></script>
-<script src="course.js?v=33"></script>
-<script src="view.js?v=33"></script>
-<script src="scenery.js?v=33"></script>
-<script src="henley.js?v=33"></script>
-<script src="sound.js?v=33"></script>
-<script src="friends.js?v=33"></script>
-<script src="art.js?v=33"></script>
-<script src="look.js?v=33"></script>
-<script src="game.js?v=33"></script>
+<script src="sim.js?v=34"></script>
+<script src="setup.js?v=34"></script>
+<script src="course.js?v=34"></script>
+<script src="view.js?v=34"></script>
+<script src="scenery.js?v=34"></script>
+<script src="henley.js?v=34"></script>
+<script src="sound.js?v=34"></script>
+<script src="friends.js?v=34"></script>
+<script src="art.js?v=34"></script>
+<script src="podium.js?v=34"></script>
+<script src="look.js?v=34"></script>
+<script src="game.js?v=34"></script>
 </body>
 </html>

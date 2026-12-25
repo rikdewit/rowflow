@@ -57,7 +57,7 @@ class Line {
 
 // ---- a boat of this phone: writes down what the rower does ----
 class Log {
-    constructor(s) { this.s = s; this.phase = s.phase; this.pushing = false; this.tens = 0; this.swan = null; this.family = null; this.events = []; this.trace = []; this.last = null; }
+    constructor(s) { this.s = s; this.phase = s.phase; this.pushing = false; this.tens = 0; this.events = []; this.trace = []; this.last = null; }
     // after every step of the race
     note() {
         const s = this.s, t = s.time, add = (...e) => this.events.push([Number(t.toFixed(3)), ...e]);
@@ -70,9 +70,6 @@ class Log {
         }
         if (s.pushing !== this.pushing) add((this.pushing = s.pushing) ? 'p' : 'u');
         if (s.tens !== this.tens) { this.tens = s.tens; add('t'); }
-        // a swan comes after you, bites (n) or gives up (l)
-        const c = s.chase, swan = !c ? null : c.over || 'w';
-        if (swan !== this.swan || c && c.family !== this.family) { if (swan) add(swan === 'bit' ? 'n' : swan === 'lost' ? 'l' : 'w'); this.swan = swan; this.family = c ? c.family : null; }
         const old = this.trace[this.trace.length - 1];
         if (!old || t - old[0] > 0.1) { this.trace.push([t, s.distance]); if (this.trace.length > 20) this.trace.shift(); }
         if (this.events.length > 80) this.events.shift();
@@ -115,25 +112,17 @@ class Echo {
             const crab = this.animals.find(a => !a.hit && Math.abs(a.x - s.bladeAt) < 3);
             if (crab) { crab.hit = true; crab.by = s.lane; }
             s.catchCrab(x === 1 ? 1 : -1);
-        } else if (what === 'w') {
-            const near = s.families.filter(f => !f.angry && Math.abs(f.x - s.distance) < 25).sort((a, b) => Math.abs(a.x - s.bladeAt) - Math.abs(b.x - s.bladeAt))[0];
-            if (near) s.anger(near);
-        } else if (what === 'n') s.nip();
-        else if (what === 'l') s.shake();
-        else if (what === 'o') this.free();
+        } else if (what === 'o') this.free();
     }
     free() { const s = this.s; if (s.phase === 'crab') { s.crab = null; s.phase = 'recovery'; s.phaseTime = 0; } }
     step(dt) {
         const s = this.s, now = s.time - this.wait;
         this.animals = s.animals;
-        s.remote = true;
         while (this.events.length && this.events[0][0] <= now) { const e = this.events.shift(); if (e[0] > now - 3) this.act(e); }
         // crabs of either kind only come from the other phone
         s.animals = [];
         s.random = () => 1;
-        s.remote = true;
         s.step(dt);
-        s.remote = false;
         if (s.phase === 'crab') s.crab.freed = Math.min(s.crab.freed, 0.9);
         s.animals = this.animals;
         s.finishTime = this.finish !== null && s.time >= this.finish ? this.finish : null;

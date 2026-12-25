@@ -44,8 +44,8 @@ function hiss({f, to = f, q = 0.8, kind = 'bandpass', wait = 0, attack = 0.005, 
     n.start(at, Math.random() * 1.5); n.stop(at + length + 0.05);
 }
 // a sound that goes on; you turn its loudness and pitch
-function loop(kind, f, q, out = sfx) {
-    const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = gainNode(0, out);
+function loop(kind, f, q) {
+    const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = gainNode(0, sfx);
     n.buffer = white; n.loop = true; b.type = kind; b.frequency.value = f; b.Q.value = q;
     n.connect(b); b.connect(g); n.start(0, Math.random());
     return {set(loud, freq, soft = 0.04) {
@@ -94,7 +94,7 @@ function wake() {
         room.buffer = echo;
         hall = gainNode(1, music); room.connect(gainNode(0.22, music)); hall.connect(room);
         loops = {hull: loop('bandpass', 400, 0.5), push: loop('lowpass', 300, 0.7), seat: loop('bandpass', 300, 5), drag: loop('bandpass', 700, 1.2),
-            skim: loop('highpass', 2500, 0.5), wind: loop('bandpass', 380, 0.9), crowd: loop('bandpass', 850, 0.8), launch: motor(48), jet: loop('lowpass', 300, 0.6, limit), whine: loop('bandpass', 1900, 7, limit)};
+            skim: loop('highpass', 2500, 0.5), wind: loop('bandpass', 380, 0.9), crowd: loop('bandpass', 850, 0.8), launch: motor(48)};
     }
     if (ctx.state !== 'running') {
         ctx.resume().catch(() => {});
@@ -193,20 +193,6 @@ function splash(loud, pan = 0) {
     tone({f: 210, to: 60, attack: 0.002, length: 0.16, loud: 0.6 * loud, pan});
     hiss({f: 1100, to: 350, q: 0.8, attack: 0.002, length: 0.28, loud: 0.7 * loud, pan});
     for (let i = 0; i < 6; i++) hiss({f: rnd(500, 1500), to: 300, q: 4, attack: 0.004, length: 0.07, loud: 0.3 * loud, pan, wait: rnd(0.08, 0.5)});
-}
-// an angry swan: a hoarse hiss and a snort; the wings beat while it runs
-const swanHiss = (loud, pan = 0) => { hiss({f: 3200, to: 2100, q: 1.1, attack: 0.05, length: 0.6, loud: 0.4 * loud, pan}); for (const wait of [0.35, 0.62]) { tone({f: 420, to: 300, wait, length: 0.2, loud: 0.3 * loud, type: 'sawtooth', pan}); tone({f: 655, to: 480, wait, length: 0.16, loud: 0.16 * loud, type: 'square', pan}); } };
-const wingBeat = (loud, pan = 0) => hiss({f: 420, to: 190, q: 1.2, attack: 0.02, length: 0.13, loud: 0.5 * loud, pan});
-// the plane drowns out everything else, your own stroke too. since: s, 0 is overhead
-let drowned = 0;
-function planeSound(plane) {
-    const t = plane && plane.age !== null ? plane.since : null, roar = t === null ? 0 : t < 0 ? Math.pow(smooth((t + 5) / 5), 1.7) : Math.exp(-t / 1.9), loud = on.sound ? 1 : 0;
-    if (roar < 0.01 && drowned < 0.01) return;
-    drowned = roar;
-    loops.jet.set(0.9 * roar * loud * rnd(0.85, 1.1), t < 0 ? 380 + 750 * roar : 260 + 700 * roar, 0.08);
-    loops.whine.set(0.16 * roar * roar * loud, t < 0 ? 2300 : 1500, 0.12);
-    const left = 1 - 0.8 * loud * clamp(roar * 1.3, 0, 1);
-    sfx.gain.setTargetAtTime(on.sound ? LOUD.sound * left : 0, ctx.currentTime, 0.08); music.gain.setTargetAtTime(on.music ? LOUD.music * left : 0, ctx.currentTime, 0.08);
 }
 function cheer(loud) {
     hiss({f: 1000, to: 1300, q: 1.2, attack: 0.4, length: 2.4, loud: 0.16 * loud});
@@ -343,6 +329,50 @@ function sixteenth(step, wait) {
     for (let i = 0, from = 0; i < melody.length; from += melody[i + 1] * 2, i += 2)
         if (from === k && melody[i]) lead(melody[i], wait, melody[i + 1] * 2 * STEP, 0.075);
 }
+// ---- music of the podium: a fanfare, then a march. Four bars in, the winner steps up on the third ----
+const PROUD = 60 / 126 / 4;            // s, a sixteenth: a bar takes 1.9 s
+// each bar: chord, then note, length in sixteenths
+const FANFARE = [['D', 69, 3, 69, 1, 69, 4, 74, 8], ['G', 74, 3, 74, 1, 74, 4, 79, 8], ['D', 81, 6, 79, 2, 78, 4, 81, 4], ['A', 76, 3, 76, 1, 81, 12]];
+const MARCH = [['D', 78, 4, 76, 2, 78, 2, 81, 8], ['G', 83, 6, 81, 2, 79, 8], ['A', 81, 4, 79, 2, 81, 2, 76, 8], ['D', 78, 6, 76, 2, 74, 8],
+    ['Bm', 78, 4, 79, 2, 81, 2, 83, 8], ['G', 86, 6, 83, 2, 79, 4, 83, 4], ['A', 81, 3, 81, 1, 81, 4, 85, 8], ['D', 86, 12, 0, 4]];
+function brass(n, wait, length, loud, pan = 0) {
+    const at = ctx.currentTime + wait, b = ctx.createBiquadFilter(), g = ctx.createGain(), f = pitch(n);
+    b.type = 'lowpass'; b.Q.value = 0.8; b.frequency.setValueAtTime(f * 1.2, at); b.frequency.linearRampToValueAtTime(Math.min(9000, f * 6), at + 0.05); b.frequency.setTargetAtTime(f * 3.2, at + 0.06, 0.12);
+    loud *= 1.7;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(loud, at + 0.025); g.gain.setTargetAtTime(loud * 0.7, at + 0.05, 0.1); g.gain.setTargetAtTime(0, at + length * 0.88, 0.035);
+    b.connect(g); g.connect(panned(pan, hall));
+    for (const k of [0.997, 1.003]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * k; o.connect(b); o.start(at); o.stop(at + length + 0.3); }
+}
+const drum = (wait, f, loud) => { tone({f: f * 1.25, to: f, wait, attack: 0.003, length: 0.45, loud, out: hall}); hiss({f: 220, wait, attack: 0.002, length: 0.07, loud: loud * 0.4, out: music}); };
+const snare = (wait, loud) => hiss({f: 2300, q: 0.6, wait, attack: 0.002, length: 0.09, loud, out: music});
+const honour = {step: 0, at: 0, time: 0, on: false};
+function proudStep(step, wait) {
+    const bar = Math.floor(step / 16), k = step % 16, march = bar >= FANFARE.length, [name, ...tune] = march ? MARCH[(bar - FANFARE.length) % MARCH.length] : FANFARE[bar];
+    const chord = CHORDS[name], again = march && Math.floor((bar - FANFARE.length) / MARCH.length) % 2 === 1;
+    for (let i = 0, from = 0; i < tune.length; from += tune[i + 1], i += 2) if (from === k && tune[i]) {
+        const n = tune[i], long = tune[i + 1] * PROUD;
+        brass(n, wait, long, 0.085, 0.12);
+        // the second and third trumpet, on the notes of the chord below
+        const under = [chord[1], chord[2], chord[3]].flatMap(c => [c, c + 12, c + 24]).filter(c => c < n - 2).sort((a, b) => b - a);
+        brass(under[0], wait, long, 0.05, -0.25); if (long > 0.4 || !march) brass(under[1], wait, long, 0.04, 0.35);
+        if (again) lead(n + 12, wait, long, 0.02);
+    }
+    // low brass and kettledrums
+    if (march ? k % 8 === 0 : k === 0 || k === 8) { const low = chord[0] + (chord[0] < 34 ? 12 : 0) + (march && k === 8 ? 7 : 0); brass(low, wait, PROUD * 5, 0.09); drum(wait, pitch(chord[0] + (chord[0] < 36 ? 12 : 0)), k ? 0.3 : 0.45); }
+    if (march) { if (k % 8 === 4) snare(wait, 0.13); if (k === 14 || k === 15 || k === 10) snare(wait, 0.06); }
+    else if (bar === 1 && k > 7 || bar === 3 && k > 3) snare(wait, 0.03 + 0.008 * k);         // a roll towards the winner, and towards the march
+    if (k === 0 && (bar === 2 || bar === 4 || march && (bar - 4) % 8 === 0)) hiss({f: 6500, kind: 'highpass', wait, attack: 0.003, length: 1.6, loud: 0.13, out: hall});
+}
+function celebrate(dt, state) {
+    if (!honour.on) Object.assign(honour, {on: true, step: 0, at: ctx.currentTime + 0.1, time: 0});
+    const before = honour.time; honour.time += dt;
+    // the crowd greets number three, two and one
+    for (const [at, loud] of [[0.4, 0.45], [2.1, 0.6], [4, 1.1]]) if (state === 'podium' && before < at && honour.time >= at) cheer(loud);
+    if (!on.music) { honour.at = ctx.currentTime + 0.05; return; }
+    if (honour.at < ctx.currentTime - 0.3) honour.at = ctx.currentTime + 0.05;
+    while (honour.at < ctx.currentTime + 0.2) { proudStep(honour.step++, Math.max(0, honour.at - ctx.currentTime)); honour.at += PROUD; }
+}
+
 // called every frame; plans a little ahead, because frames don't come exactly on time
 function play() {
     if (!on.music) return;
@@ -375,10 +405,10 @@ function rower(b, me, loud, pan) {
     if (s.finishTime !== null && !old.done) { old.done = true; horn(me ? 0.3 : 0.13, pan, me ? 0.7 : 0.4); }
 }
 const audible = new Set(['start', 'recall', 'race', 'finish', 'result']);
-function update(dt, {state, boats, player, distance, view, weather, launch, called, gull, plane, split}) {
+function update(dt, {state, boats, player, distance, view, weather, launch, called, gull, split}) {
     view.shouts = coaching(state, boats, player);
     if (!ready()) { was = {state, called, ten: false, tens: player.s.tens, split}; return; }
-    const s = player.s, racing = audible.has(state), changed = was.state !== state;
+    const s = player.s, proud = state === 'podium' || state === 'result' && honour.on, racing = audible.has(state) && !proud, changed = was.state !== state;
     if (racing) {
         // your boat. The hull is all the time, the push only while the blades are in
         const fast = clamp(s.speed / 6, 0, 1.3), driving = s.phase === 'drive' ? s.stroke.depth * clamp(s.load, 0, 2.2) : 0;
@@ -386,7 +416,7 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         over = s.finishTime !== null ? over + dt : 0;
         const calm = Math.exp(-over / 2.5);
         // on the waves of the launch the water rushes along
-        const surf = Math.max(s.surfing, s.carried) * clamp(s.speed / 3, 0, 1);
+        const surf = s.surfing * clamp(s.speed / 3, 0, 1);
         loops.hull.set((0.035 * fast * fast + 0.09 * surf) * calm, 260 + 520 * fast + 200 * s.rise + 350 * surf, 0.1);
         if (surf > 0.4 && !was.surf) hiss({f: 500, to: 2200, q: 0.7, attack: 0.25, length: 0.9, loud: 0.3});
         loops.push.set(0.24 * driving * (0.4 + 0.6 * fast), 220 + 420 * driving);
@@ -418,19 +448,6 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
             if (crab && next.snap < 0) { next.snap = 0.26; snap(0.2, crab.line > s.lane ? 0.35 : -0.35); }
             if ((next.bell -= dt) < 0) { next.bell = rnd(14, 32); bicycle(rnd(-0.5, 0.2)); }
         }
-        planeSound(state === 'race' || state === 'finish' ? plane : null);
-        // swans
-        for (const b of boats) {
-            const c = b.s.chase, old = heard.get(b);
-            if (!old) continue;
-            const mine = b === player, soft = mine ? 1 : 0.22, side = (b.s.distance - s.distance) / 18, now = c ? c.over || 'on' : null;
-            if (now !== (old.swan || null)) {
-                if (now === 'on') swanHiss(0.8 * soft, side);
-                if (now === 'bit') { swanHiss(soft, side); tone({f: 150, to: 60, length: 0.2, loud: 0.5 * soft, pan: side}); for (let i = 0; i < 5; i++) bubble(0.05 * soft, side, rnd(0, 0.4)); }
-                old.swan = now;
-            }
-            if (now === 'on' && (old.beat = (old.beat || 0) - dt) < 0) { old.beat = 0.21; wingBeat(soft * (0.9 - 0.12 * Math.min(6, c.gap)), side); }
-        }
         // the white bird
         if (gull) {
             const hunts = state === 'race' && s.finishTime === null ? gull.to : null, mine = hunts === player, pan = hunts ? (hunts.s.distance - s.distance) / 18 : 0;
@@ -445,16 +462,17 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         if (s.tenReady && !was.ten) chime([74, 78, 81]);
         if (split && !was.split) chime([69, 74], 0.09, 0.14);
         if (state === 'finish' && was.state === 'race') cheer(0.8);
-    } else { planeSound(null); if (changed) quiet(); }
+    } else if (changed) quiet();
     // music: every race starts the track from the beginning; only a false start lets it run on
     loadTrack(); loadCoach();
     if (racing) {
         if (state === 'start' && changed && was.state !== 'recall') stopTrack(0.15);
         startTrack();
     } else stopTrack(0.8);
-    if (!racing || track === 'failed') play();
+    if (proud) celebrate(dt, state); else honour.on = false;
+    if (!proud && (!racing || track === 'failed')) play();
     else band.step = 0;
-    was = {state, called, hunts: was.hunts, dropped: was.dropped, ten: s.tenReady, tens: s.tens, split, s, surf: racing && Math.max(s.surfing, s.carried) > (was.surf ? 0.1 : 0.4)};
+    was = {state, called, hunts: was.hunts, dropped: was.dropped, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
 }
 
 // ---- the buttons ----

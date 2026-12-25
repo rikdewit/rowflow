@@ -51,7 +51,9 @@ function face(l) {
     return `<clipPath id="${id}"><path d="${head}"/></clipPath>${ear(99, -1, l.skin)}${ear(201, 1, dark)}${path(head, l.skin)}${inHead(path('M168 46Q210 66 206 118Q200 170 150 178Q182 138 180 100Q180 70 168 46Z', dark, 'opacity=".55"'))}
         ${beard}${l.build === 'big' ? curve('M132 154Q150 163 168 154', shade(l.skin, 0.72), 3) : ''}${l.extra === 'freckles' ? extra : ''}${eye(131, -1)}${eye(169, 1)}${nose}${mouth}${lip}${l.extra === 'freckles' ? '' : extra}`;
 }
-function person(l) {
+// pose: how the arms are. Without one the right hand holds the oar
+const ARMS = {rest: [[74, 290, 84, 366], [226, 290, 216, 366]], wave: [[74, 290, 84, 366], [250, 150, 236, 62]], cheer: [[50, 150, 62, 58], [250, 150, 238, 58]]};
+function person(l, pose) {
     const dark = shade(l.skin, 0.84), hair = l.hair, suit = shade(l.suit, 0.8);
     const back = {long: path('M96 96Q92 30 150 32Q208 30 204 96L212 190Q190 204 178 180L122 180Q110 204 88 190Z', shade(hair, 0.8)),
         bun: dot(150, 34, 25, shade(hair, 0.85)), curls: [[100, 92], [98, 66], [202, 92], [204, 66]].map(p => dot(...p, 20, shade(hair, 0.85))).join('')}[l.style] || '';
@@ -66,8 +68,9 @@ function person(l) {
     const X = (x, y) => 150 + (x - 150) * k(y) + (y < 245 ? Math.sign(x - 150) * bulk * 0.6 : 0);
     const wider = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => X(+x, +y).toFixed(1) + ' ' + y);
     const limb = (pts, w) => line(pts, l.skin, w), out = 50 * (waist - 1), a = arm * (1 + (thick - 1) * 0.7);
-    const arms = [[[X(92, 206), 206], [74 - out, 290], [84 - out, 366]], [[X(208, 206), 206], [232 + out * 0.7, 276], [240, 330]]].map(([s, e, h]) =>
-        limb([s, e], a) + limb([e, h], Math.min(a, a * 0.6 + 11)) + (arm > 27 ? `<ellipse cx="${(s[0] + e[0]) / 2}" cy="${(s[1] + e[1]) / 2}" rx="${a * 0.68}" ry="32" fill="${l.skin}" transform="rotate(${s[0] < 150 ? 12 : -19} ${(s[0] + e[0]) / 2} ${(s[1] + e[1]) / 2})"/>`
+    const held = ARMS[pose] && ARMS[pose].map(([ex, ey, hx, hy], i) => [[X(i ? 208 : 92, 206), 206], [ex + (i ? out : -out), ey], [hx + (i ? out : -out), hy]]);
+    const arms = (held || [[[X(92, 206), 206], [74 - out, 290], [84 - out, 366]], [[X(208, 206), 206], [232 + out * 0.7, 276], [240, 330]]]).map(([s, e, h]) =>
+        limb([s, e], a) + limb([e, h], Math.min(a, a * 0.6 + 11)) + (arm > 27 ? `<ellipse cx="${(s[0] + e[0]) / 2}" cy="${(s[1] + e[1]) / 2}" rx="${a * 0.68}" ry="32" fill="${l.skin}" transform="rotate(${(Math.atan2(s[0] - e[0], e[1] - s[1]) * 180 / Math.PI).toFixed(0)} ${(s[0] + e[0]) / 2} ${(s[1] + e[1]) / 2})"/>`
             + `<path d="M${(s[0] + e[0]) / 2 - a * 0.25} ${(s[1] + e[1]) / 2 + 14}q${a * 0.3} 12 ${a * 0.6} -2" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>` : '')).join('');
     const legs = [-1, 1].map(s => limb([[150 + s * 24 * hips, 400], [150 + s * 28 * hips, 480], [150 + s * 28 * hips, 566 - 17 * thick]], 34 * thick)).join(''), neck = 18 * wide + bulk * 0.7;
     return `<g>${`<g transform="translate(150 0) scale(${wide} 1) translate(-150 0)">${back}</g>`}

@@ -183,40 +183,6 @@ class Gull {
     }
 }
 
-// Swans: a family in every lane, somewhere on the way; longer races have more. Not on top of a crab, so there is always a way through
-function swans(distance, crabs = [], random = Math.random, lanes = 6) {
-    const n = Math.max(1, Math.round(distance / 420)), from = 0.2 * Math.min(distance, 800), room = (distance * 0.9 - from) / n, list = [];
-    for (let i = 0; i < n; i++) for (let lane = 0; lane < lanes; lane++) {
-        const dice = Array.from({length: 6}, random), free = x => crabs.every(c => c.line !== lane && c.line !== lane + 1 || Math.abs(c.x - x) > 7);
-        const spots = dice.slice(0, 5).map(r => from + room * (i + 0.05 + 0.9 * r));
-        list.push({x: spots.find(free) ?? spots[0], lane, turn: dice[5] * 6, angry: false});
-    }
-    return list;
-}
-
-// The Bosbaan lies next to Schiphol. A plane comes over low, and a few seconds later its air rolls over the lanes, from the far bank to the near one.
-// s: first, then every rest; it is overhead `over` s after you hear it, and the air comes `after` s later. The band is `wide` m and goes `speed` m/s
-const PLANE = {first: [20, 16], rest: [65, 35], over: 5, after: 2, wide: 27, speed: 7};
-class Plane {
-    constructor(random = Math.random, lanes = 6) { this.random = random; this.width = lanes * LANE; this.at = PLANE.first[0] + PLANE.first[1] * random(); this.age = null; }
-    // s since it was overhead; before that negative
-    get since() { return this.age === null ? null : this.age - PLANE.over; }
-    // the front of the air
-    get front() { return this.age === null ? -99 : (this.since - PLANE.after) * PLANE.speed - 3; }
-    air(y) { const into = this.front - y; return into <= 0 || into >= PLANE.wide ? 0 : Math.min(1, into / 3, (PLANE.wide - into) / 5); }
-    // true when a new one comes
-    step(time, boats) {
-        let comes = false;
-        if (this.age === null && time >= this.at) comes = true;
-        if (comes || this.age !== null) {
-            this.age = time - this.at;
-            if (this.front > this.width + PLANE.wide) { this.age = null; this.at += PLANE.rest[0] + PLANE.rest[1] * this.random(); }
-        }
-        for (const b of boats) b.s.blast = this.age === null ? 0 : this.air((b.lane + 0.5) * LANE);
-        return comes;
-    }
-}
-
 // A pleasure boat that crosses the course through an opening in the booms, right in front of the race. It is always gone before the
 // first boat gets there, but its waves are not. Then it goes down the channel on the far side.
 const CROSS = {from: 5.5, notice: 58, clear: 17, slow: 2.6, fast: 7, turn: 5, channel: -4.1, power: 0.75, spread: 3, fade: 9, cruise: 2.4};
@@ -265,6 +231,6 @@ function verdict(gap) {
     return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
 }
 
-const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, GULL, Gull, swans, PLANE, Plane, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, GULL, Gull, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

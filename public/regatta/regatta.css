@@ -160,7 +160,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 .audio [aria-pressed=false] .off{display:inline}.audio [aria-pressed=false] .wave{opacity:.35}.audio [aria-pressed=false]{color:#4d666f}
 #audio{position:absolute;top:34px;right:128px;display:none;margin:0}
 #audio button{width:44px;background:#fff}
-:is([data-state=start],[data-state=recall],[data-state=race],[data-state=finish]) #audio{display:grid}
+:is([data-state=start],[data-state=recall],[data-state=race],[data-state=finish],[data-state=podium]) #audio{display:grid;z-index:3}
 @media(max-width:800px){#audio{top:84px;right:16px;grid-template-columns:44px}}
 @media(max-height:500px) and (min-width:560px){#audio{top:28px;right:92px;grid-template-columns:1fr 1fr}}
 .hands{margin-top:6px}.hands b{display:block;font-size:18px;margin-bottom:3px}.hands .choice{margin:0}
@@ -183,7 +183,8 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 #friends-where{margin:0 0 8px;line-height:1.3}#friends-where a{color:inherit;overflow-wrap:anywhere}
 @media(max-height:560px) and (min-width:640px){.home .mode{padding:6px 14px;margin-bottom:6px}.home .mode b{font-size:22px}#people{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:4px 0}}
 #people i{display:inline-block;width:26px;height:12px;margin-right:9px;border:2px solid var(--ink);border-radius:50%}
-[data-state=result] .panel{visibility:hidden}
+:is([data-state=result],[data-state=podium]) .panel{visibility:hidden}
+[data-state=podium] #strip{display:none}
 /* your rower and boat */
 #look-top{position:sticky;top:-20px;z-index:1;background:var(--paper);padding:8px 0 2px;margin:-8px 0 6px}
 #look-picture{height:min(250px,28vh);display:flex;justify-content:center;background:var(--water);border-radius:4px;margin-bottom:8px;overflow:hidden}
@@ -201,3 +202,21 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 :is([data-state=home],[data-state=menu],[data-state=help],[data-state=friends],[data-state=room]) #to-look{display:block}
 .card:is(.home,.menu,.help,.friends,.room){top:calc(50% + 38px);max-height:calc(100% - 92px)}
 @media(max-height:560px) and (min-width:640px){.card:is(.home,.menu,.help,.friends,.room){top:50%;left:calc(50% + 40px);width:min(780px,calc(100% - 104px));max-height:calc(100% - 16px)}}
+
+/* the podium */
+.podium{display:none;position:absolute;inset:calc(-1*var(--t)) calc(-1*var(--r)) 0 calc(-1*var(--l));overflow:hidden;background:#a9dcea;text-align:center;z-index:2}
+[data-state=podium] .podium{display:block}
+#podium-scene>svg{position:absolute;left:0;width:100%;top:calc(var(--t) + 64px);height:calc(100% - var(--t) - var(--b) - 150px);overflow:visible;font-family:inherit}
+#podium-title{position:absolute;left:0;right:0;top:calc(var(--t) + 14px);margin:0 auto;width:max-content;max-width:calc(100% - 150px);padding:4px 18px;border-radius:6px;background:var(--yellow);font-size:34px;line-height:1.2}
+.podium .go{position:absolute;left:50%;bottom:calc(var(--b) + 20px);transform:translateX(-50%);width:min(300px,calc(100% - 40px));margin:0}
+.rower{animation:hop .55s cubic-bezier(.3,.9,.4,1.25) both}
+@keyframes hop{from{transform:translateY(900px);opacity:0}8%{opacity:1}60%{transform:translateY(-70px)}to{transform:none}}
+.drop{animation:hang .45s cubic-bezier(.3,.8,.5,1.3) both}
+@keyframes hang{from{transform:translateY(-170px);opacity:0}30%{opacity:1}to{transform:none}}
+.fan{animation:jump .7s ease-in-out infinite alternate}
+@keyframes jump{to{transform:translateY(-9px)}}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;animation:fall 4s linear infinite both;opacity:0}
+@keyframes fall{0%{transform:none;opacity:1}100%{transform:translate(30px,105vh) rotate(900deg);opacity:1}}
+@media(max-width:700px){#podium-title{left:calc(var(--l) + 12px);right:auto;margin:0;max-width:calc(100% - 140px);font-size:30px}[data-state=podium] #audio{top:14px;right:12px;left:auto;display:flex;flex-direction:row}}
+@media(max-height:480px) and (orientation:landscape){#podium-scene>svg{top:calc(var(--t) + 8px);height:calc(100% - var(--t) - var(--b) - 26px)}#podium-title{left:calc(var(--l) + 14px);right:auto;font-size:26px;max-width:28%;width:auto}.podium .go{left:auto;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 14px);transform:none;width:auto}}
+@media(prefers-reduced-motion:reduce){.rower,.drop,.fan{animation:none}}
