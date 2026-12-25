@@ -6,7 +6,7 @@
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="regatta.css?v=38">
+<link rel="stylesheet" href="regatta.css?v=39">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -23,13 +23,18 @@
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
 
     <button id="to-look" type="button" aria-label="Your rower and boat"></button>
-    <button id="menu" type="button">Menu <kbd class="mouse">Esc</kbd></button>
+    <button id="menu" type="button"><span class="to-menu">Menu</span><span class="skip">Skip</span> <kbd class="mouse">Esc</kbd></button>
 
     <div class="audio" id="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg></button></div>
 
     <button id="ten" type="button" data-is="off"><b id="ten-left">10</b><span>Power ten</span><kbd class="mouse">Enter</kbd></button>
 
     <div id="tip" role="status" hidden><span id="tip-words"></span><b id="tip-hint"></b><button type="button" id="tip-close" aria-label="Hide the tips">×</button></div>
+    <div id="lesson" role="status" hidden>
+      <div id="lesson-top"><span id="lesson-count"></span><b id="lesson-live"></b><span id="lesson-pips" aria-hidden="true"></span></div>
+      <b id="lesson-title"></b><p id="lesson-words"></p>
+      <button type="button" class="touch" id="swap">Swap thumbs</button><button type="button" id="lesson-home" hidden>To the main menu</button>
+    </div>
     <div class="zones" aria-hidden="true"><span class="push">Push</span><span class="catch">Catch</span></div>
     <div id="wind"><svg id="wind-arrow" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-10 0H8M2-6 9 0 2 6"/></svg><span><span id="wind-words"></span><b id="wind-tip"></b></span></div>
 
@@ -38,6 +43,7 @@
       <button type="button" class="mode" id="quick"><b>Quick race</b><span>One race on the Bosbaan or at Henley. You choose the distance, opponents, wind and crabs.</span></button>
       <button type="button" class="mode" id="friends"><b>Race friends</b><span>Up to six phones in one race. Make a room and share the code.</span></button>
       <p id="friends-where" hidden>Race friends at the game’s own address: <a href="https://rikdewit.github.io/rowflow/public/regatta/" target="_blank" rel="noopener">rikdewit.github.io/rowflow/public/regatta/</a></p>
+      <button type="button" class="mode" id="learn"><b>Learn to row</b><span>A quiet row on the canal at Thêta, with exercises. No rivals.</span></button>
       <div class="hands touch" role="group" aria-label="Blades with your"><b>Blades with your</b><div class="choice"><button type="button" data-hands="left">Left thumb</button><button type="button" data-hands="right">Right thumb</button></div></div>
       <button type="button" class="plain" data-help>How to row</button>
       <div class="audio"><button type="button" data-audio="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9h4l6-5v16l-6-5H3Z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12"/><path class="off" d="M4 3 21 21"/></svg><span></span></button><button type="button" data-audio="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wave" d="M9 18V5l10-2v13"/><ellipse class="solid" cx="6.5" cy="18" rx="3.2" ry="2.5"/><ellipse class="solid" cx="16.5" cy="16" rx="3.2" ry="2.5"/><path class="off" d="M4 3 21 21"/></svg><span></span></button></div>
@@ -53,7 +59,7 @@
       <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="face">Face</button><button type="button" data-look-tab="body">Body</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
       <div id="look-choices"></div>
       <button type="button" class="go" data-back>Done</button>
-      <p id="version">Version 38</p>
+      <p id="version">Version 39</p>
     </section>
 
     <section class="card friends">
@@ -101,6 +107,7 @@
         <dt><kbd class="mouse">Any letter</kbd><kbd class="touch"><i data-thumb="push">Left</i> thumb</kbd> hold</dt><dd>Push: extra power for the part that is working. First legs, then back, then arms.</dd>
         <dt class="mouse"><kbd>Esc</kbd></dt><dd class="mouse">Stop the race.</dd>
       </dl>
+      <button type="button" class="plain" id="learn-too">Practise on the canal</button>
       <button type="button" class="plain" id="tips-again"></button>
       <p>At the start your blades wait in the water. Catch on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
       <p><b>Crabs in the water:</b> don’t put your blade on one, or it grabs your oar. A red ring and snapping claws mean your blade lands on it if you catch at your rhythm. Catch a moment earlier or later, so your blade goes in before or behind it. Once your blade is past it, you are safe. Crabs sit between two lanes, so the boat next to you can hit them too.</p>
@@ -182,19 +189,21 @@
     </div>
   </div>
 </main>
-<script src="sim.js?v=38"></script>
-<script src="setup.js?v=38"></script>
-<script src="course.js?v=38"></script>
-<script src="view.js?v=38"></script>
-<script src="scenery.js?v=38"></script>
-<script src="henley.js?v=38"></script>
-<script src="sound.js?v=38"></script>
-<script src="friends.js?v=38"></script>
-<script src="art.js?v=38"></script>
-<script src="podium.js?v=38"></script>
-<script src="replay.js?v=38"></script>
-<script src="look.js?v=38"></script>
-<script src="tips.js?v=38"></script>
-<script src="game.js?v=38"></script>
+<script src="sim.js?v=39"></script>
+<script src="setup.js?v=39"></script>
+<script src="course.js?v=39"></script>
+<script src="view.js?v=39"></script>
+<script src="scenery.js?v=39"></script>
+<script src="henley.js?v=39"></script>
+<script src="theta.js?v=39"></script>
+<script src="sound.js?v=39"></script>
+<script src="friends.js?v=39"></script>
+<script src="art.js?v=39"></script>
+<script src="podium.js?v=39"></script>
+<script src="replay.js?v=39"></script>
+<script src="look.js?v=39"></script>
+<script src="tips.js?v=39"></script>
+<script src="lesson.js?v=39"></script>
+<script src="game.js?v=39"></script>
 </body>
 </html>

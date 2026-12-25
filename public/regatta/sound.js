@@ -243,6 +243,8 @@ function shouts(c, state, boats, boat) {
     const stroke = 11 - s.ten;       // of the power ten
     return drives && s.ten && stroke > 1 && now > c.until - 0.1 ? stroke >= 10 ? 'last' : 'n' + stroke : null;
 }
+// the lesson: any line will do, nobody understands him
+function coachSays(n) { if (coach.s && coach.s.time > coach.until) call(coach, ['up1', 'up3', 'down2', 'up2', 'down1', 'down3'][n % 6], coach.s.time, 0.9); }
 // also runs without sound: then you still see them shout. Gives the boats whose coach is shouting
 function coaching(state, boats, player) {
     const mine = shouts(coach, state, boats, player), busy = new Set();
@@ -437,7 +439,7 @@ function rower(b, me, loud, pan) {
         }
         old.phase = s.phase;
     }
-    if (s.finishTime !== null && !old.done) { old.done = true; horn(me ? 0.3 : 0.13, pan, me ? 0.7 : 0.4); }
+    if (s.finishTime !== null && !old.done) { old.done = true; if (!Lesson.on) horn(me ? 0.3 : 0.13, pan, me ? 0.7 : 0.4); }
 }
 const audible = new Set(['start', 'recall', 'race', 'finish', 'result']);
 function update(dt, {state, boats, player, distance, view, weather, launch, called, gull, split}) {
@@ -473,7 +475,7 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
         const gust = weather.speed * (0.75 + 0.7 * weather.gust(s.distance, s.time));
         loops.wind.set(0.1 * Math.pow(clamp(gust / 8, 0, 1.4), 1.6), 280 + 45 * gust, 0.4);
         // the crowd: from 130 m before the finish, and after it
-        const close = smooth(1 - (distance - s.distance - 10) / 120);
+        const close = Lesson.on ? 0.8 * smooth((50 - s.distance) / 45) : smooth(1 - (distance - s.distance - 10) / 120);     // on the raft of the club they talk and laugh
         loops.crowd.set(0.05 * close * rnd(0.7, 1.3) * calm, rnd(900, 1150), 0.25);
         if (state === 'race' || state === 'finish') {
             for (const d of view.ducks || []) if (d.fly && !d.heard) { d.heard = true; if (d.fly < 1) quack(clamp((d.x - s.distance) / 18, -1, 1), 0.28); }
@@ -500,13 +502,14 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
     } else if (changed) quiet();
     // music: every race starts the track from the beginning; only a false start lets it run on
     loadTrack(); loadCoach();
-    if (racing) {
+    const song = racing && Lesson.on;            // the lesson has the song of the menu
+    if (racing && !song) {
         if (state === 'start' && changed && was.state !== 'recall') stopTrack(0.15);
         startTrack();
     } else stopTrack(0.8);
     if (state !== 'replay') stopDrama();
     if (proud) celebrate(dt, state); else honour.on = false;
-    if (!proud && state !== 'replay' && (!racing || track === 'failed')) play();
+    if (!proud && state !== 'replay' && (!racing || song || track === 'failed')) play();
     else band.step = 0;
     was = {state, called, hunts: was.hunts, dropped: was.dropped, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
 }
@@ -533,5 +536,5 @@ document.addEventListener('click', e => {
     click(b.classList.contains('go') || b.classList.contains('mode'));
 });
 show();
-const api = window.Sound = {drama, coach, others, update, toggle, on, get ctx() { return ctx; }, out: null};
+const api = window.Sound = {coachSays, drama, coach, others, update, toggle, on, get ctx() { return ctx; }, out: null};
 }

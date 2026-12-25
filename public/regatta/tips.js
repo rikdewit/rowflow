@@ -59,7 +59,8 @@ function update(state, s, dt) {
         if (tip.good) show(tip, ok ? '' : tip.hint ? tip.hint(x) : '');
     }
 }
-const api = window.Tips = {update, changed: () => {}};
+const all = () => { for (const t of [...STEPS, ...LATER]) known.add(t.name); save(); };
+const api = window.Tips = {update, learned: all, changed: () => {}};
 $('tip-close').addEventListener('click', e => { e.currentTarget.blur(); for (const t of [...STEPS, ...LATER]) known.add(t.name); tip = null; praise = 0; save(); show(null); });
 $('tips-again').addEventListener('click', () => { if (off()) known.clear(); else for (const t of [...STEPS, ...LATER]) known.add(t.name); save(); });
 buttons();

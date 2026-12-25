@@ -29,7 +29,7 @@ function dress(rivals, taken) {
     return rivals.map(r => taken.some(o => o.color === r.color) ? {...r, ...(free.shift() || {})} : r);
 }
 
-const views = {bosbaan: new RegattaView($('course')), henley: new HenleyView($('course'))};
+const views = {bosbaan: new RegattaView($('course')), henley: new HenleyView($('course')), theta: new ThetaView($('course'))};
 let place = Course.COURSES.bosbaan, view = views.bosbaan, playerLane = 3;
 let traffic = [];                      // pleasure boats that cross
 let splits = [], callUntil = 0;        // intermediate times
@@ -85,6 +85,7 @@ function again() {
 
 function newRace() {
     if (online) return friendBoats();
+    if (Lesson.on) return lessonBoat();
     arrive();
     if (career) return careerBoats();
     distance = (place.metres[chosen.distance] || Number(chosen.distance)) * Course.SCALE;
@@ -105,6 +106,26 @@ function newRace() {
         }
     }
     fresh();
+}
+// the lesson: you alone on the canal at Thêta, in calm weather
+function lessonBoat() {
+    place = Course.SCHOOL; playerLane = 0; distance = 1e5; crabs = [];
+    if (view !== views.theta) { view = views.theta; view.resize(); }
+    weather = new Course.Conditions('calm', 'any', Math.random, 1);
+    player = {...Look.mine, s: onWater(0), lane: 0, name: 'You', prompt: CRAB_PROMPT};
+    player.s.markers = [];
+    boats = [player];
+    fresh();
+    launch.x = -1e4;
+}
+function lesson() {
+    career = null; held = false; $('call').textContent = '';
+    Lesson.begin({view: views.theta, changed: showHands, over: leaveLesson, finishAt(d) { distance = player.s.goal = d; }});
+    newRace(); go('race');       // no lights: you go when you want
+}
+function leaveLesson() {
+    Lesson.finished(); Lesson.end(); pushers.clear(); document.body.classList.remove('pushing'); held = false;
+    newRace(); go('home');
 }
 // the same race on every phone: the dice give everybody the same wind, crabs, lanes and computer rowers
 function friendBoats() {
@@ -422,6 +443,7 @@ function help() { before = state; go('help'); document.querySelector('.card.help
 $('understood').addEventListener('click', back);
 document.addEventListener('click', e => { if (e.target.closest('[data-help]')) help(); });
 function back() {
+    if (Lesson.on) return leaveLesson();
     if (state === 'help') { state = before; document.body.dataset.state = before; }
     else if (state === 'look') { go(lookFrom); if (Friends.code) showRoom(); }
     else if (state === 'friends') toHome();
@@ -749,6 +771,7 @@ function update(dt) {
             if (b.log) b.log.note();
         }
         if (state === 'race' || state === 'finish') { if (++taped % 2 === 0) Replay.note(boats, clock, distance); }
+        if (Lesson.on) { Lesson.step(STEP, player.s); continue; }
         launch.step(STEP, boats);
         for (const t of traffic) t.step(STEP, boats);
         for (const b of boats) {
@@ -764,7 +787,7 @@ function update(dt) {
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
     if (state === 'finish') ceremony(dt);
-    if (state === 'race' && (player.s.finishTime !== null || clock > distance)) go('finish');   // at 1 m/s you have given up
+    if (state === 'race' && !Lesson.on && (player.s.finishTime !== null || clock > distance)) go('finish');   // at 1 m/s you have given up
 }
 
 // an intermediate time, and how far you are in front or behind
@@ -790,7 +813,7 @@ function frame(now) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
-    Tips.update(state, player.s, dt);
+    if (Lesson.on) Lesson.update(dt, player.s); else Tips.update(state, player.s, dt);
     if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
     requestAnimationFrame(frame);
@@ -801,7 +824,7 @@ function render(dt) {
     const flag = place.stations && state === 'start' && stateTime > startIn - 1.6 ? 'up' : state === 'recall' && stateTime > REACTION ? 'red' :
         !place.stations && state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
     view.traffic = traffic; view.gull = gull;
-    view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, launch);
+    view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, Lesson.on ? null : launch);
     panel(dt);
 }
 
@@ -820,7 +843,9 @@ for (let lane = 0; lane < 6; lane++) {
 }
 $('again').textContent = AGAIN;
 view.resize(); markChoices(); newRace(); go('home');
-function invited() { const m = /^#room-([A-Z0-9]{5})$/i.exec(location.hash); if (m && ownPlace && !Friends.code) toFriends(m[1].toUpperCase()); }
+$('learn').addEventListener('click', lesson); $('learn-too').addEventListener('click', lesson);
+if (Lesson.firstTime() && !/^#room-/i.test(location.hash)) lesson();
+function invited() { const m = /^#room-([A-Z0-9]{5})$/i.exec(location.hash); if (m && ownPlace && !Friends.code && Lesson.on) leaveLesson(); if (m && ownPlace && !Friends.code) toFriends(m[1].toUpperCase()); }
 invited(); addEventListener('hashchange', invited);
 requestAnimationFrame(frame);
 window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get gull() { return gull; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,

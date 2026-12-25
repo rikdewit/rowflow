@@ -80,5 +80,7 @@ for (const key of Object.values(TABS).flat()) {
 }
 for (const b of document.querySelectorAll('[data-look-tab]')) b.addEventListener('click', () => { tab = b.dataset.lookTab; draw(); document.querySelector('.card.look').scrollTop = 0; });
 draw();
-window.Look = {read, get code() { return mine; }, get mine() { return read(mine || FIRST); }, onChange(f) { changed = f; }};
+// somebody else: any face, build and boat
+const any = () => read(keys.map(k => Math.floor(Math.random() * CHOICES[k][1].length).toString(36)).join(''));
+window.Look = {read, any, get code() { return mine; }, get mine() { return read(mine || FIRST); }, onChange(f) { changed = f; }};
 }

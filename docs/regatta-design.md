@@ -331,6 +331,17 @@ later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
 
+## The first row at Thêta (`lesson.js`, drawing in `theta.js`)
+
+Whoever opens the game for the first time starts here, and goes to the main menu afterwards. "First time" means: no lesson done or skipped (`rowflow-lesson`), and no race settings, tips, name or look saved. A room link goes to the room. It is always there under Learn to row and How to row.
+
+- No rivals, lights, launch, gull, crabs or wind. You go when you want.
+- Exercises (`STEPS`): row away, let go (3 good strokes), catch (3), only legs (4), full push (4), rest without pushing (4), sprint above 45 a minute (4), a power ten to the last bridge. After 14 strokes you always go on. The rest comes before the sprint on purpose: it brings the rate down again and shows that the bars fill up.
+- The coach on the cycle path shouts what to change, in a balloon, with the same voice as in a race.
+- Club members row home the other way. They are normal rowers that are drawn in a mirror (`mirror` in `theta.js`).
+- The place: raft, clubhouse and boat truck of E.S.R. Thêta, the white bridge, anglers who lift their rod for you, duckweed and falling leaves. The bridge of Geldrop is only put down when the last exercise starts (`geldrop`), 115 m ahead; the canal bends before it, but only in the drawing. After photos, not measured.
+- `Course.SCHOOL` is not in the list of courses, so nobody can choose it for a race.
+
 ## Tips for new rowers (`tips.js`)
 
 One at a time, in the race itself: hold on green, let go at the body, hold again fully forward, push. A tip stays until you did it well two or three times (at most 9 strokes) and says "A bit later" or "A bit sooner" meanwhile. Two more wait for their moment: tired, and the first power ten.
@@ -409,4 +420,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=38` behind every file and "Version 38" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=39` behind every file and "Version 39" at the bottom of the main menu.

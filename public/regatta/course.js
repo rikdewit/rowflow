@@ -231,6 +231,8 @@ function verdict(gap) {
     return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
 }
 
-const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, GULL, Gull, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+// the canal at Thêta, for the first lesson (lesson.js). Not in the list of courses: you don't race there
+const SCHOOL = {name: 'Eindhoven canal', lanes: 1, metres: {}, marks: [], openings: []};
+const api = {SCALE, SCHOOL, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, GULL, Gull, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);
