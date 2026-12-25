@@ -53,6 +53,7 @@ ol .you{background:var(--yellow);font-weight:700}
 /* see-through, and clicks go to the water except on the button */
 .order{position:absolute;top:36px;left:16px;width:220px;display:none;padding:6px;border-radius:6px;background:#12303a99;color:#fff;font-weight:600;line-height:1.25;pointer-events:none;font-variant-numeric:tabular-nums}
 [data-state=finish] .order{display:block}
+.order .pf::before{content:'–'}
 .order ol{margin:0 0 6px}.order li{border-radius:4px}.order .you{color:var(--ink)}
 .order button{width:100%;pointer-events:auto;background:#fff;color:var(--ink)}
 .order button:hover{background:#dff1f4}

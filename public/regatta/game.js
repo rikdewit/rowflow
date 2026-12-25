@@ -562,8 +562,9 @@ function change(name, now, s, dt) {
 }
 function panel(dt) {
     const s = player.s, strokes = s.strokes, stroke = strokes[strokes.length - 1];
-    $('time').textContent = time(s.finishTime ?? clock);
-    $('place').textContent = (state === 'race' && clock > 2) || (state === 'finish' && boats.length > 1) ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
+    const hide = state === 'finish' && secret(player);
+    $('time').textContent = hide || time(s.finishTime ?? clock);
+    $('place').textContent = hide ? '–' : (state === 'race' && clock > 2) || (state === 'finish' && boats.length > 1) ? (ranking().indexOf(player) + 1) + ' of ' + boats.length : '–';
     $('rate').textContent = s.rate ? Math.round(s.rate) : '–';
     showSplit(s);
     $('ratio').textContent = stroke && stroke.ratio ? '1 : ' + stroke.ratio.toFixed(1) : '–';
@@ -652,13 +653,19 @@ function podium() {
 }
 $('skip').addEventListener('click', () => { if (state === 'replay') podium(); });
 // places and times; whoever is not there yet is still rowing
+// On the water a photo finish keeps its secret until the slow motion: PF for a time, and those two in the order of their lanes.
+// Just over the line you can't know yet whether another boat comes right behind: '…'
+const secret = b => boats.length < 2 || b.s.finishTime === null ? '' : Replay.close(ranking(), player)?.pair.includes(b) ? 'PF' : clock - b.s.finishTime < Replay.CLOSE.win + 0.05 ? '…' : '';
 function fillOrder(list, order) {
     list.textContent = '';
+    const water = list === $('order'), pf = water ? order.filter(b => secret(b) === 'PF') : [];
+    if (pf.length) { order = order.slice(); order.splice(order.indexOf(pf[0]), 2, ...pf.sort((a, b) => a.lane - b.lane)); }
     for (const b of order) {
         const li = document.createElement('li'), name = document.createElement('span'), t = document.createElement('span');
         name.textContent = b.name;
-        t.textContent = b.s.finishTime !== null ? time(b.s.finishTime) : b.gone ? 'stopped' : 'still rowing';
+        t.textContent = water && secret(b) || (b.s.finishTime !== null ? time(b.s.finishTime) : b.gone ? 'stopped' : 'still rowing');
         if (b === player) li.className = 'you';
+        if (pf.includes(b)) li.classList.add('pf');
         li.append(name, t); list.append(li);
     }
 }
@@ -753,7 +760,7 @@ function update(dt) {
         if (hunted) { if (online) Friends.gull(hunted.lane, clock); gullCalls(hunted); }
     }
     if (online) Friends.send(boats.filter(b => b.log));
-    const finished = boats.filter(b => b.s.finishTime !== null).length;
+    const finished = boats.map(b => b.s.finishTime !== null ? secret(b) + 1 : 0).join();      // also when a time may be shown
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
     if (state === 'finish') ceremony(dt);

@@ -43,14 +43,18 @@ function pose(track, t) {
 }
 
 // ---- what to show: null when it wasn't close ----
-function plan(order, player, goal, narrow) {
+// the two boats of the photo finish, and the place of the first of them (0 = the win)
+function close(order, player) {
     const done = order.filter(b => b.s.finishTime !== null), gap = i => done[i + 1] ? done[i + 1].s.finishTime - done[i].s.finishTime : 99, me = done.indexOf(player);
     let i = -1;
     if (gap(0) < CLOSE.win) i = 0;
     else if (me >= 0 && Math.min(me ? gap(me - 1) : 99, gap(me)) < CLOSE.you) i = me && gap(me - 1) <= gap(me) ? me - 1 : me;
     else if (gap(2) < CLOSE.medal) i = 2;
-    if (i < 0) return null;
-    const pair = [done[i], done[i + 1]], T1 = pair[0].s.finishTime, T2 = pair[1].s.finishTime;
+    return i < 0 ? null : {i, done, pair: [done[i], done[i + 1]]};
+}
+function plan(order, player, goal, narrow) {
+    const found = close(order, player); if (!found) return null;
+    const {i, done, pair} = found, T1 = pair[0].s.finishTime, T2 = pair[1].s.finishTime;
     // whoever was near them comes along
     const near = done.filter(b => !pair.includes(b)).map(b => ({b, d: Math.min(Math.abs(b.s.finishTime - T1), Math.abs(b.s.finishTime - T2))})).filter(x => x.d < 1).sort((x, y) => x.d - y.d).slice(0, narrow ? 1 : 2).map(x => x.b);
     const tracks = [...pair, ...near].map(b => aligned(b, goal));
@@ -217,5 +221,5 @@ function frame(t) {
     return t + now.skip >= now.end;
 }
 function stop() { now = null; clear(); }
-window.Replay = {clear, note, plan, start, frame, stop, get now() { return now; }};
+window.Replay = {CLOSE, close, clear, note, plan, start, frame, stop, get now() { return now; }};
 })();

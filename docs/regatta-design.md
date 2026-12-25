@@ -338,6 +338,8 @@ all boats are recorded (`Replay.note`). `Cinema` is a `View` with a perspective 
 only there perspective can't lie about who is first. The place of a boat is worked out from its speed, counted from the line at its official time, so jumps in a friend's boat don't show. With reduced motion only the photo is shown. The music (`drama` in `sound.js`) is timed on the shots.
 If a friend stops rowing, the ceremony starts 60 s after your own finish.
 
+Until then the list on the water keeps the secret: PF instead of the time, no place number, and the two in the order of their lanes. Your own time and place in the numbers are hidden too.
+
 ## Podium (`podium.js`)
 
 When every boat is over the line the game goes to the podium by itself (`ceremony` in `game.js`): third, second and first hop onto their steps at 0.15, 1.9 and 3.8 s, on the bars of the
@@ -402,4 +404,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=35` behind every file and "Version 35" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=36` behind every file and "Version 36" at the bottom of the main menu.
