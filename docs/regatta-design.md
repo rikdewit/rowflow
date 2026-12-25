@@ -331,6 +331,11 @@ later when those are tired (`dares`): over 500 m that is right after the start.
 
 Sources (read through search excerpts): https://www.hrr.co.uk/about/regatta-course/ , https://en.wikipedia.org/wiki/Henley_Royal_Regatta , https://users.ox.ac.uk/~quarrell/hrrcourse.html , https://users.ox.ac.uk/~quarrell/HRRrules.html , https://heartheboatsing.com/2019/07/18/beyond-the-stewards-enclosure-part-i-the-start/ and the photos and map from the player.
 
+## Tips for new rowers (`tips.js`)
+
+One at a time, in the race itself: hold on green, let go at the body, hold again fully forward, push. A tip stays until you did it well two or three times (at most 9 strokes) and says "A bit later" or "A bit sooner" meanwhile. Two more wait for their moment: tired, and the first power ten.
+What you know is kept in `rowflow-tips`. The cross hides them all; How to row has a button to get them back.
+
 ## Close finish in slow motion (`replay.js`)
 
 Within 0.6 s for the win, 0.5 s around your own boat or 0.3 s for third place, the finish is shown again before the podium: from the side, over the whole screen, about 16 s, with Skip (or Enter or space). Every 1/60 s the last 60 m of
@@ -404,4 +409,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=37` behind every file and "Version 37" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=38` behind every file and "Version 38" at the bottom of the main menu.

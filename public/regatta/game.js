@@ -294,7 +294,7 @@ for (const b of document.querySelectorAll('button[data-hands]')) b.addEventListe
     try { localStorage.setItem('rowflow-hands', hands); } catch (e) { /* only for this visit */ }
     showHands();
 });
-showHands();
+showHands(); Tips.changed = showHands;       // a tip names your thumbs
 // full screen, where the browser can do it (Safari on an iPhone may not: then there is no button)
 {
     const root = document.documentElement, b = $('fullscreen'), full = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -790,6 +790,7 @@ function frame(now) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
+    Tips.update(state, player.s, dt);
     if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
     requestAnimationFrame(frame);

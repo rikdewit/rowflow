@@ -227,3 +227,18 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(max-width:700px){#podium-title{left:calc(var(--l) + 12px);right:auto;margin:0;max-width:calc(100% - 140px);font-size:30px}[data-state=podium] #audio{top:14px;right:12px;left:auto;display:flex;flex-direction:row}}
 @media(max-height:480px) and (orientation:landscape){#podium-scene>svg{top:calc(var(--t) + 8px);height:calc(100% - var(--t) - var(--b) - 26px)}#podium-title{left:calc(var(--l) + 14px);right:auto;font-size:26px;max-width:28%;width:auto}.podium .go{left:auto;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 14px);transform:none;width:auto}}
 @media(prefers-reduced-motion:reduce){.rower,.drop,.fan{animation:none}}
+
+/* tips for new rowers: above the thumb they are about */
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--foot,0px) + 20px);z-index:1;width:max-content;max-width:min(480px,calc(100% - 32px));padding:10px 44px 10px 16px;border-radius:8px;background:#fff;color:var(--ink);font-size:21px;line-height:1.3;font-weight:600;pointer-events:none;box-shadow:0 2px 0 #12303a40;animation:tip .25s ease-out}
+#tip kbd{margin:0 3px;white-space:nowrap;background:var(--yellow)}
+#tip-hint{display:block;color:#b3261a}#tip-hint:empty{display:none}
+#tip.done{background:#2f7d46;color:#fff;padding-right:16px}#tip.done #tip-close{display:none}
+#tip-close{position:absolute;top:0;right:0;width:40px;height:40px;margin:0;padding:0;border:0;background:none;color:var(--ink);font-size:26px;line-height:1;pointer-events:auto}
+@keyframes tip{from{opacity:0;margin-bottom:-12px}}
+@media(pointer:coarse){#tip{bottom:calc(var(--foot,0px) + 44px);max-width:min(330px,calc(100% - 90px));font-size:18px;padding:8px 40px 8px 12px}
+  body:not([data-hands=left]) #tip[data-use=catch],[data-hands=left] #tip[data-use=push]{left:auto;right:12px;transform:none}
+  body:not([data-hands=left]) #tip[data-use=push],[data-hands=left] #tip[data-use=catch]{left:12px;transform:none}
+  #tip[data-use=""]{bottom:calc(var(--foot,0px) + 112px)}
+  [data-tip=catch] .zones .catch,[data-tip=push] .zones .push{color:var(--yellow)}}
+@media(pointer:coarse) and (max-width:360px){#tip{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#tip{animation:none}}
