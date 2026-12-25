@@ -282,6 +282,18 @@ After the arms have done their work the hands travel on to the body for 0.08 s, 
 - Those waves carry you: up to 45 N forward (`SURF` in `sim.js`), about 70% of the drag at race speed, as long as you are in them and moving. For rivals too. It is a way back for who dropped off. In the first versions they made rowing harder, which only made the gap bigger. Waves of a pleasure boat at Henley still slow you down (`wake`).
 - The gap was 42 m at first. In simulated 500 m races that never happened. With 18 m it happens to somebody who really drops off, mostly after 350 m.
 
+### Swans (`swans` in `course.js`, `SWANS` in `sim.js`)
+
+- A family in every lane, one per 420 m of water, in a random place that is never on top of a crab. On both courses. Only where the blades go in counts (2.2 m), as with crabs; the hull may pass.
+- The angry one goes 12% faster than you did over the last seconds, from 3.6 m behind, for 8 s. Simulated: somebody who rowed easily and goes on like that is bitten in most cases, somebody who then starts to push never. Who was already pushing everything needs a power ten.
+- A bite costs 40% of the flow and 15% of the speed. Shaking it off gives back a fifth of the missing flow.
+
+### The plane (`Plane` in `course.js`, `BLAST` in `sim.js`)
+
+- Only on the Bosbaan, next to Schiphol. First after 20 to 36 s, then every 65 to 100 s. You hear it 5 s before it is overhead; it drowns out your stroke and the music. 2 s later its air rolls over the lanes from the far bank, about 3.5 s per lane.
+- A stroke in that band with sqrt(catch x release) above 0.72 is carried: 50 N, dying away in 2 s. Under 0.4 it costs 30% of the flow, and up to 35% chance of a crab. A good rower wins about a second.
+- With friends the swans and the moments of the plane come from the shared dice; how a chase ends is told by the phone of the rower.
+
 ### The white bird (`Gull` in `course.js`)
 
 - After 14 to 23 s, and then every 20 to 32 s, one of the two white birds flies to a boat (2.4 s) and drops something. Shares per place, first to last: 6, 4.4, 3, 1.9, 1.1, 0.5 (`likes`), so the leader has about 36% and the last 3%. Half of that for whoever had it the last time.
@@ -388,4 +400,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=32` behind every file and "Version 32" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=33` behind every file and "Version 33" at the bottom of the main menu.

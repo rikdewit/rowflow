@@ -94,6 +94,11 @@ const P = {
     CRAB_BRAKE: 38,               // N per m/s while the blade is stuck
     AIR: 0.29,                    // N per (m/s)^2 of the wind on boat and rower
     SURF: {force: 45, full: 0.5}, // N forward on the waves of the launch, all of it from this height
+    // Swans: a blade that goes in within `reach` m makes one of them angry. It comes after you, this much faster than you were
+    // rowing, from `gap` m behind. Row faster than that until it has had enough (s), or it bites: that costs flow and speed
+    SWANS: {reach: 2.2, faster: 1.12, gap: 3.6, lasts: 8, away: 3, flow: 0.6, brake: 0.85, proud: 0.2},
+    // the air of a plane rolls over your lane. A stroke this clean gets carried by it (N), for about `fade` s; one this bad loses flow, or the oar
+    BLAST: {clean: 0.72, bad: 0.4, force: 50, fade: 2, flow: 0.7, crab: 0.35},
     WAVES: {drag: 0.05, wake: 0.4, timing: 0.25, lift: 0.12, crab: 0.6},   // in the highest waves: extra drag, more against the waves of a pleasure boat, less room in your timing, less lift, more risk
     // Wind on the rower, at its full effect from 5 m/s. Two parts that add up: along the boat and across it.
     BREEZE: {full: 5,
@@ -175,6 +180,11 @@ class Sculler {
         this.water = null;        // wind and waves of the day (Conditions in course.js)
         this.lane = 0;
         this.wake = 0;            // waves of a pleasure boat, 0-1: they slow you down
+        this.families = [];       // swans in this lane: {x, lane, turn, angry}
+        this.chase = null;        // an angry swan: {speed, gap, age, over}
+        this.cruise = 0;          // speed over the last seconds
+        this.blast = 0;           // 0-1: air of a plane, right now
+        this.carried = 0;         // 0-1: how much of it you caught
         this.surf = 0;            // waves of the umpire's launch, 0-1: they carry you
         this.wind = 0;            // m/s against you right now
         this.lean = 0;            // -1 a strong tailwind, 1 a strong headwind; follows the gusts
@@ -262,6 +272,9 @@ class Sculler {
         this.wash = null;
         this.phase = 'drive';
         this.phaseTime = 0;
+        s.blast = this.blast;
+        const family = this.families.find(f => !f.angry && Math.abs(s.entry - f.x) <= this.p.SWANS.reach);
+        if (family && !this.remote) this.anger(family);
         return true;
     }
 
@@ -380,6 +393,7 @@ class Sculler {
             if (gap > 0.2) s.offError = null;
             this.wash.until = Math.min(this.p.WASH_NORMAL, this.p.WASH_EARLY * gap);
         }
+        if (Math.max(s.blast, this.blast) > 0.3 && s.time > 0.3) this.ride(s);
         this.setPace(s);
         this.strokes.push(s);
         this.puddles.push({x: this.bladeAt, time: this.time});
@@ -390,6 +404,35 @@ class Sculler {
         this.slide = 0;
         this.waiting = 0;
         return true;
+    }
+
+    // ---- swans ----
+    // would the next catch disturb them?
+    scares(family) { return !family.angry && Math.abs(this.nextCatch - family.x) <= this.p.SWANS.reach; }
+    anger(family) {
+        family.angry = true;
+        if (this.chase && !this.chase.over || this.finishTime !== null) return;
+        const {faster, gap} = this.p.SWANS;
+        this.chase = {family, speed: Math.max(3.4, this.cruise) * faster, gap, age: 0, over: null};
+        this.chases = (this.chases || 0) + 1;
+    }
+    nip() { const c = this.chase; if (!c || c.over) return; c.over = 'bit'; c.age = 0; this.flow *= this.p.SWANS.flow; this.speed *= this.p.SWANS.brake; this.bites = (this.bites || 0) + 1; }
+    shake() { const c = this.chase; if (!c || c.over) return; c.over = 'lost'; c.age = 0; this.flow += (1 - this.flow) * this.p.SWANS.proud; }
+    flee(dt) {
+        const c = this.chase, {lasts, gap, away} = this.p.SWANS;
+        c.age += dt;
+        if (c.over) { if (c.age > 3) this.chase = null; return; }
+        c.gap = Math.max(this.remote ? 0.3 : 0, c.gap + (this.speed - c.speed) * dt);
+        // in a friend race the rower's own phone says how it ends
+        if (this.finishTime !== null || this.remote && c.age > lasts + 4) c.over = 'lost', c.age = 0;
+        else if (!this.remote) if (c.gap <= 0) this.nip(); else if (c.age > lasts || c.gap > gap + away) this.shake();
+    }
+
+    // a stroke in the air of a plane
+    ride(s) {
+        const {clean, bad, flow, crab} = this.p.BLAST, well = Math.sqrt(s.catchScore * s.releaseScore);
+        if (well >= clean) this.carried = 1;
+        else if (well < bad) { this.flow *= flow; this.thrown = this.random() < crab * (1 - well / bad); }
     }
 
     // the water, or a crab, grabs one blade and throws the handle past the rower
@@ -450,9 +493,13 @@ class Sculler {
         const air = this.hull + this.wind;
         const drag = this.p.DRAG * (1 - this.p.RISE_DRAG * this.rise) * (1 + this.p.WAVES.drag * this.chop + this.p.WAVES.wake * this.wake) * this.hull * Math.abs(this.hull) +
             this.p.AIR * (air * Math.abs(air) - this.hull * Math.abs(this.hull));    // DRAG counts still air already
-        const surf = this.p.SURF.force * this.surfing * clamp(this.speed / 2, 0, 1);      // you have to row to catch a wave
+        this.carried *= Math.exp(-dt / this.p.BLAST.fade);
+        const surf = (this.p.SURF.force * this.surfing + this.p.BLAST.force * this.carried) * clamp(this.speed / 2, 0, 1);      // you have to row to catch a wave
         this.speed = Math.max(0, this.speed + (blade + surf - drag) / total * dt);
         this.distance += this.hull * dt;
+        this.cruise += (this.speed - this.cruise) * Math.min(1, dt / 2.5);
+        if (this.chase) this.flee(dt);
+        if (this.thrown) { this.thrown = false; if (this.phase === 'recovery') this.catchCrab(); }
 
         if (this.distance >= this.markers[this.passed]) { this.passed++; this.tenReady = this.flow > this.p.TEN.flow; }
         this.tire(dt, work);
@@ -714,7 +761,7 @@ class Crew {
         // the very last part: short strokes at a high rate
         const sprint = s.strokes.length > 5 && togo < this.dares * able * 0.7 && s.fresh('legs') > 0.25;
         if (s.tenReady) s.powerTen();
-        if (s.ten) this.keys = 'zx';
+        if (s.ten || s.chase && !s.chase.over) this.keys = 'zx';
         this.keys = this.openingFocus[s.strokes.length] ?? this.keys;
         if (sprint) this.catchAt = this.noise() - 0.11;
         const short = this.opening[s.strokes.length - 1];
@@ -740,6 +787,10 @@ class Crew {
         const at = this.s.bladeAt, p = this.s.p;
         return this.s.animals.some(a => !a.hit && at > a.x - p.PINCH - 0.15 && at < a.x + p.PINCH + 0.1);
     }
+    get swansThere() {
+        const at = this.s.bladeAt, {reach} = this.s.p.SWANS;
+        return this.s.families.some(f => !f.angry && Math.abs(at - f.x) < reach + 0.1);
+    }
     step(dt) {
         const s = this.s, first = this.keys[0], last = this.keys[this.keys.length - 1];
         if (s.phase === 'ready') {
@@ -751,7 +802,7 @@ class Crew {
         } else if (s.phase === 'recovery') {
             if (s.pushing && (!s.wash || s.wash.age >= this.opensIn)) s.unpush();
             const error = s.waiting > 0 ? s.waiting : -(1 - s.slide) * s.recoveryLength();
-            if (error >= this.catchAt && !(this.sees && this.crabThere)) s.takeCatch();
+            if (error >= this.catchAt && !(this.sees && (this.crabThere || this.swansThere))) s.takeCatch();
         } else {
             const error = s.past;
             const progress = {z: s.phaseTime, x: s.legs, c: s.back}[first];

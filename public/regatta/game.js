@@ -38,6 +38,7 @@ let clock = 0, startIn = 0, stateTime = 0, last = null, left = 0, held = false, 
 let weather = null;                    // wind and waves of this race
 let launch = new Course.Launch();
 let gull = new Course.Gull();
+let plane = null;                      // only over the Bosbaan
 let online = null;                     // the race against friends you are in, see friends.js
 let career = null;                     // a race from story mode: see prepare() at the end
 let falseStarts = 0, stoppedAt = 0;   // one false start is a warning, two is out
@@ -67,11 +68,12 @@ const today = () => career && career.test ? {...chosen, wind: 'calm', crabs: 'no
 
 const out = () => falseStarts > 1;      // the first false start is a warning
 // a rower on the water of today
-let crabs = [];                        // of this race, for all lanes
+let crabs = [], families = [];         // crabs and swans of this race, for all lanes
 function onWater(lane, params = P, start = 1) {
     const s = new Sculler(distance, Math.random, params, start);
     s.water = weather; s.lane = lane; s.markers = Course.markers(distance);
     s.animals = crabs.filter(a => a.line === lane || a.line === lane + 1);
+    s.families = families.filter(f => f.lane === lane);
     return s;
 }
 // after a false start: a fresh body, the same crabs
@@ -80,6 +82,7 @@ function again() {
     player.s = career ? careerSculler() : onWater(playerLane);
     player.s.animals = old.animals;
     for (const a of old.animals) { a.hit = false; a.by = null; }
+    for (const f of families) f.angry = false;
     neighbours();
 }
 
@@ -90,6 +93,7 @@ function newRace() {
     distance = (place.metres[chosen.distance] || Number(chosen.distance)) * Course.SCALE;
     weather = new Course.Conditions(chosen.wind, chosen.from, Math.random, place.lanes);
     crabs = Course.crabs(chosen.crabs, distance, Math.random, place.lanes);
+    families = Course.swans(distance, crabs, Math.random, place.lanes);
     const {error: errors, skill} = LEVELS[chosen.level], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const order = RIVALS.map((_, i) => i).sort(() => Math.random() - 0.5);
     const me = Look.mine, rivals = dress(RIVALS, [me]);
@@ -115,6 +119,7 @@ function friendBoats() {
     distance = (place.metres[pick('distance')] || Number(pick('distance'))) * Course.SCALE;
     weather = new Course.Conditions(pick('wind'), from, roll, place.lanes);
     crabs = Course.crabs(pick('crabs'), distance, roll, place.lanes);
+    families = Course.swans(distance, crabs, Friends.dice(online.seed + 9), place.lanes);
     const {error: errors, skill} = LEVELS[pick('level')], params = skill === null ? P : Setup.build({stats: {legs: skill, back: skill, arms: skill, stamina: skill}});
     const looks = paint(online.looks), others = dress(RIVALS.slice(0, place.lanes - online.people), looks);
     playerLane = online.seats.indexOf(Friends.me);
@@ -165,6 +170,8 @@ function fresh() {
     view.populate(distance);
     launch = new Course.Launch(place.lanes);
     gull = new Course.Gull(online ? Friends.dice(online.seed + 7) : Math.random);
+    plane = place.lanes === 6 ? new Course.Plane(online ? Friends.dice(online.seed + 11) : Math.random, place.lanes) : null;
+    chased = null;
     // a short race has room for one
     traffic = place.openings.slice(0, distance < 600 ? 1 : 2).map(part => new Course.Crossing(part * distance, place.lanes));
     splits = []; callUntil = 0; delete document.body.dataset.split; delete document.body.dataset.gull;
@@ -599,7 +606,7 @@ function windSign(s) {
     // one sign for the water you are in
     if (s.dirt > 0.1) stirred = true; else if (s.dirt < 0.04) stirred = false;
     if (s.surfing > 0.3) surfs = true; else if (s.surfing < 0.05) surfs = false;
-    const words = surfs ? 'Surfing the launch!' : s.wake > 0.15 ? 'Waves from a pleasure boat' : stirred ? 'Puddles of others' : '';
+    const words = s.chase && !s.chase.over ? 'Swan on your tail' : s.blast > 0.2 ? 'Gust of the plane' : surfs ? 'Surfing the launch!' : s.wake > 0.15 ? 'Waves from a pleasure boat' : stirred ? 'Puddles of others' : '';
     if (words) $('wind-words').textContent = words;
     $('wind').dataset.gust = words !== '' || now > weather.speed * 1.1;
 }
@@ -722,6 +729,8 @@ function update(dt) {
         }
         intermediate();
         const hunted = gull.step(STEP, clock, boats, state === 'race' && (!online || Friends.rowsComputers()));
+        swanCalls();
+        if (plane && plane.step(clock, boats)) warn('Plane! Its gust is coming', 5);
         if (hunted) { if (online) Friends.gull(hunted.lane, clock); gullCalls(hunted); }
     }
     if (online) Friends.send(boats.filter(b => b.log));
@@ -743,11 +752,19 @@ function intermediate() {
     delete document.body.dataset.gull;
     callUntil = clock + 3.5;
 }
-function gullCalls(boat) {
+// something is coming: at the top, for a moment
+function warn(words, long = 2.6) {
     if (state !== 'race' || player.s.finishTime !== null) return;
-    $('call').textContent = boat === player ? 'The gull is after you!' : `The gull is after ${boat.name}`;
+    $('call').textContent = words;
     document.body.dataset.split = document.body.dataset.gull = true;
-    callUntil = clock + 2.6;
+    callUntil = clock + long;
+}
+const gullCalls = boat => warn(boat === player ? 'The gull is after you!' : `The gull is after ${boat.name}`);
+let chased = null;
+function swanCalls() {
+    const c = player.s.chase;
+    if (c && c !== chased) warn('Angry swan! Push harder!', 3);
+    chased = c;
 }
 
 function frame(now) {
@@ -755,7 +772,7 @@ function frame(now) {
     last = now;
     update(dt);
     if (state !== 'shed') render(dt);
-    Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
+    Sound.update(dt, {state, boats, player, distance, view, weather, launch, plane, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
     requestAnimationFrame(frame);
 }
 function render(dt) {
@@ -763,7 +780,7 @@ function render(dt) {
     // the Henley umpire holds the red flag up at 'Attention' and drops it at 'Go'
     const flag = place.stations && state === 'start' && stateTime > startIn - 1.6 ? 'up' : state === 'recall' && stateTime > REACTION ? 'red' :
         !place.stations && state === 'race' && stateTime > 0.25 && stateTime < 3.5 ? 'white' : null;
-    view.traffic = traffic; view.gull = gull;
+    view.traffic = traffic; view.gull = gull; view.plane = plane;
     view.draw(boats, player, distance, dt, now / 1000, still, flag, weather, player.s.time, launch);
     panel(dt);
 }
@@ -786,7 +803,7 @@ view.resize(); markChoices(); newRace(); go('home');
 function invited() { const m = /^#room-([A-Z0-9]{5})$/i.exec(location.hash); if (m && ownPlace && !Friends.code) toFriends(m[1].toUpperCase()); }
 invited(); addEventListener('hashchange', invited);
 requestAnimationFrame(frame);
-window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get gull() { return gull; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
+window.regatta = {get player() { return player; }, get boats() { return boats; }, get state() { return state; }, get chosen() { return chosen; }, get weather() { return weather; }, get gull() { return gull; }, get plane() { return plane; }, get families() { return families; }, get launch() { return launch; }, get traffic() { return traffic; }, get view() { return view; }, press, lift, RIVALS, time, toHome, help,
     // Races of story mode, which is not in the game now: shed.js, career.js, art.js and shed.css are kept but not loaded. config: {name, distance, params, start, look, rivals(level), test, onResult(result) -> note, onLeave(started)}
     prepare(config) { career = config; markChoices(); newRace(); go('menu'); },      // first the race screen
     race(config) { career = config; markChoices(); go('start'); }};

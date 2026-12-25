@@ -101,7 +101,8 @@ class View {
         // follow the player loosely, so the surge of the hull stays visible, and lean towards the others
         const others = boats.reduce((sum, b) => sum + b.s.distance, 0) / boats.length - player.s.distance;
         // on a phone a bit further back at the start, to see the umpire's flag
-        const back = this.w < 700 ? 6 * (1 - smooth((player.s.distance - 6) / 25)) : 0;
+        // and with a swan on your tail, to see how close it is
+        const back = this.w < 700 ? Math.max(6 * (1 - smooth((player.s.distance - 6) / 25)), player.s.chase ? 5.5 : 0) : 0;
         const target = player.s.distance + clamp(others * 0.7, -8, 8) - back;
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
@@ -117,10 +118,12 @@ class View {
         this.waves(time);
         this.farBank(goal, boats, player);
         this.lines(goal);
+        this.air(dt);
         if (launch) this.trail(launch);
         this.wash(dt);
         for (let k = 0; k < this.lanes; k++) this.buoys(k, goal);   // they float on top of the puddles
         this.animals(boats, player, dt);
+        this.swanFamilies(boats, dt);
         let followed = !launch;
         for (const boat of boats) {
             if (!followed && (boat.lane + 0.5) * LANE > launch.y) { followed = true; this.umpire(launch, flag); }
@@ -131,7 +134,9 @@ class View {
         this.nearBank();
         this.cables(goal);
         this.spray(dt);
+        this.chasers(boats);
         this.birds(boats);
+        this.jet();
         if (this.onTop) this.onTop();
         this.onTop = null;
         this.splat(player);
@@ -242,7 +247,7 @@ class View {
     boat(b, time, dt, still) {
         const s = b.s, y0 = (b.lane + 0.5) * LANE, x0 = s.distance - 4.1 * BOAT; // distance = the bow ball
         const tired = 1 - s.freshness;
-        const bob = still ? 0 : (0.05 * s.chop + 0.1 * Math.max(s.wake, s.surf)) * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
+        const bob = still ? 0 : (0.05 * s.chop + 0.1 * Math.max(s.wake, s.surf, s.blast)) * Math.sin(time * 2.4 + b.lane * 2 + x0 * 0.2);
         const up = bob + 0.24 * s.rise;                // the hull comes out of the water
         const p = (x, y, z = 0) => [x0 + x * BOAT, y0 + y * BOAT, (z + up) * BOAT];
         const onWater = (x, y) => [x0 + x * BOAT, y0 + y * BOAT, 0];
@@ -352,7 +357,7 @@ class View {
         this.g.globalAlpha = 1;
 
         // on the waves of the launch: a white wave under the stern pushes, and the bow throws up foam
-        const surf = b.surfs = (b.surfs || 0) + (s.surfing * clamp(s.speed / 3, 0, 1) - (b.surfs || 0)) * Math.min(1, dt * 5);
+        const surf = b.surfs = (b.surfs || 0) + (Math.max(s.surfing, s.carried) * clamp(s.speed / 3, 0, 1) - (b.surfs || 0)) * Math.min(1, dt * 5);
         if (surf > 0.03) {
             const roll = still ? 0 : time * 9;
             this.g.globalAlpha = 0.85 * surf;
