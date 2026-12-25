@@ -282,6 +282,12 @@ After the arms have done their work the hands travel on to the body for 0.08 s, 
 - Those waves carry you: up to 45 N forward (`SURF` in `sim.js`), about 70% of the drag at race speed, as long as you are in them and moving. For rivals too. It is a way back for who dropped off. In the first versions they made rowing harder, which only made the gap bigger. Waves of a pleasure boat at Henley still slow you down (`wake`).
 - The gap was 42 m at first. In simulated 500 m races that never happened. With 18 m it happens to somebody who really drops off, mostly after 350 m.
 
+### The white bird (`Gull` in `course.js`)
+
+- After 14 to 23 s, and then every 20 to 32 s, one of the two white birds flies to a boat (2.4 s) and drops something. Shares per place, first to last: 6, 4.4, 3, 1.9, 1.1, 0.5 (`likes`), so the leader has about 36% and the last 3%. Half of that for whoever had it the last time.
+- Your screen is covered for 5.5 s (`splat` in `scenery.js`, from the old Wild race). A computer rower gets 0.05 s of extra timing noise instead. Nothing in the last 15 m or after the finish.
+- With friends the phone that rows the computers picks, and tells the others (`gull`). The moments come from the shared dice.
+
 ### Puddles of others
 
 Puddles land on the line between two lanes, where the blades of the next boat go in. In a puddle of a neighbour (within 1.3 m, fading over 8 s, as drawn) the blades hold up to 12% less. Your own puddles never bother you, and level with the others or in front the water is as good as clean. Cost over a whole 500 m between two neighbours, simulated: level 0.1 s, 3 m behind 0.6 s, 6 m behind 1.0 s, 25 m behind 0.5 s, 40 m behind nothing. It counts for rivals too.
@@ -382,4 +388,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=29` behind every file and "Version 29" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=30` behind every file and "Version 30" at the bottom of the main menu.

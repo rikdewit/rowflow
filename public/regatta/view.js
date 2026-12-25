@@ -131,9 +131,10 @@ class View {
         this.nearBank();
         this.cables(goal);
         this.spray(dt);
-        this.birds();
+        this.birds(boats);
         if (this.onTop) this.onTop();
         this.onTop = null;
+        this.splat(player);
     }
 
     lines(goal) {

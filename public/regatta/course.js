@@ -150,6 +150,39 @@ class Launch {
     }
 }
 
+// One of the two white birds. Now and then it flies to a boat and drops something: whoever rows it has a white screen for a while.
+// The further in front, the more likely it is you. likes: per place, from the leader to the last. blur: s of extra timing noise for a computer rower
+const GULL = {first: [14, 9], rest: [20, 12], flies: 2.4, back: 3, lasts: 5.5, blur: 0.05, likes: [6, 4.4, 3, 1.9, 1.1, 0.5], again: 0.5};
+class Gull {
+    constructor(random = Math.random) { this.random = random; this.next = GULL.first[0] + GULL.first[1] * random(); this.to = null; this.last = null; this.from = -99; this.age = 0; this.dropped = true; }
+    // whom it takes now
+    pick(boats) {
+        const there = boats.filter(b => !b.gone).sort((a, b) => b.s.distance - a.s.distance);
+        const list = there.map((b, i) => [b, b.s.finishTime !== null || b.s.goal - b.s.distance < 15 ? 0 : GULL.likes[Math.min(i, 5)] * (b === this.last ? GULL.again : 1)]);
+        let left = Math.random() * list.reduce((sum, x) => sum + x[1], 0);
+        for (const [b, share] of list) if (share && (left -= share) <= 0) return b;
+        return null;
+    }
+    fly(boat, from) { this.to = this.last = boat; this.from = from; this.dropped = false; }
+    // decides: with friends only one phone picks, the others hear it. Gives the boat it starts for, or null
+    step(dt, time, boats, decides) {
+        for (const b of boats) if (b.white > 0) b.white -= dt;
+        let started = null;
+        if (time >= this.next) {
+            // the same moments on every phone
+            this.next += GULL.rest[0] + GULL.rest[1] * this.random();
+            if (decides && !this.to) { started = this.pick(boats); if (started) this.fly(started, time); }
+        }
+        if (this.to) {
+            this.age = time - this.from;
+            if (!this.dropped && this.age >= GULL.flies) { this.dropped = true; if (this.to.s.finishTime === null) this.to.white = GULL.lasts; }
+            if (this.age > GULL.flies + GULL.back) this.to = null;
+        }
+        for (const b of boats) if (b.crew && 'blur' in b.crew) b.crew.blur = b.white > 0 ? GULL.blur : 0;
+        return started;
+    }
+}
+
 // A pleasure boat that crosses the course through an opening in the booms, right in front of the race. It is always gone before the
 // first boat gets there, but its waves are not. Then it goes down the channel on the far side.
 const CROSS = {from: 5.5, notice: 58, clear: 17, slow: 2.6, fast: 7, turn: 5, channel: -4.1, power: 0.75, spread: 3, fade: 9, cruise: 2.4};
@@ -198,6 +231,6 @@ function verdict(gap) {
     return (whole || '') + part + (quarters > 4 ? ' lengths' : ' length');
 }
 
-const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
+const api = {SCALE, COURSES, CROSS, Crossing, markers, verdict, LANE, LAUNCH, Launch, GULL, Gull, LEVELS, WIND, CRABS, CHOICES, Conditions, effects, parts, crabs};
 if (typeof module !== 'undefined') module.exports = api; else root.Course = api;
 })(typeof window === 'undefined' ? globalThis : window);

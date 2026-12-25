@@ -691,14 +691,14 @@ class Sculler {
 // opening: how far forward it comes for the first strokes, as part of the recovery.
 class Crew {
     constructor(sculler, {error, plan, opening = [0.8, 0.8], openingFocus = ['', 'x', 'xc']}, random = Math.random) {
-        this.s = sculler; this.error = error; this.plan = plan; this.random = random;
+        this.s = sculler; this.error = error; this.plan = plan; this.random = random; this.blur = 0;       // blur: extra noise, when it can't see
         this.opening = opening; this.openingFocus = openingFocus;
         this.dares = 38 + 14 * random();          // s before the finish that a fresh rower starts the final sprint
         this.next();
     }
     noise() {
         const tired = 1 + (1 - this.s.freshness) * 0.6;
-        return (this.random() + this.random() + this.random() - 1.5) * 2 * this.error * tired;
+        return (this.random() + this.random() + this.random() - 1.5) * 2 * (this.error + this.blur) * tired;
     }
     next() {
         const s = this.s, done = s.distance / s.goal, p = s.p;

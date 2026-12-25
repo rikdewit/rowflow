@@ -181,6 +181,19 @@ const quack = (pan, loud) => { for (let i = 0, n = 2 + Math.random() * 3; i < n;
     o.type = 'sawtooth'; o.frequency.setValueAtTime(270, at); o.frequency.exponentialRampToValueAtTime(185, at + 0.12);
     b.type = 'bandpass'; b.frequency.value = 1150; b.Q.value = 4; o.connect(b); b.connect(shape(at, 0.012, 0.14, loud, panned(pan, sfx))); o.start(at); o.stop(at + 0.2);
 } };
+// a gull: a hoarse cry that breaks upwards and falls
+function mew(loud, pan = 0) {
+    [[0, 0.3], [0.34, 0.2], [0.57, 0.18], [0.78, 0.17]].forEach(([wait, length], i) => {
+        const t = ctx.currentTime + wait, o = ctx.createOscillator(), b = ctx.createBiquadFilter();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(900, t); o.frequency.linearRampToValueAtTime(1500 - 60 * i, t + length * 0.3); o.frequency.exponentialRampToValueAtTime(950, t + length);
+        b.type = 'bandpass'; b.frequency.value = 2300; b.Q.value = 1.8; o.connect(b); b.connect(shape(t, 0.02, length, loud, panned(clamp(pan, -1, 1), sfx))); o.start(t); o.stop(t + length + 0.08);
+    });
+}
+function splash(loud, pan = 0) {
+    tone({f: 210, to: 60, attack: 0.002, length: 0.16, loud: 0.6 * loud, pan});
+    hiss({f: 1100, to: 350, q: 0.8, attack: 0.002, length: 0.28, loud: 0.7 * loud, pan});
+    for (let i = 0; i < 6; i++) hiss({f: rnd(500, 1500), to: 300, q: 4, attack: 0.004, length: 0.07, loud: 0.3 * loud, pan, wait: rnd(0.08, 0.5)});
+}
 function cheer(loud) {
     hiss({f: 1000, to: 1300, q: 1.2, attack: 0.4, length: 2.4, loud: 0.16 * loud});
     for (let i = 0; i < 9; i++) { const f = rnd(260, 520), wait = rnd(0, 1.6); hiss({f: f * 3, to: f * 4, q: 7, wait, attack: 0.1, length: rnd(0.4, 0.9), loud: 0.22 * loud, pan: rnd(-0.8, 0.8)}); }
@@ -348,7 +361,7 @@ function rower(b, me, loud, pan) {
     if (s.finishTime !== null && !old.done) { old.done = true; horn(me ? 0.3 : 0.13, pan, me ? 0.7 : 0.4); }
 }
 const audible = new Set(['start', 'recall', 'race', 'finish', 'result']);
-function update(dt, {state, boats, player, distance, view, weather, launch, called, split}) {
+function update(dt, {state, boats, player, distance, view, weather, launch, called, gull, split}) {
     view.shouts = coaching(state, boats, player);
     if (!ready()) { was = {state, called, ten: false, tens: player.s.tens, split}; return; }
     const s = player.s, racing = audible.has(state), changed = was.state !== state;
@@ -391,6 +404,13 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
             if (crab && next.snap < 0) { next.snap = 0.26; snap(0.2, crab.line > s.lane ? 0.35 : -0.35); }
             if ((next.bell -= dt) < 0) { next.bell = rnd(14, 32); bicycle(rnd(-0.5, 0.2)); }
         }
+        // the white bird
+        if (gull) {
+            const hunts = state === 'race' && s.finishTime === null ? gull.to : null, mine = hunts === player, pan = hunts ? (hunts.s.distance - s.distance) / 18 : 0;
+            if (hunts && was.hunts !== hunts) mew(mine ? 0.3 : 0.1, pan);
+            if (hunts && gull.dropped && !was.dropped) splash(mine ? 0.75 : 0.15, pan);
+            was.hunts = hunts; was.dropped = gull.dropped;
+        }
         // the umpire, and signals
         if (called !== was.called && called === 'Attention') shout(VOICE.attention, 0.55);
         if (state === 'race' && was.state === 'start') { beep(880, 0.55, 0.13); shout(VOICE.go, 0.5); }
@@ -407,7 +427,7 @@ function update(dt, {state, boats, player, distance, view, weather, launch, call
     } else stopTrack(0.8);
     if (!racing || track === 'failed') play();
     else band.step = 0;
-    was = {state, called, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
+    was = {state, called, hunts: was.hunts, dropped: was.dropped, ten: s.tenReady, tens: s.tens, split, s, surf: racing && s.surfing > (was.surf ? 0.1 : 0.4)};
 }
 
 // ---- the buttons ----

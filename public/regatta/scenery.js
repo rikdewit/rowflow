@@ -392,7 +392,7 @@ Object.assign(View, {
             this.line([tip, [tip[0], side, at(tip[0])]], '#4a463c', 0.06);
         }
     },
-    birds() {
+    birds(boats) {
         const t = this.still ? 3 : this.now;
         const bird = (x, y, z, size, color, beat, neck) => {
             const f = this.still ? 0.2 : Math.sin(beat) * 0.55;
@@ -409,7 +409,71 @@ Object.assign(View, {
             const side = i % 2 ? 1 : -1, k = Math.ceil(i / 2);
             bird(gx - k * 1.9, 13 + side * k * 1.7 + pass * 0.05, 9, 1.15, '#5b4c40', t * 7 - k, true);
         }
-        for (const i of [0, 1]) bird(this.camera + Math.sin(t * 0.23 + i * 2.5) * 17, 9 + 20 * i + Math.sin(t * 0.31 + i) * 6, 6 + Math.sin(t * 0.5 + i), 0.85, C.white, t * (4 + i));
+        // what it left on a boat
+        for (const b of boats) if (b.white > 0) { const x = b.s.distance - 6, y = (b.lane + 0.5) * Course.LANE; for (const [dx, dy, r] of [[0, 0, 0.42], [0.8, 0.12, 0.26], [-0.8, -0.1, 0.3], [-1.5, 0.12, 0.16], [1.5, -0.08, 0.14]]) this.dot(x + dx, y + dy, 0.5, r * Math.min(1, b.white), '#fbfcf7'); }
+        for (const i of [0, 1]) {
+            const home = [this.camera + Math.sin(t * 0.23 + i * 2.5) * 17, 9 + 20 * i + Math.sin(t * 0.31 + i) * 6, 6 + Math.sin(t * 0.5 + i)];
+            if (i === 0 && this.gull?.to) this.hunter(home); else bird(...home, 0.85, C.white, t * (4 + i));
+        }
+    },
+    // the white bird on its way to a boat, and back. home: where it hangs around, k: 0 at home, 1 above the boat
+    hunter(home) {
+        const u = this.gull, {flies, back} = Course.GULL, x = u.to.s.distance - 6, y = (u.to.lane + 0.5) * Course.LANE - 0.5, t = u.age - flies;
+        const k = t < 0 ? smooth(clamp(u.age / flies, 0, 1)) : 1 - smooth(clamp((t - 0.25) / (back - 0.25), 0, 1));
+        const mix = (a, b) => a + (b - a) * k, gx = mix(home[0], x), gy = mix(home[1], y), gz = mix(home[2], 4.4), size = mix(0.85, 1.8);
+        const beat = this.still ? 0.2 : Math.sin(this.now * 13) * 0.6, p = (a, b, c) => [gx + a * size, gy + b * size, gz + c * size];
+        // a mark on the boat it is after
+        if (t < 0) { const g = this.g, [cx, cy] = this.at(x, y, 0), r = (4.4 - 2 * k) * this.scale; g.save(); g.globalAlpha = 0.35 + 0.6 * k; g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.strokeStyle = C.white; g.lineWidth = 0.16 * this.scale; g.setLineDash([0.9 * this.scale, 0.5 * this.scale]); g.stroke(); g.restore(); }
+        this.flat(gx, gy, 0.33 * size, C.ink, 0.25);
+        for (const side of [-1, 1]) this.poly([p(0.25, 0, 0.05), p(0.3, side * 0.7, 0.15 + beat * 0.6), p(-0.3, side * 1.6, beat), p(-0.15, side * 0.6, 0.08 + beat * 0.5), p(-0.25, 0, 0.05)], side < 0 ? '#dfe5e6' : C.white, '#8fa3ab');
+        this.line([p(-0.45, 0, 0), p(0.3, 0, 0.05)], C.white, 0.33 * size);
+        this.dot(...p(0.42, 0, 0.12), 0.18 * size, C.white); this.dot(...p(0.5, 0.1, 0.17), 0.04 * size, C.ink);
+        this.line([p(0.58, 0, 0.1), p(0.78, 0, 0.04)], '#f0a020', 0.08 * size);
+        if (t > -0.35 && t < 0) this.dot(x, y, 0.8 - 3.6 * t / 0.35, 0.3, '#f7f8f2');
+    },
+    // White all over your screen. It lands with a smack, runs down and slowly slides off.
+    splat(player) {
+        const left = player.s.finishTime === null ? player.white || 0 : Math.min(player.white || 0, 0.5), {lasts} = Course.GULL;
+        if (left <= 0) { this.mess = null; return; }
+        const g = this.g, size = Math.min(this.w, this.h * 1.6), age = lasts - left;
+        if (!this.mess || age < this.mess.age) {
+            const [x, y] = this.at(player.s.distance - 6, (player.lane + 0.5) * Course.LANE);
+            this.mess = {blobs: Array.from({length: 17}, (_, i) => {
+                const a = i * 2.4 + Math.random(), far = i ? (0.06 + 0.3 * Math.sqrt(i / 17)) * size : 0;
+                return {x: x + Math.cos(a) * far * 1.25, y: y + Math.sin(a) * far * 0.75, r: size * (i ? 0.035 + 0.065 * Math.random() : 0.13), run: 0.4 + Math.random(), wide: 0.25 + 0.3 * Math.random()};
+            })};
+        }
+        this.mess.age = age;
+        const grow = this.still ? 1 : 1 + 0.25 * Math.exp(-age * 7) - Math.exp(-age * 22), fade = smooth(left / 1.6), down = this.still ? 0 : size * 0.05 * age;
+        g.save(); g.globalAlpha = 0.96 * fade;
+        for (const [color, d, k] of [['#c3cbbd', 3, 1.02], ['#fbfcf7', 0, 1]]) {
+            g.fillStyle = color;
+            for (const b of this.mess.blobs) {
+                const r = b.r * grow * k, x = b.x + d, y = b.y + down * b.run * 0.3 + d;
+                g.beginPath();               // a ragged edge: it burst when it landed
+                for (let n = 0; n <= 40; n++) {
+                    const a = n * Math.PI / 20, R = r * (1 + 0.13 * Math.sin(7 * a + b.run * 9) + 0.1 * Math.sin(11 * a + b.wide * 30) + 0.05 * Math.sin(3 * a + b.x));
+                    g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R * 0.84);
+                }
+                g.fill();
+                for (let n = 0; n < 5; n++) {        // drops around it
+                    const a = n * 1.3 + b.run * 7, far = r * (1.3 + 0.35 * Math.sin(n * 5 + b.x));
+                    g.beginPath(); g.ellipse(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.84, r * 0.13, r * 0.1, a, 0, 7); g.fill();
+                }
+                for (const [side, share] of [[-0.35, 0.6], [0.2, 1]]) {      // thin streaks run down
+                    const long = down * b.run * share * 1.3, wide = r * 0.09 + 1.5, top = y + r * 0.6, sx = x + side * r;
+                    if (long < 3) continue;
+                    g.beginPath(); g.moveTo(sx - wide * 1.8, top); g.quadraticCurveTo(sx - wide * 0.7, top + long * 0.4, sx - wide * 0.8, top + long);
+                    g.arc(sx, top + long, wide, Math.PI, 0, true); g.quadraticCurveTo(sx + wide * 0.7, top + long * 0.4, sx + wide * 1.8, top); g.fill();
+                }
+            }
+        }
+        g.fillStyle = '#59624a'; g.globalAlpha = 0.55 * fade;
+        for (const b of this.mess.blobs.slice(0, 9)) for (let n = 0; n < 4; n++) {      // specks
+            const a = n * 1.9 + b.run * 5, far = b.r * (0.12 + 0.09 * n);
+            g.beginPath(); g.ellipse(b.x + Math.cos(a) * far, b.y + down * b.run * 0.3 + Math.sin(a) * far, b.r * 0.07 * grow, b.r * 0.045 * grow, a, 0, 7); g.fill();
+        }
+        g.restore();
     }
 });
 })();

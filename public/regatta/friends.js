@@ -254,6 +254,7 @@ function hear(m) {
         offset = pings.reduce((a, b) => a[0] <= b[0] ? a : b)[1];
     } else if (m.m === 'out') { if (current && m.n === current.seed) outs.add(m.from); }
     else if (m.m === 'go' && m.from === host) begin(m);
+    else if (m.m === 'gull' && current && m.n === current.seed && current.seats.includes(m.from) && Number.isInteger(m.l) && Number.isFinite(m.t)) hooks.gull(m);
     else if (m.m === 'row' && current && m.n === current.seed && Array.isArray(m.b)) {
         for (const b of m.b.slice(0, MOST)) {
             if (!b || typeof b !== 'object') continue;
@@ -297,7 +298,10 @@ function send(boats) {
     if (say({m: 'row', n: current.seed, b: boats.map(b => b.log.report(b.lane))})) for (const b of boats) b.log.sent();
 }
 
-const api = {Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
+// the bird goes for the boat in this lane, at this time of the race
+const gull = (lane, time) => { if (current) say({m: 'gull', n: current.seed, l: lane, t: time}); };
+
+const api = {gull, Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
     init(h) { hooks = h; }, stop() { if (current) say({m: 'out', n: current.seed}); current = null; },
     get code() { return code; }, get isHost() { return isHost(); }, get host() { return host; }, get members() { return members; }, get settings() { return settings; },
     get open() { return line !== null && line.open; }, get tries() { return line ? line.tries : 0; }, get full() { return full; }};
