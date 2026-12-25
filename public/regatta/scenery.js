@@ -422,8 +422,6 @@ Object.assign(View, {
         const k = t < 0 ? smooth(clamp(u.age / flies, 0, 1)) : 1 - smooth(clamp((t - 0.25) / (back - 0.25), 0, 1));
         const mix = (a, b) => a + (b - a) * k, gx = mix(home[0], x), gy = mix(home[1], y), gz = mix(home[2], 4.4), size = mix(0.85, 1.8);
         const beat = this.still ? 0.2 : Math.sin(this.now * 13) * 0.6, p = (a, b, c) => [gx + a * size, gy + b * size, gz + c * size];
-        // a mark on the boat it is after
-        if (t < 0) { const g = this.g, [cx, cy] = this.at(x, y, 0), r = (4.4 - 2 * k) * this.scale; g.save(); g.globalAlpha = 0.35 + 0.6 * k; g.beginPath(); g.ellipse(cx, cy, r, r * 0.55, 0, 0, 7); g.strokeStyle = C.white; g.lineWidth = 0.16 * this.scale; g.setLineDash([0.9 * this.scale, 0.5 * this.scale]); g.stroke(); g.restore(); }
         this.flat(gx, gy, 0.33 * size, C.ink, 0.25);
         for (const side of [-1, 1]) this.poly([p(0.25, 0, 0.05), p(0.3, side * 0.7, 0.15 + beat * 0.6), p(-0.3, side * 1.6, beat), p(-0.15, side * 0.6, 0.08 + beat * 0.5), p(-0.25, 0, 0.05)], side < 0 ? '#dfe5e6' : C.white, '#8fa3ab');
         this.line([p(-0.45, 0, 0), p(0.3, 0, 0.05)], C.white, 0.33 * size);
