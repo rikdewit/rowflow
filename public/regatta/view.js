@@ -102,12 +102,15 @@ class View {
         const others = boats.reduce((sum, b) => sum + b.s.distance, 0) / boats.length - player.s.distance;
         // on a phone a bit further back at the start, to see the umpire's flag
         const back = this.w < 700 ? 6 * (1 - smooth((player.s.distance - 6) / 25)) : 0;
-        const target = player.s.distance + clamp(others * 0.7, -8, 8) - back;
+        // but your own boat, 14 m long, stays on the screen
+        const wide = this.w / this.scale, place = this.w < 700 ? 0.68 : 0.52;
+        const target = player.s.distance + clamp(others * 0.7, -clamp((1 - place) * wide - 1.5, 0, 8), clamp(place * wide - 13, 0, 8)) - back;
         if (this.camera === null) this.camera = target;
         this.camera += player.s.speed * dt + (target - this.camera) * Math.min(1, dt * 1.5);
+        this.camera = clamp(this.camera, target - 0.15 * wide, target + 0.15 * wide);        // also after a phone was asleep
         const [near, down] = this.shot(goal);
         this.scale = this.base * (1 - 0.2 * near);
-        this.ox = this.w * (this.w < 700 ? 0.68 : 0.52);
+        this.ox = this.w * place;
         this.oy = (this.h - this.foot) * 0.5 + down * this.scale;
         this.from = this.camera - this.w / this.scale * 0.75 - 16;
         this.to = this.camera + this.w / this.scale * 0.75 + 16;

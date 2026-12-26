@@ -8,7 +8,8 @@ const {Sculler, Crew, PARTS, clamp} = root.Rowing || require('./sim.js');
 const SERVER = {url: 'wss://tmrnjdbadpvdlmtxtxsx.supabase.co/realtime/v1/websocket', key: 'sb_publishable_3k3OEoM6GZkAO_UbOQzODQ_aI1C8dFV'};
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LONG = 5;       // of a code; no I, L, O, 0 or 1
 const MOST = 6;
-const HELLO = 2.5, GONE = 8;         // s between signs of life, and how long somebody can be silent
+const BEAT = 3, SILENT = 6.5;        // s between two heartbeats, and after how long without any answer the line is dead
+const HELLO = 2.5, GONE = 12;        // s between signs of life, and how long somebody can be silent
 const LEAD = 4.5;                    // s from 'start' to the red light at its shortest
 // The free plan counts every message once for the sender and once for everybody who gets it, 100 a second in all.
 const pause = people => Math.max(0.2, people * people / 60);       // s between two messages of one phone in a race
@@ -21,12 +22,15 @@ class Line {
         this.connect();
     }
     connect() {
+        clearTimeout(this.again); this.joining = null; this.heardAt = this.checked = wall();
         const server = root.ROWFLOW_SERVER || SERVER, ws = this.ws = new WebSocket(`${server.url}?apikey=${server.key}&vsn=1.0.0`);
         ws.onopen = () => {
             this.joining = this.put(this.topic, 'phx_join', {config: {broadcast: {self: false, ack: false}, presence: {enabled: false}, private: false}});
-            this.beat = setInterval(() => this.put('phoenix', 'heartbeat', {}), 20000);
         };
+        clearInterval(this.beat); this.beat = setInterval(() => this.check(ws), 500); this.beats = 0;
         ws.onmessage = e => {
+            if (this.ws !== ws) return;
+            this.heardAt = wall();
             let m; try { m = JSON.parse(e.data); } catch (x) { return; }
             if (m.event === 'phx_reply' && m.ref === this.joining) {
                 if (m.payload && m.payload.status === 'ok') { this.open = true; this.tries = 0; this.changed(); } else ws.close();
@@ -34,30 +38,41 @@ class Line {
             else if (m.event === 'broadcast' && m.topic === this.topic && m.payload && m.payload.payload) this.heard(m.payload.payload);
         };
         ws.onclose = () => {
-            clearInterval(this.beat);
-            if (this.ws !== ws) return;
-            this.open = false;
-            if (this.closed) return;
-            this.tries++; this.changed();
-            setTimeout(() => { if (!this.closed && this.ws === ws) this.connect(); }, Math.min(6000, 700 * this.tries));
+            if (this.ws === ws) this.lost();
         };
+    }
+    // a phone that changes from wifi to 4G keeps a dead line for minutes without telling, so listen for answers yourself
+    check(ws) {
+        const t = wall();
+        if (t - this.checked > 2.5) { this.heardAt = t; this.beats = 0; }        // the phone was asleep: first see if an answer comes
+        this.checked = t;
+        if (t - this.heardAt > (ws.readyState === 0 ? 4 : SILENT)) return this.lost();
+        if (ws.readyState === 1 && t - this.beats > BEAT) { this.beats = t; this.put('phoenix', 'heartbeat', {}); }
+    }
+    lost() {
+        const ws = this.ws;
+        clearInterval(this.beat); this.ws = null; this.open = false;
+        try { if (ws) ws.close(); } catch (e) { /* it was already gone */ }
+        if (this.closed) return;
+        this.tries++; this.changed();
+        this.again = setTimeout(() => { if (!this.closed && !this.ws) this.connect(); }, Math.min(3000, 300 * this.tries));
     }
     put(topic, event, payload) {
         const ref = String(++this.ref);
-        if (this.ws.readyState === 1) this.ws.send(JSON.stringify({topic, event, payload, ref, join_ref: this.joining || ref}));
+        if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify({topic, event, payload, ref, join_ref: this.joining || ref}));
         return ref;
     }
     say(payload) {
-        if (!this.open || this.ws.readyState !== 1) return false;
+        if (!this.open || !this.ws || this.ws.readyState !== 1) return false;
         this.put(this.topic, 'broadcast', {type: 'broadcast', event: 'm', payload});
         return true;
     }
-    close() { this.closed = true; clearInterval(this.beat); this.ws.close(); }
+    close() { this.closed = true; clearInterval(this.beat); clearTimeout(this.again); if (this.ws) this.ws.close(); }
 }
 
 // ---- a boat of this phone: writes down what the rower does ----
 class Log {
-    constructor(s) { this.s = s; this.phase = s.phase; this.pushing = false; this.tens = 0; this.events = []; this.trace = []; this.last = null; }
+    constructor(s) { this.s = s; this.phase = s.phase; this.pushing = false; this.tens = 0; this.events = []; this.trace = []; this.last = null; this.told = 0; }      // told: how often the time at the line was sent
     // after every step of the race
     note() {
         const s = this.s, t = s.time, add = (...e) => this.events.push([Number(t.toFixed(3)), ...e]);
@@ -79,18 +94,18 @@ class Log {
         const s = this.s, [t, x] = this.trace[0] || [0, 0], r = (n, d = 2) => Number(n.toFixed(d));
         return {l: lane, e: this.events, s: [r(s.time, 3), r(s.distance), r(s.time - t > 0.3 ? (s.distance - x) / (s.time - t) : s.speed), r(s.flow), ...PARTS.map(p => r(s.fresh(p)))], f: s.finishTime === null ? null : r(s.finishTime, 3)};
     }
-    sent() { this.events = []; }
+    sent() { this.events = []; if (this.s.finishTime !== null) this.told++; }
 }
 
 // ---- a boat of another phone ----
 // It rows here with the same body, on the strokes that come in. Those are a moment old, so the rower moves a moment late, but the boat
 // is steered to where it must be right now. So who is in front is right, and the times at the line are those of the rower's own phone.
 class Echo {
-    constructor(s, wait) { this.s = s; this.wait = wait; this.events = []; this.at = null; this.finish = null; }
+    constructor(s, wait) { this.s = s; this.wait = wait; this.events = []; this.at = null; this.finish = null; this.acted = 0; }
     hear(m) {
         const nice = a => Array.isArray(a) && a.every(n => typeof n === 'number' && Number.isFinite(n));
         if (Array.isArray(m.e)) for (const e of m.e.slice(0, 80)) if (Array.isArray(e) && Number.isFinite(e[0]) && typeof e[1] === 'string') this.events.push(e);
-        if (nice(m.s) && m.s.length === 7 && (!this.at || m.s[0] >= this.at[0])) this.at = m.s;
+        if (nice(m.s) && m.s.length === 7 && (!this.at || m.s[0] >= this.at[0])) { this.at = m.s; m.s[2] = clamp(m.s[2], 0, 8); }
         if (Number.isFinite(m.f) && m.f > 0) this.finish = m.f;
     }
     act([t, what, x]) {
@@ -115,19 +130,33 @@ class Echo {
         } else if (what === 'o') this.free();
     }
     free() { const s = this.s; if (s.phase === 'crab') { s.crab = null; s.phase = 'recovery'; s.phaseTime = 0; } }
+    // one number that is no number would spread to the camera, the places and the sound of the whole race
+    mend() {
+        const s = this.s, ok = Number.isFinite;
+        if (ok(s.distance + s.speed + s.legs + s.back + s.arms + s.slide + s.pace + s.flow + s.rise) && PARTS.every(p => ok(s.reserve[p]))) { this.good = s.distance; return; }
+        s.distance = this.good || 0; s.speed = s.hull = this.at ? this.at[2] : 0; s.pace = 1.2; s.flow = 0.3; s.rise = s.rate = s.slide = s.waiting = s.load = s.reach = 0;
+        for (const p of PARTS) { s.reserve[p] = s.reserveMax * s.p.TANK[p] / 2; s.trend[p] = s.power[p] = 0; }
+        s.from = {legs: 1, back: 1, arms: 1, follow: 1}; s.legs = s.back = s.arms = 1; s.follow = 1; s.held = {}; s.wash = s.crab = null; s.phase = 'recovery'; s.phaseTime = 0;
+    }
     step(dt) {
         const s = this.s, now = s.time - this.wait;
         this.animals = s.animals;
-        while (this.events.length && this.events[0][0] <= now) { const e = this.events.shift(); if (e[0] > now - 3) this.act(e); }
+        while (this.events.length && this.events[0][0] <= now) { const e = this.events.shift(); if (e[0] > now - 1) { this.act(e); this.acted = s.time; } }
+        // nothing came in for a while: it rows on by itself, until its phone is back or gone
+        if (this.finish === null && this.at && this.at[2] > 1 && s.time - this.acted > 2 && s.time - this.at[0] < GONE) {
+            if (s.phase === 'crab') this.free();
+            else if (s.phase === 'drive' ? s.arms > 0.95 : s.phase === 'recovery' && s.slide >= 1) this.act([now, s.phase === 'drive' ? 'r' : 'c', 0]);
+        }
         // crabs of either kind only come from the other phone
         s.animals = [];
         s.random = () => 1;
         s.step(dt);
+        this.mend();
         if (s.phase === 'crab') s.crab.freed = Math.min(s.crab.freed, 0.9);
         s.animals = this.animals;
         s.finishTime = this.finish !== null && s.time >= this.finish ? this.finish : null;
         if (!this.at) return;
-        const [t, x, v, flow, ...fresh] = this.at, off = x + v * clamp(s.time - t, 0, 2.5) - s.distance;
+        const [t, x, v, flow, ...fresh] = this.at, off = x + v * clamp(s.time - t, 0, GONE) - s.distance;
         s.distance += Math.abs(off) > 20 ? off : off * Math.min(1, dt * 2.5);
         const pull = Math.min(1, dt * 2);
         s.flow += (clamp(flow, 0, 1) - s.flow) * pull;
@@ -165,6 +194,8 @@ const now = () => wall() + offset;     // the clock of the room
 const say = m => line !== null && line.say({...m, from: me});
 const alive = id => id === me || wall() - (seen.get(id) || 0) < GONE;
 let outs = new Set();               // who left this race for the room
+let quits = new Set();              // who closed the game
+let again = false;                  // somebody missed something: tell the times once more
 const rowing = id => alive(id) && !outs.has(id);
 const changed = () => hooks.changed();
 
@@ -173,7 +204,16 @@ function join(wanted) {
     code = cleanCode(wanted) || Array.from({length: LONG}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
     host = wanted ? null : me; term = wanted ? 0 : 1; offset = 0; full = false; joinedAt = 0; number = 0; pings = [];
     members = [{id: me, name: name(), look: hooks.look()}];
-    line = new Line(code, hear, () => { if (line && line.open) { if (!joinedAt) joinedAt = wall(); hello(true); } changed(); });
+    line = new Line(code, hear, () => {
+        if (line && line.open) {
+            // back after a while: the others only seemed silent, because you were
+            if (joinedAt) for (const m of members) seen.set(m.id, wall());
+            else joinedAt = wall();
+            hello(true);
+            if (current) { again = true; say({m: 'back', n: current.seed}); }
+        }
+        changed();
+    });
     timer = setInterval(tick, 500);
     changed();
 }
@@ -220,7 +260,7 @@ function tick() {
 
 function hear(m) {
     if (!line || !m || typeof m !== 'object' || !isId(m.from) || m.from === me) return;
-    if (m.m !== 'bye') seen.set(m.from, wall());
+    if (m.m !== 'bye') { seen.set(m.from, wall()); quits.delete(m.from); }
     const them = members.find(x => x.id === m.from);
     if (them && typeof m.at === 'string') them.at = m.at === 'race' ? 'race' : 'room';
     if (m.m === 'hi' && isHost()) {
@@ -242,7 +282,7 @@ function hear(m) {
         if (!members.some(x => x.id === me)) hello(true);
         changed();
     } else if (m.m === 'bye') {
-        seen.set(m.from, 0);
+        seen.set(m.from, 0); quits.add(m.from);
         if (isHost()) { members = members.filter(x => x.id !== m.from); hello(true); }
         changed();
     } else if (m.m === 'ping' && isHost()) say({m: 'pong', to: m.from, t: m.t, h: now()});
@@ -252,7 +292,8 @@ function hear(m) {
         if (trip < 0 || trip > 5) return;
         pings.push([trip, m.h + trip / 2 - back]);
         offset = pings.reduce((a, b) => a[0] <= b[0] ? a : b)[1];
-    } else if (m.m === 'out') { if (current && m.n === current.seed) outs.add(m.from); }
+    } else if (m.m === 'back') { if (current && m.n === current.seed) again = true; }
+    else if (m.m === 'out') { if (current && m.n === current.seed) outs.add(m.from); }
     else if (m.m === 'go' && m.from === host) begin(m);
     else if (m.m === 'gull' && current && m.n === current.seed && current.seats.includes(m.from) && Number.isInteger(m.l) && Number.isFinite(m.t)) hooks.gull(m);
     else if (m.m === 'row' && current && m.n === current.seed && Array.isArray(m.b)) {
@@ -278,7 +319,7 @@ function start(set, lanes) {
 function begin(go) {
     if (current && current.seed === go.seed || go.seed === number) return;
     if (!Number.isFinite(go.seed) || !Number.isFinite(go.green) || !Array.isArray(go.seats) || !go.seats.includes(me) || go.seats.length > MOST) return;
-    number = go.seed; lastRow = 0; outs = new Set();
+    number = go.seed; lastRow = 0; outs = new Set(); again = false;
     const names = go.names || {}, looks = go.looks || {};
     current = {seed: go.seed, set: go.set || {}, green: go.green, seats: go.seats.map(x => isId(x) ? x : null), names: Object.fromEntries(go.seats.filter(isId).map(id => [id, cleanName(names[id]) || 'Rower']))};
     current.people = current.seats.filter(Boolean).length;
@@ -293,7 +334,8 @@ const rowsComputers = () => current !== null && current.seats.find(id => id && r
 // logs: {lane: Log} of this phone's boats
 function send(boats) {
     if (!current || !boats.length || wall() - lastRow < pause(current.people)) return;
-    if (boats.every(b => b.s.finishTime !== null && b.s.time - b.s.finishTime > 4)) return;      // everybody knows
+    if (again) { again = false; for (const b of boats) b.log.told = 0; }
+    if (boats.every(b => b.s.finishTime !== null && b.s.time - b.s.finishTime > 4 && b.log.told > 3)) return;      // everybody knows
     lastRow = wall();
     if (say({m: 'row', n: current.seed, b: boats.map(b => b.log.report(b.lane))})) for (const b of boats) b.log.sent();
 }
@@ -301,7 +343,11 @@ function send(boats) {
 // the bird goes for the boat in this lane, at this time of the race
 const gull = (lane, time) => { if (current) say({m: 'gull', n: current.seed, l: lane, t: time}); };
 
-const api = {gull, Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
+// not rowing on, and not because that rower chose to stop
+const dropped = id => !rowing(id) && !outs.has(id) && !quits.has(id);
+if (root.addEventListener) root.addEventListener('online', () => { if (line && !line.open && !line.closed) { line.lost(); line.connect(); } });
+
+const api = {gull, dropped, Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
     init(h) { hooks = h; }, stop() { if (current) say({m: 'out', n: current.seed}); current = null; },
     get code() { return code; }, get isHost() { return isHost(); }, get host() { return host; }, get members() { return members; }, get settings() { return settings; },
     get open() { return line !== null && line.open; }, get tries() { return line ? line.tries : 0; }, get full() { return full; }};

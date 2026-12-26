@@ -266,3 +266,7 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(max-height:500px) and (min-width:560px){#lesson{bottom:auto;top:10px;left:12px;transform:none;width:232px}#lesson-title{font-size:20px}#lesson-words{font-size:16px}}
 #lesson-count{white-space:nowrap}#lesson-pips i{flex:none}
 @media(max-width:360px),(max-height:500px) and (min-width:560px){#lesson-top{gap:8px}#lesson-pips{gap:3px}#lesson-pips i{width:10px;height:10px}#lesson-live:has(+#lesson-pips:not(:empty)){display:none}#lesson-live+#lesson-pips{margin-left:auto!important}}      /* the rate is at the bottom too */
+
+/* the button of the power ten: easy to hit, and never under a tip */
+#ten{z-index:2}#ten::before{content:"";position:absolute;inset:-14px}
+@media(pointer:coarse) and (orientation:portrait){body:has(#ten:is([data-is=ready],[data-is=on])) #tip:not([data-use=""]){display:none}}

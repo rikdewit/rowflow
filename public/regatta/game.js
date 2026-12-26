@@ -297,7 +297,7 @@ addEventListener('keyup', e => {
     if (e.code === 'Space') { e.preventDefault(); lift(); }
 });
 // pointerdown: your other thumb is usually still on the water
-$('ten').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); player.s.powerTen(); });
+for (const type of ['pointerdown', 'touchstart', 'click']) $('ten').addEventListener(type, e => { if (e.cancelable) e.preventDefault(); if (type !== 'touchstart') e.stopPropagation(); if (state === 'race') player.s.powerTen(); }, {passive: false});
 let thumb = null;
 // which thumb works the blades; the other one pushes. Only for touch: with a mouse it's the left button
 let hands = 'right';
@@ -648,14 +648,17 @@ function showStandings() {
     if (boats.length === 2 && order[1].s.finishTime !== null) {
         const gap = Course.verdict((order[1].s.finishTime - order[0].s.finishTime) * distance / order[1].s.finishTime);
         $('title').textContent = (rank === 1 ? 'You win ' : order[0].name + ' wins ') + (gap === 'easily' ? gap : 'by ' + gap);
-    } else $('title').textContent = rank === 1 ? 'You won the race' :
+    } else $('title').textContent = rank === 1 && (alone() || boats.some(b => b.gone && lost(b) && b.s.finishTime === null)) ? 'You finished. A connection was lost, so the winner isn’t sure' : rank === 1 ? 'You won the race' :
         boats.length === 2 ? `${order[0].name} wins` : `${order[0].name} wins, you finish ${['', '', 'second', 'third', 'fourth', 'fifth', 'last'][rank]}`;
     fillOrder($('standings'), order);
 }
 // when everybody is in: a close finish again in slow motion, then the podium
 let settled = 0;
+const lost = b => !!b.id && Friends.dropped(b.id);
+const alone = () => online && !Friends.open;          // you don't know how the others did
 function ceremony(dt) {
-    const there = boats.filter(b => !b.gone || b.s.finishTime !== null), needs = Math.min(3, there.length);
+    // somebody who lost the connection may come back with a time
+    const there = boats.filter(b => !b.gone || b.s.finishTime !== null || (lost(b) && stateTime < 25)), needs = Math.min(3, there.length);
     // a friend who stopped rowing doesn't keep the others here for ever
     const all = there.every(b => b.s.finishTime !== null) || (player.s.finishTime !== null && stateTime > 60 && there.filter(b => b.s.finishTime !== null).length >= needs);
     settled = needs > 1 && all ? settled + dt : 0;
@@ -669,7 +672,7 @@ function ceremony(dt) {
 function podium() {
     Replay.stop();
     const first = ranking().filter(b => b.s.finishTime !== null).slice(0, 3), rank = first.indexOf(player);
-    $('podium-title').textContent = rank === 0 ? 'You won!' : rank > 0 ? `You are ${['', 'second', 'third'][rank]}!` : `${first[0].name} wins`;
+    $('podium-title').textContent = rank === 0 && alone() ? 'You finished. No connection with the others' : rank === 0 ? 'You won!' : rank > 0 ? `You are ${['', 'second', 'third'][rank]}!` : `${first[0].name} wins`;
     Podium.show($('podium-scene'), first.map(b => ({look: b, name: b.name, time: time(b.s.finishTime), you: b === player})));
     go('podium');
 }
@@ -685,7 +688,7 @@ function fillOrder(list, order) {
     for (const b of order) {
         const li = document.createElement('li'), name = document.createElement('span'), t = document.createElement('span');
         name.textContent = b.name;
-        t.textContent = water && secret(b) || (b.s.finishTime !== null ? time(b.s.finishTime) : b.gone ? 'stopped' : 'still rowing');
+        t.textContent = water && secret(b) || (b.s.finishTime !== null ? time(b.s.finishTime) : b.gone ? lost(b) ? 'no connection' : 'stopped' : 'still rowing');
         if (b === player) li.className = 'you';
         if (pf.includes(b)) li.classList.add('pf');
         li.append(name, t); list.append(li);
@@ -760,6 +763,7 @@ function update(dt) {
     if (!['race', 'finish', 'replay', 'podium', 'result'].includes(state) || out()) return;
     if (state === 'race' && stateTime > 1.2 + wait && clock > callUntil) { $('call').textContent = ''; delete document.body.dataset.split; delete document.body.dataset.gull; }
     // against friends the race goes on while your phone is busy; then this catches up
+    if (state === 'race' && alone()) { $('call').textContent = 'No connection, row on'; document.body.dataset.split = true; callUntil = clock + 0.3; }
     if (online) { left = Math.min(Friends.now() - online.green - clock, 5); takeOver(); } else left += Math.min(dt, 0.1);
     while (left >= STEP) {
         left -= STEP;
@@ -783,7 +787,7 @@ function update(dt) {
         if (hunted) { if (online) Friends.gull(hunted.lane, clock); gullCalls(hunted); }
     }
     if (online) Friends.send(boats.filter(b => b.log));
-    const finished = boats.map(b => b.s.finishTime !== null ? secret(b) + 1 : 0).join();      // also when a time may be shown
+    const finished = boats.map(b => b.s.finishTime !== null ? secret(b) + 1 : b.gone ? 'gone' : 0).join() + !!alone();      // also when a time may be shown
     if (state !== 'race' && finished !== shown) showStandings();
     shown = finished;
     if (state === 'finish') ceremony(dt);
@@ -810,13 +814,13 @@ function gullCalls(boat) {
 }
 
 function frame(now) {
+    requestAnimationFrame(frame);        // first, so that an error in one frame never stops the race
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     last = now;
     update(dt);
     if (Lesson.on) Lesson.update(dt, player.s); else Tips.update(state, player.s, dt);
     if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
-    requestAnimationFrame(frame);
 }
 function render(dt) {
     const now = last || 0;

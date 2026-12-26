@@ -240,7 +240,7 @@ class Sculler {
             const raw = this.waiting > 0 ? this.waiting : -(1 - this.slide) * this.recoveryLength();
             s.catchError = raw > 0 ? Math.max(0, raw - this.p.BREEZE.reachTime * Math.max(0, this.lean)) : raw;
             s.recovery = this.phaseTime;
-            this.rate = 60 / (this.time - this.lastCatch);
+            this.rate = 60 / Math.max(0.3, this.time - this.lastCatch);       // strokes that came in late can start in the same moment
         }
         // the water a blade misses is boat speed x time, so in a slow boat a hasty catch is free
         const missed = s.catchError * clamp(this.speed / 4.5, 0, 1);
