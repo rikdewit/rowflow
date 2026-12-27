@@ -78,6 +78,8 @@ function plan(order, player, goal, narrow) {
 }
 
 // ---- the camera ----
+// the light: a photo finish is in the evening
+const EVENING = {sky: ['#2a3f6b', '#c9705c', '#ffc27a'], trees: ['#2c4a45', '#35564a'], bank: '#56683f', water: ['#d9906a', '#4f7f8e', '#0f4256'], glint: '#ffdca8', people: 1};
 class Cinema extends View {
     at(x, y, z = 0) {
         const c = this.cam, k = c.f / Math.max(3, c.y - y);
@@ -99,28 +101,29 @@ class Cinema extends View {
     sweat() {}
     // the far bank in evening light, and the water
     world(goal, time, lanes) {
-        const g = this.g, {w, h, cam} = this, bank = this.at(cam.x, -13)[1], k = cam.f / (cam.y + 13), sky = g.createLinearGradient(0, 0, 0, Math.max(1, bank));
-        sky.addColorStop(0, '#2a3f6b'); sky.addColorStop(0.55, '#c9705c'); sky.addColorStop(1, '#ffc27a');
+        const L = this.light || EVENING, g = this.g, {w, h, cam} = this, bank = this.at(cam.x, -13)[1], k = cam.f / (cam.y + 13), sky = g.createLinearGradient(0, 0, 0, Math.max(1, bank));
+        sky.addColorStop(0, L.sky[0]); sky.addColorStop(0.55, L.sky[1]); sky.addColorStop(1, L.sky[2]);
         g.fillStyle = sky; g.fillRect(0, 0, w, h);
         const x0 = cam.x - w * cam.sx / k, x1 = cam.x + w * (1 - cam.sx) / k;
         for (let i = Math.floor(x0 / 5) - 1; i * 5 < x1 + 5; i++) {         // trees, and people in front of them
             const r = Math.abs(Math.sin(i * 7.3)); this.scale = k;
-            this.dot(i * 5 + r * 2, -13, 3 + r, 3.2 + r * 1.3, i % 2 ? '#2c4a45' : '#35564a');
+            this.dot(i * 5 + r * 2, -13, 3 + r, 3.2 + r * 1.3, L.trees[Math.abs(i % 2)]);
         }
-        for (let i = Math.floor(x0 / 0.9) - 1; i * 0.9 < x1 + 1; i++) {
+        if (!L.people) this.poly([[x0, -13, 3.2], [x1, -13, 3.2], [x1, -13, 0], [x0, -13, 0]], L.trees[0]);      // bushes
+        if (L.people) for (let i = Math.floor(x0 / 0.9) - 1; i * 0.9 < x1 + 1; i++) {
             const r = Math.abs(Math.sin(i * 12.9)), up = Math.abs(Math.sin(time * 5 + r * 9)) * 0.25, x = i * 0.9 + r * 0.3;
             this.line([[x, -13, 0.8 + up], [x, -13, 1.35 + up]], ['#a8433c', '#c79b3d', '#b9a99a', '#3a5078', '#a8633c', '#3f6b56'][Math.floor(r * 60) % 6], 0.6);
             this.dot(x, -13, 2 + up, 0.26, ['#c99a77', '#a0704e', '#6f4a34'][Math.floor(r * 30) % 3]);
         }
-        this.poly([[x0, -13, 0.75], [x1, -13, 0.75], [x1, -13, 0], [x0, -13, 0]], '#56683f');
+        this.poly([[x0, -13, 0.75], [x1, -13, 0.75], [x1, -13, 0], [x0, -13, 0]], L.bank);
         const water = g.createLinearGradient(0, bank, 0, h);
-        water.addColorStop(0, '#d9906a'); water.addColorStop(0.22, '#4f7f8e'); water.addColorStop(1, '#0f4256');
+        water.addColorStop(0, L.water[0]); water.addColorStop(0.22, L.water[1]); water.addColorStop(1, L.water[2]);
         g.fillStyle = water; g.fillRect(0, bank, w, h - bank);
         // light on the water
         for (let i = 0; i < 90; i++) {
             const y = -12 + (i * 0.618 % 1) * (cam.y - 8 + 12), kk = cam.f / (cam.y - y), wide = w / kk + 8, x = cam.x - w * cam.sx / kk - 4 + (((i * 37.7 - cam.x + time * 0.5) % wide) + wide) % wide;
             this.depth(y); g.globalAlpha = 0.16 + 0.2 * Math.abs(Math.sin(time * 1.5 + i));
-            this.line([[x, y], [x + 0.8 + (i % 5) * 0.4, y]], '#ffdca8', 0.06);
+            this.line([[x, y], [x + 0.8 + (i % 5) * 0.4, y]], L.glint, 0.06);
         }
         g.globalAlpha = 1;
     }
@@ -223,5 +226,5 @@ function frame(t) {
     return t + now.skip >= now.end;
 }
 function stop() { now = null; clear(); }
-window.Replay = {CLOSE, close, clear, note, plan, start, frame, stop, get now() { return now; }};
+window.Replay = {Cinema, CLOSE, close, clear, note, plan, start, frame, stop, get now() { return now; }};
 })();

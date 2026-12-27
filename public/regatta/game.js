@@ -8,15 +8,15 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // plan: how each rower divides the race, as [part of the race, stroke rate, what to push on: z legs, x back, c arms]
 const RIVALS = [
-    {name: 'Vos', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 39, 'zxc'], [0.17, 34, ''], [0.85, 36, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418', skin: '#c98a5e'},   // flies and tries to hold on
-    {name: 'Lindqvist', plan: [[0, 36, 'c'], [0.08, 35, ''], [0.88, 36, 'c']], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a', skin: '#8a5a3c'},            // even all the way
-    {name: 'Okafor', plan: [[0, 36, 'x'], [0.06, 34, ''], [0.8, 38, 'zxc']], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512', skin: '#e8b48c'},   // waits for the sprint
-    {name: 'Moreau', plan: [[0, 36, 'xc'], [0.1, 34, 'z'], [0.87, 36, 'xc']], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a', skin: '#6e4530'},  // the textbook
-    {name: 'Tanaka', plan: [[0, 37, 'xc'], [0.08, 35, ''], [0.45, 36, 'xc'], [0.53, 34, ''], [0.9, 37, 'zxc']], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f', skin: '#d9a077'} // attacks halfway
+    {name: 'Vos', about: 'Flies off the start and tries to hold on', openingFocus: ['z', 'zx', 'zxc'], plan: [[0, 39, 'zxc'], [0.17, 34, ''], [0.85, 36, 'c']], color: '#e2412f', shade: '#a82a1c', blade: '#ffffff', suit: '#8f1f1f', trim: '#ffffff', hair: '#3a2418', skin: '#c98a5e'},   // flies and tries to hold on
+    {name: 'Lindqvist', about: 'The same pace all the way', plan: [[0, 36, 'c'], [0.08, 35, ''], [0.88, 36, 'c']], color: '#ffffff', shade: '#b9c9ce', blade: '#2b5fa8', suit: '#1f4a86', trim: '#ffd21f', hair: '#e8c66a', skin: '#8a5a3c'},            // even all the way
+    {name: 'Okafor', about: 'Waits for the sprint', plan: [[0, 36, 'x'], [0.06, 34, ''], [0.8, 38, 'zxc']], color: '#2fa36b', shade: '#1f7049', blade: '#ffffff', suit: '#14573a', trim: '#ffffff', hair: '#1b1512', skin: '#e8b48c'},   // waits for the sprint
+    {name: 'Moreau', about: 'Rows by the book', plan: [[0, 36, 'xc'], [0.1, 34, 'z'], [0.87, 36, 'xc']], color: '#2b5fa8', shade: '#1b3f73', blade: '#e2412f', suit: '#e8eef0', trim: '#e2412f', hair: '#4a2c1a', skin: '#6e4530'},  // the textbook
+    {name: 'Tanaka', about: 'Attacks halfway', plan: [[0, 37, 'xc'], [0.08, 35, ''], [0.45, 36, 'xc'], [0.53, 34, ''], [0.9, 37, 'zxc']], color: '#f08a3c', shade: '#b05c1c', blade: '#12303a', suit: '#12303a', trim: '#f08a3c', hair: '#15110f', skin: '#d9a077'} // attacks halfway
 ];
 const LEVELS = Course.LEVELS;
 const SIXTH = {color: '#8f63c9', shade: '#633f94', blade: '#ffffff', suit: '#4a2d73', trim: '#ffffff', hair: '#2a1d16', skin: '#c98a5e'};
-const LOOKS = [SIXTH, ...RIVALS.map(({name, plan, openingFocus, ...look}) => look)];
+const LOOKS = [SIXTH, ...RIVALS.map(({name, about, plan, openingFocus, ...look}) => look)];
 // The looks of the people in a room, from their codes (look.js) in the order of its list; no code: the first colours nobody has.
 // The same list gives the same colours on every phone.
 function paint(codes) {
@@ -170,7 +170,8 @@ function takeOver() {
         else if (b.gone && Friends.rowing(b.id)) { b.gone = false; b.name = online.names[b.id]; }
 }
 Friends.init({
-    at: () => online && (state === 'start' || state === 'race') ? 'race' : 'room',
+    at: () => online && ['intro', 'start', 'race'].includes(state) ? 'race' : 'room',
+    intro: Intro.long,
     settings: () => ({...chosen, fill}),
     look: () => Look.code,
     changed: () => showRoom(),
@@ -209,12 +210,27 @@ function careerBoats() {
 }
 
 function go(next, again = false) {
+    if (next === 'start' && !again) { newRace(); if (!career) next = 'intro'; }       // first everybody is introduced
+    grace = state === 'intro' ? 0.6 : 0;
     state = next; stateTime = 0;
     document.body.dataset.state = next;
-    if (next === 'start') { if (!again) newRace(); startIn = online ? online.green - Friends.now() : (place.stations ? 3.6 : 2.6) + Math.random() * 1.2; }  // the real start is unpredictable too
+    if (next === 'intro') { $('call').textContent = ''; introduce(); } else Intro.stop();
+    if (next === 'start') { startIn = online ? online.green - Friends.now() : (place.stations ? 3.6 : 2.6) + Math.random() * 1.2; }  // the real start is unpredictable too
     if (next === 'finish') { settle(); if (online) $('again').textContent = 'Back to the room'; else if (!career) $('again').textContent = AGAIN; }
 }
 
+// the names and faces before the start
+let grace = 0;                          // s: a tap that was meant to skip the introduction is no false start
+function introduce() {
+    const from = weather.speed < 1 ? 'Calm' : `Wind ${weather.speed.toFixed(1)} m/s`;
+    $('skip-intro').hidden = !!online;             // friends watch it together
+    Intro.start(boats, {still, title: place.name, words: `${place.metres[online ? online.set.distance : chosen.distance] || Math.round(distance / Course.SCALE)} m · ${from}`,
+        lane: b => place.stations ? place.stations[b.lane] : 'Lane ' + (b.lane + 1),
+        name: b => b === player && online ? Friends.name() : b.name,
+        about: b => b === player ? online ? 'You' : 'Your boat' : b.id ? 'Your friend' : b.about || ''});
+}
+function endIntro() { if (state === 'intro') go('start', true); }
+$('skip-intro').addEventListener('click', endIntro);
 function press() {
     if (held || ['shed', 'home', 'look', 'help', 'friends', 'room'].includes(state)) return;
     held = true;
@@ -223,7 +239,8 @@ function press() {
     if (state === 'replay') { if (stateTime > 1.5) podium(); return; }
     if (state === 'podium') { if (stateTime > 2) go('result'); return; }
     if (state === 'finish') return;           // you are probably still rowing: only the button opens the report
-    if (state === 'start') return falseStart();
+    if (state === 'intro') { if (!online && stateTime > 0.4) endIntro(); return; }
+    if (state === 'start') { if (stateTime > grace) falseStart(); return; }
     if (online && clock < wait) return;       // too early at the start
     if (player.s.finishTime !== null || (state === 'recall' && stateTime > STOPPED)) return;
     if (player.s.phase === 'crab') { player.s.push(); if (!pushers.size) player.s.unpush(); return; }
@@ -284,6 +301,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Escape') { e.stopImmediatePropagation(); back(); return; }   // or the shed goes back too
     if (/^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) pushDown(e.code); return; }
     if (state === 'race' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) player.s.powerTen(); return; }
+    if (state === 'intro' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat && !online) endIntro(); return; }
     if (state === 'replay' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) podium(); return; }
     if ((state === 'finish' || state === 'podium') && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) go('result'); return; }
     if (e.code !== 'Space') return;
@@ -507,6 +525,7 @@ $('join-room').addEventListener('submit', e => {
 });
 for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', back);
 for (const b of document.querySelectorAll('[data-fill]')) b.addEventListener('click', () => { fill = b.dataset.fill; Friends.changedSettings(); showRoom(); });
+$('ready').addEventListener('click', () => Friends.setReady(!Friends.ready));
 $('room-set').addEventListener('click', toMenu);
 $('room-start').addEventListener('click', () => Friends.start({...chosen, fill}, Course.COURSES[chosen.course].lanes));
 $('share').addEventListener('click', async () => {
@@ -519,28 +538,33 @@ function showRoom() {
     if (!Friends.code) return;
     const {members, isHost, host} = Friends, set = isHost ? {...chosen, fill} : Friends.settings, name = (k, v) => Object.hasOwn(Course.CHOICES[k][1], v) ? Course.CHOICES[k][1][v].name : '';
     const course = set && Course.COURSES[Object.hasOwn(Course.COURSES, set.course) ? set.course : 'bosbaan'], many = course && members.length > course.lanes;
-    const busy = members.filter(m => m.id !== Friends.me && m.at === 'race'), first = members.find(m => m.id === host);
+    const busy = members.filter(m => m.id !== Friends.me && m.at === 'race'), first = members.find(m => m.id === host), late = Friends.waiting();
     $('code').textContent = Friends.code;
     $('room-state').textContent = Friends.full ? 'This room is full: six rowers already.' :
         !Friends.open ? Friends.tries > 2 ? 'Can’t reach the race server. Check your internet. It keeps trying.' : 'Connecting…' :
         host === null ? 'Looking for your friends…' :
         members.length < 2 ? 'Nobody else is here yet. Share the link, or let them type this code.' :
         busy.length ? busy.map(m => m.name).join(', ') + (busy.length > 1 ? ' are' : ' is') + ' still rowing.' :
-        isHost ? many ? `${course.name} only has room for ${course.lanes}. Choose another course.` : 'Start when everybody is here.' : `${first ? first.name : 'The host'} starts the race.`;
+        isHost && many ? `${course.name} only has room for ${course.lanes}. Choose another course.` :
+        !isHost && !Friends.ready ? 'Tap “I’m ready” when you want to race.' :
+        late.length ? `Waiting for ${late.map(m => m.name).join(', ')} to be ready.` :
+        isHost ? 'Everybody is ready. Start the race!' : `Everybody is ready. ${first ? first.name : 'The host'} starts the race.`;
     $('people').textContent = '';
     const looks = paint(members.map(m => m.look));
     for (const m of members) {
         const li = document.createElement('li'), who = document.createElement('span'), what = document.createElement('span');
-        who.textContent = m.name + (m.id === Friends.me ? ' (you)' : ''); what.textContent = m.at === 'race' && m.id !== Friends.me ? 'rowing' : m.id === host ? 'starts the race' : 'ready';
-        if (m.id === Friends.me) li.className = 'you';
+        who.textContent = m.name + (m.id === Friends.me ? ' (you)' : ''); what.textContent = m.at === 'race' && m.id !== Friends.me ? 'rowing' : m.id === host ? 'starts the race' : late.includes(m) ? 'not ready yet' : 'ready ✓';
+        li.classList.toggle('late', late.includes(m));
+        if (m.id === Friends.me) li.classList.add('you');
         const boat = document.createElement('i'); boat.style.background = looks[members.indexOf(m)].color; who.prepend(boat);
         li.append(who, what); $('people').append(li);
     }
     $('room-race').textContent = !set ? '' : [name('course', set.course), (course.metres[set.distance] || Number(set.distance) || 500) + ' m', 'wind: ' + name('wind', set.wind).toLowerCase(), 'crabs: ' + name('crabs', set.crabs).toLowerCase(),
         set.fill === 'no' ? 'only friends' : 'computers: ' + name('level', set.level).toLowerCase()].join(' · ');
-    $('host-only').hidden = !isHost;
+    $('host-only').hidden = !isHost; $('ready').hidden = isHost || host === null || Friends.full;
+    $('ready').textContent = Friends.ready ? 'Ready ✓ Tap to wait' : 'I’m ready'; $('ready').setAttribute('aria-pressed', Friends.ready);
     for (const b of document.querySelectorAll('[data-fill]')) b.setAttribute('aria-pressed', b.dataset.fill === fill);
-    $('room-start').disabled = !Friends.open || many || busy.length > 0 || (members.length < 2 && fill === 'no');
+    $('room-start').disabled = !Friends.open || many || busy.length > 0 || late.length > 0 || (members.length < 2 && fill === 'no');
 }
 
 function time(t, digits = 1) {
@@ -746,6 +770,11 @@ function settle() {
 let taped = 0;
 function update(dt) {
     stateTime += dt;
+    if (state === 'intro') {
+        if (online) stateTime = Friends.now() - online.intro;
+        if (stateTime >= Intro.long(boats.length)) endIntro();
+        return;
+    }
     if (state === 'start') {
         if (online) stateTime = startIn - (online.green - Friends.now());      // one clock for everybody
         const t = stateTime;
@@ -819,7 +848,7 @@ function frame(now) {
     last = now;
     update(dt);
     if (Lesson.on) Lesson.update(dt, player.s); else Tips.update(state, player.s, dt);
-    if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state !== 'shed') render(dt);
+    if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state === 'intro') Intro.frame(stateTime); else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
 }
 function render(dt) {

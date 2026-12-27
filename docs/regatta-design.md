@@ -393,6 +393,14 @@ keep their order.
 
 There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.
 
+## Introduction before the start
+
+`intro.js`, state `intro` between the menu and `start`. As in a live stream of a world championship: 2 s of the whole field with the course, distance and wind, then 2.1 s for every boat from lane 1 to 6, from the boat to the face, with lane, name and a line about the rower (for the computers how they divide the race: `about` in `RIVALS`). It uses the camera of the slow motion (`Cinema` in `replay.js`) in daylight. Alone you can skip it with the button, a tap on Space or Enter. Not after a false start, and not in the lesson. In the first 0.6 s after it a tap is no false start.
+
+## Where the camera is
+
+The lanes slant over the screen, so an outer lane used to sit up to 6.6 m more to the left or right than the middle one, and up or down as well. `draw` in `view.js` now puts your own boat at the same place from left to right in every lane, and halfway to the middle in height.
+
 ## Racing friends
 
 `friends.js`. Up to six phones in one room with a five-character code, over Supabase Realtime (project "Rowflow races", free plan). There are no tables: phones only pass messages through a public channel per room,
@@ -405,6 +413,8 @@ so the publishable key in the file opens nothing else. It works on the game's ow
   boat must be now: on average 0.5 m off, also with half a second of delay. Finish times are those of the rower's own phone.
 - **Lost connection.** Every 3 s a heartbeat; no answer at all for 6.5 s and the line is made again (a phone that changes network doesn't tell). Meanwhile the boat rows on by itself on the other phones, for 12 s at most; after that it is "(gone)". Back on the line, everybody sends the finish times once more. A time of a rower who lost the connection is waited for until 25 s after your own finish.
 - **Late strokes** can come in all at once after a gap. Until version 43 that gave a rate of infinity, a boat without a position, and a broken camera, order and sound. `Echo.mend` is the safety net.
+- **Ready.** Every guest taps "I'm ready"; whoever starts the race can only do so when nobody is left waiting. It is asked again before every race. It travels with `hi` and in the list of `room`.
+- **Introduction with friends.** The host sends when it begins (`intro`) and the green light after it, so everybody sees the same shot at the same time. It can't be skipped.
 - **Computer boats** are rowed by the first person on the start list, and by the next one when that phone leaves.
 - **A phone that was busy** catches up, so pausing gives no advantage.
 - **Limits.** The free plan allows about 100 messages a second, counted for the sender and for everyone who receives them, for all rooms together. So with six people a phone sends every 0.6 s, with two every 0.2 s: 60 a second at most.
@@ -423,4 +433,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=44` behind every file and "Version 44" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=45` behind every file and "Version 45" at the bottom of the main menu.

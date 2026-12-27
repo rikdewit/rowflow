@@ -110,10 +110,14 @@ class View {
         this.camera = clamp(this.camera, target - 0.15 * wide, target + 0.15 * wide);        // also after a phone was asleep
         const [near, down] = this.shot(goal);
         this.scale = this.base * (1 - 0.2 * near);
-        this.ox = this.w * place;
-        this.oy = (this.h - this.foot) * 0.5 + down * this.scale;
-        this.from = this.camera - this.w / this.scale * 0.75 - 16;
-        this.to = this.camera + this.w / this.scale * 0.75 + 16;
+        // The lanes run slanting over the screen: without this an outer lane is metres further to the left or right than the middle one.
+        // Up and down it goes half of the way, so that you still see the others.
+        const aside = (player.lane + 0.5) * LANE - this.middle;
+        this.ox = this.w * place - aside * Y[0] * this.scale;
+        this.oy = (this.h - this.foot) * 0.5 + (down - aside * Y[1] * 0.5) * this.scale;
+        const more = Math.abs(aside) * 0.6;
+        this.from = this.camera - this.w / this.scale * 0.75 - 16 - more;
+        this.to = this.camera + this.w / this.scale * 0.75 + 16 + more;
 
         this.g.fillStyle = C.water;
         this.g.fillRect(0, 0, this.w, this.h);
@@ -439,8 +443,9 @@ class View {
             if (e === 'sunglasses' || e === 'glasses') { this.line([p(head[0] - 0.14, 0, head[2]), p(head[0] - 0.02, 0, head[2] - 0.01)], C.ink, 0.025); f(-0.05, 0.022, 0.05, e === 'glasses' ? '#d8eef2' : C.ink); if (e === 'glasses') f(-0.055, 0.022, 0.018, C.ink); }
             else { f(-0.05, 0.018, 0.034, C.white); f(-0.057, 0.018, 0.018, b.eye || C.ink); }
             this.line([p(head[0] - 0.155, 0, head[2] + 0.012), p(head[0] - 0.105, 0, head[2] + 0.024)], b.hair, 0.026);
-            this.line([p(head[0] - 0.145, 0, head[2] - 0.082), p(head[0] - 0.105, 0, head[2] - 0.078)], C.ink, 0.05);
-            this.line([p(head[0] - 0.142, 0, head[2] - 0.081), p(head[0] - 0.108, 0, head[2] - 0.079)], C.white, 0.026);        // teeth
+            if (this.relaxed) this.line([p(head[0] - 0.15, 0, head[2] - 0.082), p(head[0] - 0.125, 0, head[2] - 0.09), p(head[0] - 0.095, 0, head[2] - 0.072)], C.ink, 0.022);       // before the start: a smile
+            else this.line([p(head[0] - 0.145, 0, head[2] - 0.082), p(head[0] - 0.105, 0, head[2] - 0.078)], C.ink, 0.05);
+            if (!this.relaxed) this.line([p(head[0] - 0.142, 0, head[2] - 0.081), p(head[0] - 0.108, 0, head[2] - 0.079)], C.white, 0.026);        // teeth
         }
         arm(oars[1]);
         oar(oars[1]);

@@ -10,7 +10,7 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LONG = 5;       // of a code;
 const MOST = 6;
 const BEAT = 3, SILENT = 6.5;        // s between two heartbeats, and after how long without any answer the line is dead
 const HELLO = 2.5, GONE = 12;        // s between signs of life, and how long somebody can be silent
-const LEAD = 4.5;                    // s from 'start' to the red light at its shortest
+const FIRST = 0.8, LEAD = 3.6;       // s from 'start' to the introduction of the boats, and from its end to the green light at its shortest
 // The free plan counts every message once for the sender and once for everybody who gets it, 100 a second in all.
 const pause = people => Math.max(0.2, people * people / 60);       // s between two messages of one phone in a race
 
@@ -195,6 +195,7 @@ const say = m => line !== null && line.say({...m, from: me});
 const alive = id => id === me || wall() - (seen.get(id) || 0) < GONE;
 let outs = new Set();               // who left this race for the room
 let quits = new Set();              // who closed the game
+let ready = false;                  // you want to start; asked again before every race
 let again = false;                  // somebody missed something: tell the times once more
 const rowing = id => alive(id) && !outs.has(id);
 const changed = () => hooks.changed();
@@ -202,7 +203,7 @@ const changed = () => hooks.changed();
 function join(wanted) {
     leave();
     code = cleanCode(wanted) || Array.from({length: LONG}, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
-    host = wanted ? null : me; term = wanted ? 0 : 1; offset = 0; full = false; joinedAt = 0; number = 0; pings = [];
+    host = wanted ? null : me; term = wanted ? 0 : 1; offset = 0; full = false; joinedAt = 0; number = 0; pings = []; ready = false;
     members = [{id: me, name: name(), look: hooks.look()}];
     line = new Line(code, hear, () => {
         if (line && line.open) {
@@ -234,9 +235,9 @@ function hello(soon) {
     if (!line || !line.open || (!soon && wall() - lastHello < (hooks.at() === 'race' ? 2 * GONE / 5 : HELLO))) return;
     lastHello = wall();
     const mine = members.find(m => m.id === me);
-    if (mine) { mine.at = hooks.at(); mine.look = hooks.look(); }
+    if (mine) { mine.at = hooks.at(); mine.look = hooks.look(); mine.ready = ready; }
     if (isHost()) say({m: 'room', term, members, set: hooks.settings(), at: hooks.at()});
-    else say({m: 'hi', name: name(), look: hooks.look(), at: hooks.at()});
+    else say({m: 'hi', name: name(), look: hooks.look(), at: hooks.at(), ready});
 }
 function tick() {
     if (!line || !line.open) return;
@@ -264,9 +265,9 @@ function hear(m) {
     const them = members.find(x => x.id === m.from);
     if (them && typeof m.at === 'string') them.at = m.at === 'race' ? 'race' : 'room';
     if (m.m === 'hi' && isHost()) {
-        const n = cleanName(m.name) || 'Rower', look = cleanLook(m.look);
-        if (them) { if (them.name !== n || them.look !== look) { them.name = n; them.look = look; hello(true); } }
-        else if (members.length < MOST) { members.push({id: m.from, name: n, look, at: 'room'}); hello(true); }
+        const n = cleanName(m.name) || 'Rower', look = cleanLook(m.look), set = m.ready === true;
+        if (them) { if (them.name !== n || them.look !== look || them.ready !== set) { them.name = n; them.look = look; them.ready = set; hello(true); } }
+        else if (members.length < MOST) { members.push({id: m.from, name: n, look, at: 'room', ready: set}); hello(true); }
         else say({m: 'full', to: m.from});
         changed();
     } else if (m.m === 'full' && m.to === me && host === null) { full = true; changed(); }
@@ -276,7 +277,7 @@ function hear(m) {
         if (host !== null && host !== m.from && (m.term < term || (m.term === term && m.from > host))) return;
         if (host !== m.from) { pings = []; }
         host = m.from; term = m.term; full = false;
-        members = m.members.filter(x => x && isId(x.id)).slice(0, MOST).map(x => ({id: x.id, name: cleanName(x.name) || 'Rower', look: cleanLook(x.look), at: x.at === 'race' ? 'race' : 'room'}));
+        members = m.members.filter(x => x && isId(x.id)).slice(0, MOST).map(x => ({id: x.id, name: cleanName(x.name) || 'Rower', look: cleanLook(x.look), at: x.at === 'race' ? 'race' : 'room', ready: x.ready === true}));
         for (const x of members) if (!seen.has(x.id)) seen.set(x.id, wall());
         settings = m.set && typeof m.set === 'object' ? m.set : null;
         if (!members.some(x => x.id === me)) hello(true);
@@ -307,21 +308,25 @@ function hear(m) {
     }
 }
 
+const waiting = () => members.filter(m => m.id !== host && !(m.id === me ? ready : m.ready));        // whoever starts the race is ready by doing that
+function setReady(on) { ready = on; hello(true); changed(); }
 // everybody on the line? set: the choices of the host
 function start(set, lanes) {
-    if (!isHost() || members.length > lanes) return;
+    if (!isHost() || members.length > lanes || waiting().length) return;
     const seed = Math.floor(Math.random() * 1e9), roll = dice(seed), seats = Array(lanes).fill(null);
     for (const m of members) { const free = seats.flatMap((x, i) => x ? [] : [i]); seats[free[Math.floor(roll() * free.length)]] = m.id; }
-    const go = {m: 'go', seed, set, seats, order: members.map(m => m.id), names: Object.fromEntries(members.map(m => [m.id, m.name])), looks: Object.fromEntries(members.map(m => [m.id, m.look])), green: now() + LEAD + Math.random() * 1.4};
+    const intro = now() + FIRST, boats = set.fill === 'no' ? members.length : lanes;
+    const go = {m: 'go', intro, seed, set, seats, order: members.map(m => m.id), names: Object.fromEntries(members.map(m => [m.id, m.name])), looks: Object.fromEntries(members.map(m => [m.id, m.look])), green: intro + hooks.intro(boats) + LEAD + Math.random() * 1.4};
     say(go); setTimeout(() => say(go), 700); setTimeout(() => say(go), 1500);      // once more for a phone that just lost its line
     begin(go);
 }
 function begin(go) {
     if (current && current.seed === go.seed || go.seed === number) return;
     if (!Number.isFinite(go.seed) || !Number.isFinite(go.green) || !Array.isArray(go.seats) || !go.seats.includes(me) || go.seats.length > MOST) return;
+    ready = false; for (const m of members) m.ready = false;
     number = go.seed; lastRow = 0; outs = new Set(); again = false;
     const names = go.names || {}, looks = go.looks || {};
-    current = {seed: go.seed, set: go.set || {}, green: go.green, seats: go.seats.map(x => isId(x) ? x : null), names: Object.fromEntries(go.seats.filter(isId).map(id => [id, cleanName(names[id]) || 'Rower']))};
+    current = {seed: go.seed, set: go.set || {}, green: go.green, intro: Number.isFinite(go.intro) ? go.intro : 0, seats: go.seats.map(x => isId(x) ? x : null), names: Object.fromEntries(go.seats.filter(isId).map(id => [id, cleanName(names[id]) || 'Rower']))};
     current.people = current.seats.filter(Boolean).length;
     // who chose no colours gets them from the place on the list
     const ids = current.seats.filter(Boolean), listed = Array.isArray(go.order) ? go.order.filter(id => ids.includes(id)) : [];
@@ -347,9 +352,9 @@ const gull = (lane, time) => { if (current) say({m: 'gull', n: current.seed, l: 
 const dropped = id => !rowing(id) && !outs.has(id) && !quits.has(id);
 if (root.addEventListener) root.addEventListener('online', () => { if (line && !line.open && !line.closed) { line.lost(); line.connect(); } });
 
-const api = {gull, dropped, Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
+const api = {gull, dropped, Log, Echo, Line, dice, pause, cleanName, cleanCode, LONG, MOST, join, leave, rename, name, start, setReady, waiting, send, now, rowing, rowsComputers, me, changedSettings: () => hello(true),
     init(h) { hooks = h; }, stop() { if (current) say({m: 'out', n: current.seed}); current = null; },
     get code() { return code; }, get isHost() { return isHost(); }, get host() { return host; }, get members() { return members; }, get settings() { return settings; },
-    get open() { return line !== null && line.open; }, get tries() { return line ? line.tries : 0; }, get full() { return full; }};
+    get open() { return line !== null && line.open; }, get tries() { return line ? line.tries : 0; }, get full() { return full; }, get ready() { return ready; }};
 if (typeof module !== 'undefined') module.exports = api; else root.Friends = api;
 })(typeof window === 'undefined' ? globalThis : window);
