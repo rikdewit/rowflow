@@ -289,3 +289,11 @@ dt{font-weight:500}dd{margin:0;font-weight:600}
 @media(prefers-reduced-motion:reduce){#intro-title,#intro-card{animation:none}}
 /* who still has to say they are ready */
 #people li.late span+span{color:#b3261a}#ready[aria-pressed=true]{background:#2f7d46;color:#fff}
+
+/* what your coach shouts at you, in the same place as the calls of the umpire */
+#coach{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:min(520px,calc(100% - 420px));padding:5px 14px 5px 10px;border-radius:4px;background:var(--ink);color:#fff;font-size:26px;line-height:1.1;pointer-events:none;z-index:1;animation:coach .2s ease-out}
+#coach svg{width:28px;height:28px;flex:none;fill:var(--yellow)}#coach .wave{fill:none;stroke:var(--yellow);stroke-width:2;stroke-linecap:round}
+@keyframes coach{from{opacity:0;margin-top:-10px}}
+@media(max-width:800px){#coach{top:34px;left:12px;transform:none;max-width:calc(100% - 100px);font-size:20px}}
+@media(max-height:500px) and (min-width:560px){#coach{top:28px;left:50%;transform:translateX(-50%);max-width:calc(100% - 420px);font-size:20px}}
+@media(prefers-reduced-motion:reduce){#coach{animation:none}}

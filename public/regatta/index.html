@@ -6,7 +6,7 @@
 <title>Rowflow regatta</title>
 <meta name="claude:search" content="A rowing regatta game with sound and music. Races use the space bar and one push key, or two thumbs on a phone: hold to put the blades in the water, let go to take them out, and push for more power. Six lanes on the Bosbaan or a duel at Henley Royal Regatta, seen from diagonally above, with computer rivals.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="regatta.css?v=45">
+<link rel="stylesheet" href="regatta.css?v=46">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -21,6 +21,7 @@
     <canvas id="course" aria-label="Rowing course"></canvas>
     <div id="strip" aria-hidden="true"></div>
     <div class="start" aria-live="polite"><b id="light" data-on="red"></b><span id="call"></span></div>
+    <div id="coach" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l11 5V4L7 9Z"/><path class="wave" d="M21 9v6"/></svg><b id="coach-words"></b></div>
 
     <button id="to-look" type="button" aria-label="Your rower and boat"></button>
     <button id="menu" type="button"><span class="to-menu">Menu</span><span class="skip">Skip</span> <kbd class="mouse">Esc</kbd></button>
@@ -59,7 +60,7 @@
       <div id="look-top"><div class="choice" role="group" aria-label="What to change"><button type="button" data-look-tab="face">Face</button><button type="button" data-look-tab="body">Body</button><button type="button" data-look-tab="boat">Boat</button></div><div id="look-picture"></div></div>
       <div id="look-choices"></div>
       <button type="button" class="go" data-back>Done</button>
-      <p id="version">Version 45</p>
+      <p id="version">Version 46</p>
     </section>
 
     <section class="card friends">
@@ -110,6 +111,7 @@
       </dl>
       <button type="button" class="plain" id="learn-too">Practise on the canal</button>
       <button type="button" class="plain" id="tips-again"></button>
+      <button type="button" class="plain" id="coach-on"></button>
       <p>At the start your blades wait in the water. Catch on green to go. Before green is a false start: once is a warning, twice and you are out.</p>
       <p><b>Crabs in the water:</b> don’t put your blade on one, or it grabs your oar. A red ring and snapping claws mean your blade lands on it if you catch at your rhythm. Catch a moment earlier or later, so your blade goes in before or behind it. Once your blade is past it, you are safe. Crabs sit between two lanes, so the boat next to you can hit them too.</p>
       <p class="touch">On a phone: <i data-thumb="catch">right</i> half of the screen for the blades, <i data-thumb="push">left</i> half to push. Left-handed? Swap them in the main menu.</p>
@@ -136,7 +138,7 @@
       <p><b>Read your bars.</b> The yellow piece shows what this stroke does to your legs, back, arms and flow. Arrow down: the yellow part is what you are losing. Arrow up: it is what you have gained. It starts again at every catch.</p>
       <p><b>Choose where to spend it.</b> A tired part gives little extra. A part you leave alone recovers steadily, and faster at a lower stroke rate. You tire just as fast at every distance, so plan for it: in a short race you can push nearly all the way, in a long one you have to save strength for the finish.</p>
       <p><b>The white bird</b> picks a boat every now and then and drops something on it. When it is yours, your screen is covered for a few seconds: row by feel. The further in front you are, the more it likes you.</p>
-      <p><b>Your coach</b> cycles along with a megaphone. You hear shouting when you pass somebody or lose a place, and on every stroke of a power ten. The other coaches shout for their own rower, further away.</p>
+      <p><b>Your coach</b> cycles along with a megaphone. You hear shouting when you pass somebody or lose a place, and on every stroke of a power ten. The other coaches shout for their own rower, further away. When you make the same mistake a few times, your coach tells you what to change.</p>
       <p><b>Racing friends:</b> everybody gets the same wind, crabs and green light. Start too early and you wait 2 seconds. If your phone loses its connection for a moment, just row on.</p>
       <p><b>Sprint:</b> catch early on purpose, about a tenth of a second before you are fully forward, and push hard as soon as the blades are in. The short, fast strokes make you the fastest you can be, and your flow stays. But it empties you quickly, so save it for the finish or to get past somebody. Without a strong push, or with tired legs, an early catch only slows you down.</p>
       <p><b>Stroke rate:</b> it follows your power. After a hard stroke, and in a fast boat, the rower comes forward faster, so be ready for the next catch. Sprint strokes bring it up most. You can also catch early and then push only with your back and arms, or only your arms: that makes up for the early catch and brings the rate up just as fast, while your legs rest. But back and arms are empty in about ten seconds. Row without pushing and it drops again by itself, and you recover.</p>
@@ -198,22 +200,23 @@
     </div>
   </div>
 </main>
-<script src="sim.js?v=45"></script>
-<script src="setup.js?v=45"></script>
-<script src="course.js?v=45"></script>
-<script src="view.js?v=45"></script>
-<script src="scenery.js?v=45"></script>
-<script src="henley.js?v=45"></script>
-<script src="theta.js?v=45"></script>
-<script src="sound.js?v=45"></script>
-<script src="friends.js?v=45"></script>
-<script src="art.js?v=45"></script>
-<script src="podium.js?v=45"></script>
-<script src="replay.js?v=45"></script>
-<script src="intro.js?v=45"></script>
-<script src="look.js?v=45"></script>
-<script src="tips.js?v=45"></script>
-<script src="lesson.js?v=45"></script>
-<script src="game.js?v=45"></script>
+<script src="sim.js?v=46"></script>
+<script src="setup.js?v=46"></script>
+<script src="course.js?v=46"></script>
+<script src="view.js?v=46"></script>
+<script src="scenery.js?v=46"></script>
+<script src="henley.js?v=46"></script>
+<script src="theta.js?v=46"></script>
+<script src="sound.js?v=46"></script>
+<script src="friends.js?v=46"></script>
+<script src="art.js?v=46"></script>
+<script src="podium.js?v=46"></script>
+<script src="replay.js?v=46"></script>
+<script src="intro.js?v=46"></script>
+<script src="look.js?v=46"></script>
+<script src="tips.js?v=46"></script>
+<script src="advice.js?v=46"></script>
+<script src="lesson.js?v=46"></script>
+<script src="game.js?v=46"></script>
 </body>
 </html>

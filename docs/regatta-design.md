@@ -393,6 +393,12 @@ keep their order.
 
 There was a Wild race with items, a slipstream, a cheering crowd, ducks and a seagull for one version (commit 34efe4c). It was removed; the power ten comes from there.
 
+## Which boat is yours, and what the coach says
+
+- A yellow sign "YOU" with an arrow above your head, drawn over everything else, and a slightly lighter lane. The other boats have their name behind the stern. Not in the lesson: there you are alone.
+- `advice.js`: after every stroke from the fourth the coach may say one thing, at most every 6.5 s, for 2.8 s, at the place of the umpire's calls. Only a fault that came back in two of the last three strokes, the costliest first (`FAULTS`), the same one again after 14 s at the earliest, and "That's it!" once three strokes are better. Also: use your power ten, and 30 s before the line: sprint. That is where a sprint wins most in simulated 500 m races.
+- Silent while the umpire calls something, while a tip for new rowers shows, and when switched off under How to row (`rowflow-coach`).
+
 ## Introduction before the start
 
 `intro.js`, state `intro` between the menu and `start`. As in a live stream of a world championship: 2 s of the whole field with the course, distance and wind, then 2.1 s for every boat from lane 1 to 6, from the boat to the face, with lane, name and a line about the rower (for the computers how they divide the race: `about` in `RIVALS`). It uses the camera of the slow motion (`Cinema` in `replay.js`) in daylight. Alone you can skip it with the button, a tap on Space or Enter. Not after a false start, and not in the lesson. In the first 0.6 s after it a tap is no false start.
@@ -433,4 +439,4 @@ They lie on the water without a background. The page is fixed to the visible par
 
 ## A new version
 
-Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=45` behind every file and "Version 45" at the bottom of the main menu.
+Phones keep old files for a while, and then mix them with new ones. So with every change, raise the number in `index.html`: `?v=46` behind every file and "Version 46" at the bottom of the main menu.

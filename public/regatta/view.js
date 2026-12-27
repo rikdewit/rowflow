@@ -123,6 +123,13 @@ class View {
         this.g.fillRect(0, 0, this.w, this.h);
         this.waves(time);
         this.farBank(goal, boats, player);
+        // your own lane is a little lighter
+        if (this.lanes > 1) {
+            const y = player.lane * LANE;
+            this.g.globalAlpha = 0.1;
+            this.poly([[this.from, y], [Math.min(this.to, goal), y], [Math.min(this.to, goal), y + LANE], [this.from, y + LANE]], C.white);
+            this.g.globalAlpha = 1;
+        }
         this.lines(goal);
         if (launch) this.trail(launch);
         this.wash(dt);
@@ -139,6 +146,8 @@ class View {
         this.cables(goal);
         this.spray(dt);
         this.birds(boats);
+        if (this.mark) this.mark();
+        this.mark = null;
         if (this.onTop) this.onTop();
         this.onTop = null;
         this.splat(player);
@@ -454,8 +463,16 @@ class View {
         if (!still && Math.random() < dt * 9 * smooth((tired - 0.3) / 0.6)) this.sweat(...p(...head));
 
         // name on the water behind the boat, gap to the player in boat lengths
-        this.text(b.name, ...p(-4.6, 0.12), b.prompt ? C.yellow : 'rgba(255,255,255,.92)', b.prompt ? 1.1 : 0.95, 'right');
-        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(0.3, 0, b.prompt ? 2.6 : 2.3), C.yellow, 1.5);      // a power ten
+        const mine = b.prompt && this.lanes > 1;
+        if (!mine) this.text(b.name, ...p(-4.6, 0.12), b.prompt ? C.yellow : 'rgba(255,255,255,.92)', b.prompt ? 1.1 : 0.95, 'right');
+        // yours has a sign with an arrow above your head, on top of everything else
+        else if (!crab && !this.plain) this.mark = () => {
+            const [x, y] = this.at(x0 + 0.1 * BOAT, y0, 1.75 * BOAT), g = this.g, size = clamp(1.15 * this.scale, 15, 24), wide = size * 2.3, high = size * 1.3, tip = size * 0.6;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x - tip, y - tip); g.lineTo(x - wide / 2, y - tip); g.lineTo(x - wide / 2, y - tip - high); g.lineTo(x + wide / 2, y - tip - high); g.lineTo(x + wide / 2, y - tip); g.lineTo(x + tip, y - tip); g.closePath();
+            g.fillStyle = C.yellow; g.fill(); g.strokeStyle = C.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+            g.font = `700 ${size}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.textAlign = 'center'; g.fillStyle = C.ink; g.fillText('YOU', x, y - tip - high * 0.23);
+        };
+        if (s.ten && s.finishTime === null) this.text(String(Math.min(P.TEN.strokes, s.ten)), ...p(mine ? 1.5 : 0.3, 0, b.prompt && !mine ? 2.6 : 2.3), C.yellow, 1.5);      // a power ten
         // the one message that always shows: it asks you to do something
         if (crab && b.prompt) this.onTop = () => {       // drawn last, over cables and birds
             const beat = still ? 1 : 1 + 0.08 * Math.sin(time * 22);

@@ -848,6 +848,7 @@ function frame(now) {
     last = now;
     update(dt);
     if (Lesson.on) Lesson.update(dt, player.s); else Tips.update(state, player.s, dt);
+    Advice.update(Lesson.on ? 'lesson' : state, player.s, $('call').textContent !== '' || !$('tip').hidden);
     if (state === 'replay') { if (Replay.frame(stateTime)) podium(); } else if (state === 'intro') Intro.frame(stateTime); else if (state !== 'shed') render(dt);
     Sound.update(dt, {state, boats, player, distance, view, weather, launch, called: $('call').textContent, gull, split: 'split' in document.body.dataset && !('gull' in document.body.dataset)});
 }
